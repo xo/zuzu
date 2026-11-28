@@ -41,10 +41,6 @@ and one ends in a link with no node, which mmdc does not draw either. The
 third, a gantt with `dateFormat ss` and a start of `0`, draws since
 2026-11-22.
 
-In a swimlane diagram from the left to the right, a title of a lane that
-holds HTML does not turn, as a plain title and a title of math do. The
-rows of the HTML take no angle.
-
 ## Themes
 
 ### Let a scheme name a font

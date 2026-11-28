@@ -729,7 +729,7 @@ func Compile(g *Graph) (*vega.Spec, error) {
 	}
 	var htmlText []any
 	if html {
-		shapes, texts := htmlMarks(&data)
+		shapes, texts := htmlMarks(&data, g.Lanes && g.Direction == LR)
 		marks = append(marks, shapes...)
 		htmlText = texts
 	}
@@ -924,7 +924,10 @@ func writeFields(r map[string]any, fs []Field) bool {
 // their runs of text. The arrowheads draw between the two. A row of the
 // layout leaves out each paint that the theme gives, and the field _paint
 // lists the paints that it sets, so a mark for each list draws its rows.
-func htmlMarks(data *[]any) (shapes, texts []any) {
+// When turned is true, a run of text takes the angle of its row, as the
+// title of a lane turns. A box, a rule and a line under a run turn in the
+// layout, because Vega gives them no angle.
+func htmlMarks(data *[]any, turned bool) (shapes, texts []any) {
 	field := func(f string) map[string]any { return map[string]any{"field": f} }
 	var marks []any
 	add := func(typ, kind, sig string, styles []string, enc map[string]any, keys ...string) {
@@ -965,11 +968,17 @@ func htmlMarks(data *[]any) (shapes, texts []any) {
 		}, "fill")
 	}
 	for _, sig := range []string{"", "fill", "font", "fill,font"} {
-		add("text", "htmlRun", sig, []string{StyleNodeLabel}, map[string]any{
+		enc := map[string]any{
 			"x": field("x"), "y": field("y"), "text": field("text"), "fontSize": field("fontSize"),
 			"fontWeight": field("fontWeight"), "fontStyle": field("fontStyle"),
 			"align": map[string]any{"value": "left"}, "baseline": map[string]any{"value": "middle"},
-		}, "fill", "font")
+		}
+		if turned {
+			// The transform turns each run of the HTML of the title of a
+			// lane around the place of the title.
+			enc["angle"] = map[string]any{"signal": "datum.angle || 0"}
+		}
+		add("text", "htmlRun", sig, []string{StyleNodeLabel}, enc, "fill", "font")
 	}
 	return marks[:n], marks[n:]
 }

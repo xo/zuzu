@@ -211,16 +211,22 @@ func turnRows(rows []Row, x, y, angle float64) {
 	if angle == 0 {
 		return
 	}
-	sin, cos := math.Sincos(angle * math.Pi / 180)
-	if math.Mod(angle, 90) == 0 {
-		// A turn by a multiple of 90 degrees moves a row to a place that
-		// is exact.
-		sin, cos = math.Round(sin), math.Round(cos)
-	}
+	sin, cos := turnSincos(angle)
 	for _, r := range rows {
 		dx, dy := expr.Number(r["x"])-x, expr.Number(r["y"])-y
 		r["x"], r["y"], r["angle"] = x+dx*cos-dy*sin, y+dx*sin+dy*cos, angle
 	}
+}
+
+// turnSincos returns the sine and the cosine of a turn by angle degrees.
+// A turn by a multiple of 90 degrees gives values that are exact, so that
+// it moves a row to a place that is exact.
+func turnSincos(angle float64) (float64, float64) {
+	sin, cos := math.Sincos(angle * math.Pi / 180)
+	if math.Mod(angle, 90) == 0 {
+		sin, cos = math.Round(sin), math.Round(cos)
+	}
+	return sin, cos
 }
 
 // mathBase returns the base of the rows of a label with math of a row: its

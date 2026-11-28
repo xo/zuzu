@@ -1,6 +1,7 @@
 package dataflow
 
 import (
+	"maps"
 	"math"
 	"strings"
 
@@ -282,6 +283,68 @@ func (h *htmlLabel) rows(r Row, x, y float64, kind string) []Row {
 		copyLink(o, r)
 	}
 	h.cellLinks(out, x0, y0)
+	return out
+}
+
+// turnHTMLRows turns the rows of a label of HTML by angle degrees around
+// the point x, y, as turnRows turns the rows of math, so that the label
+// lies where a text at x, y with that angle lies. A run of text moves
+// around the point and takes the field angle. A rule turns its two ends.
+// A box and a line under, over or through a run have no angle in Vega, so
+// each one becomes the box between its two turned corners, and the
+// gradient of its fill turns with it. A box stays exact only for a
+// multiple of 90 degrees, and the title of a lane turns by -90. An angle
+// of 0 leaves the rows as they are.
+func turnHTMLRows(rows []Row, x, y, angle float64) {
+	if angle == 0 {
+		return
+	}
+	sin, cos := turnSincos(angle)
+	turn := func(px, py float64) (float64, float64) {
+		dx, dy := px-x, py-y
+		return x + dx*cos - dy*sin, y + dx*sin + dy*cos
+	}
+	for _, r := range rows {
+		x1, y1 := turn(expr.Number(r["x"]), expr.Number(r["y"]))
+		switch r["kind"] {
+		case "htmlRun":
+			r["x"], r["y"], r["angle"] = x1, y1, angle
+		case "htmlRule":
+			x2, y2 := turn(expr.Number(r["x2"]), expr.Number(r["y2"]))
+			r["x"], r["y"], r["x2"], r["y2"] = x1, y1, x2, y2
+		case "htmlBox", "htmlDeco":
+			x2, y2 := turn(expr.Number(r["x"])+expr.Number(r["width"]), expr.Number(r["y"])+expr.Number(r["height"]))
+			r["x"], r["y"] = math.Min(x1, x2), math.Min(y1, y2)
+			r["width"], r["height"] = math.Abs(x2-x1), math.Abs(y2-y1)
+			if g, ok := r["fill"].(map[string]any); ok {
+				r["fill"] = turnGradient(g, sin, cos)
+			}
+		}
+	}
+}
+
+// turnGradient returns a gradient of the fill of a box that turns with the
+// box by a multiple of 90 degrees, given its sine and its cosine. Each
+// point of the gradient is a fraction of the box, so it turns around the
+// center of the box. A coordinate of a radial gradient keeps a little off
+// 0, because a coordinate of 0 reads as the center.
+func turnGradient(g map[string]any, sin, cos float64) map[string]any {
+	out := maps.Clone(g)
+	radial := g["gradient"] == "radial"
+	for _, k := range [][2]string{{"x1", "y1"}, {"x2", "y2"}} {
+		u, uok := g[k[0]].(float64)
+		v, vok := g[k[1]].(float64)
+		if !uok || !vok {
+			continue
+		}
+		du, dv := u-0.5, v-0.5
+		tu, tv := 0.5+du*cos-dv*sin, 0.5+du*sin+dv*cos
+		tu, tv = math.Round(tu*1e4)/1e4, math.Round(tv*1e4)/1e4
+		if radial {
+			tu, tv = math.Max(tu, 0.001), math.Max(tv, 0.001)
+		}
+		out[k[0]], out[k[1]] = tu, tv
+	}
 	return out
 }
 

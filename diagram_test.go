@@ -10,14 +10,19 @@ import (
 	"io"
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
 
+	"github.com/xo/zuzu/graph"
+	"github.com/xo/zuzu/graph/mermaid"
 	"github.com/xo/zuzu/icon"
 	"github.com/xo/zuzu/icons/fa"
+	"github.com/xo/zuzu/layout"
+	"github.com/xo/zuzu/scene"
 	"github.com/xo/zuzu/text"
 	"github.com/xo/zuzu/theme"
 )
@@ -737,4 +742,182 @@ func TestWrap(t *testing.T) {
 	check("B in SVG", linesOf(rows["node B"]), node, 3)
 	rows = layoutRows(t, `digraph { a [label="`+long+`"] }`)
 	check("DOT", linesOf(rows["node a"]), 1000, 1)
+}
+
+// TestHTMLLaneTitle checks that the title of a lane that holds HTML turns
+// by -90 degrees when the ranks run from the left to the right, as a plain
+// title turns (D60). The reader of Mermaid gives a lane no title of HTML,
+// so the test sets one on the graph of a swimlane diagram. Each run of
+// text takes the angle, and each box, rule and line under a run turns in
+// the layout, around the place of the title, so that the title reads from
+// the bottom to the top in the band at the left of the lane. The gradient
+// of a box turns with it, a run keeps the link of its cell, and the look
+// drawn by hand, the SVG writer and the raster renderer keep the turn.
+func TestHTMLLaneTitle(t *testing.T) {
+	t.Parallel()
+	const src = "swimlane-beta LR\n  subgraph L[Lane]\n    a[A]\n  end\n  subgraph M[Plain]\n    b[B]\n  end\n  a --> b\n"
+	md, err := mermaid.Read(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, report, err := mermaid.Graph(md, true)
+	if err != nil {
+		t.Fatalf("%v (%v)", err, report)
+	}
+	i := slices.IndexFunc(g.Clusters, func(c *graph.Cluster) bool { return c.ID == "L" })
+	g.Clusters[i].HTML = `<TABLE BORDER="1" BGCOLOR="yellow:white"><TR><TD><B>Bold</B><BR/>two</TD></TR><HR/><TR><TD HREF="https://example.com/"><U>under</U></TD></TR></TABLE>`
+	spec, err := graph.Compile(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, report, err := FromVega(spec, WithStrict(true))
+	if err != nil {
+		t.Fatalf("%v (%v)", err, report)
+	}
+	for _, look := range []theme.Look{theme.LookStandard, theme.LookExcalidraw} {
+		s, more, err := c.Render(t.Context(), WithLocation(time.UTC), WithLook(look), lookFont)
+		if err != nil || len(more) > 0 {
+			t.Fatalf("%s: %v (%v)", look, err, more)
+		}
+		var lane map[string]any
+		var plain *scene.Item
+		type part struct {
+			typ string
+			it  *scene.Item
+		}
+		var parts []part
+		var walk func(m *scene.Mark)
+		walk = func(m *scene.Mark) {
+			for i := range m.Items {
+				it := &m.Items[i]
+				d, _ := it.Datum.(map[string]any)
+				kind, _ := d["kind"].(string)
+				switch {
+				case kind == "cluster" && d["key"] == "L" && lane == nil:
+					lane = d
+				case kind == "cluster" && d["key"] == "M" && m.Type == scene.Text:
+					plain = it
+				case d["key"] == "L" && strings.HasPrefix(kind, "html"):
+					parts = append(parts, part{m.Type, it})
+				}
+				for j := range it.Items {
+					walk(&it.Items[j])
+				}
+			}
+		}
+		walk(&s.Root)
+		if lane == nil || plain == nil {
+			t.Fatalf("%s: expected the lanes, got %v and %v", look, lane, plain)
+		}
+		if plain.Angle != -90 || lane["titleAngle"] != -90.0 {
+			t.Errorf("%s: expected the titles turned by -90 degrees, got %v and %v", look, plain.Angle, lane["titleAngle"])
+		}
+		num := func(k string) float64 { f, _ := lane[k].(float64); return f }
+		x, y, w, h := num("titleX"), num("titleY"), num("titleWidth"), num("titleHeight")
+		// along is the place of a point along the title, from its start at
+		// the bottom, and across is its place across the title, from its
+		// left, as the point lay before it turned.
+		along := func(py float64) float64 { return y - py }
+		across := func(px float64) float64 { return px - x }
+		// The look drawn by hand moves the lines of a shape a little.
+		slack := 1.0
+		if look.HandDrawn() {
+			slack = 4
+		}
+		kinds := map[string]int{}
+		var runs []*scene.Item
+		var under, deco *scene.Item
+		for _, p := range parts {
+			d, _ := p.it.Datum.(map[string]any)
+			kind, _ := d["kind"].(string)
+			kinds[kind]++
+			if p.typ == scene.Text {
+				runs = append(runs, p.it)
+				if p.it.Angle != -90 {
+					t.Errorf("%s: expected the run %q turned by -90 degrees, got %v", look, p.it.Text, p.it.Angle)
+				}
+				if a, b := along(p.it.Y), across(p.it.X); a < 0 || a > w || b < 0 || b > h {
+					t.Errorf("%s: the run %q is %v along and %v across the title, want in %v by %v", look, p.it.Text, a, b, w, h)
+				}
+				if slices.Equal(p.it.Text, []string{"under"}) {
+					under = p.it
+				}
+				continue
+			}
+			if kind == "htmlDeco" {
+				deco = p.it
+			}
+			b := layout.Style{}.ItemBounds(p.typ, p.it)
+			if b.X1 < x-slack || b.X2 > x+h+slack || b.Y1 < y-w-slack || b.Y2 > y+slack {
+				t.Errorf("%s: the part %s has the bounds %v, want in the band from %v,%v to %v,%v", look, kind, b, x, y-w, x+h, y)
+			}
+		}
+		for _, k := range []string{"htmlBox", "htmlRule", "htmlRun", "htmlDeco"} {
+			if kinds[k] == 0 {
+				t.Errorf("%s: expected a part %s, got %v", look, k, kinds)
+			}
+		}
+		if len(runs) != 3 || under == nil || deco == nil {
+			t.Fatalf("%s: expected three runs, the run under and its line, got %d runs, %v and %v", look, len(runs), under, deco)
+		}
+		// Bold and two lie on two lines of the first cell, and under in the
+		// second row. A line below another lies to its right once it turns.
+		i = slices.IndexFunc(runs, func(it *scene.Item) bool { return slices.Equal(it.Text, []string{"Bold"}) })
+		j := slices.IndexFunc(runs, func(it *scene.Item) bool { return slices.Equal(it.Text, []string{"two"}) })
+		if i < 0 || j < 0 || runs[i].FontWeight != "bold" {
+			t.Fatalf("%s: expected the runs Bold in bold and two, got %d and %d", look, i, j)
+		}
+		bold, two := runs[i], runs[j]
+		if across(bold.X) >= across(two.X) || across(two.X) >= across(under.X) {
+			t.Errorf("%s: expected Bold, two and under from the left to the right, got %v, %v and %v", look, across(bold.X), across(two.X), across(under.X))
+		}
+		if under.Href != "https://example.com/" {
+			t.Errorf("%s: expected the run under to keep the link of its cell, got %q", look, under.Href)
+		}
+		// The line under the run lies below it, which is to its right once
+		// it turns.
+		typ := scene.Rect
+		if look.HandDrawn() {
+			typ = scene.Path
+		}
+		if b := (layout.Style{}).ItemBounds(typ, deco); b.X1 <= under.X {
+			t.Errorf("%s: expected the line under the run to its right, at %v, got the run at %v", look, b.X1, under.X)
+		}
+		if look.HandDrawn() {
+			continue
+		}
+		// The rule between the two rows turns from across the title to
+		// along it, and the box of the table turns with its gradient, from
+		// the start of the title to its end.
+		for _, p := range parts {
+			d, _ := p.it.Datum.(map[string]any)
+			switch {
+			case d["kind"] == "htmlRule" && p.it.X != p.it.X2:
+				t.Errorf("the rule from %v,%v to %v,%v does not run along the title", p.it.X, p.it.Y, p.it.X2, p.it.Y2)
+			case d["kind"] == "htmlBox" && p.it.Fill.Gradient != nil:
+				gr := p.it.Fill.Gradient
+				if gr.X1 != 0.5 || gr.Y1 != 1 || gr.X2 != 0.5 || gr.Y2 != 0 {
+					t.Errorf("expected the gradient from the bottom to the top, got %+v", gr)
+				}
+				if math.Abs(p.it.Height-w) > 1 || math.Abs(p.it.Width-h) > 1 {
+					t.Errorf("expected the table %v by %v, got %v by %v", h, w, p.it.Width, p.it.Height)
+				}
+			}
+		}
+		var buf bytes.Buffer
+		if _, err := c.SVG(t.Context(), &buf, WithLocation(time.UTC)); err != nil {
+			t.Fatal(err)
+		}
+		if n := strings.Count(buf.String(), "rotate(-90"); n < 4 {
+			t.Errorf("expected the SVG to turn the plain title and the three runs, got %d turns", n)
+		}
+		img, _, err := c.Image(t.Context(), WithLocation(time.UTC))
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The raster draws the gradient of the table in the band.
+		if p := img.RGBAAt(int(x+h/2), int(y-w/2)); p.R < 200 || p.G < 200 || p.B > 240 {
+			t.Errorf("expected the yellow of the table at the middle of the band, got %v", p)
+		}
+	}
 }

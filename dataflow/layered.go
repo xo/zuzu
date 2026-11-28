@@ -785,7 +785,12 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 			out = append(out, mr...)
 		}
 		if h, ok := clusterHTMLs[i]; ok && cp.Width > 0 {
-			out = append(out, h.rows(linkRow(Row{"key": r["key"], "stroke": r["stroke"], "textColor": r["textColor"]}, r), cp.TitleX+h.lay.Width/2, cp.TitleY+h.lay.Height/2, "")...)
+			hr := h.rows(linkRow(Row{"key": r["key"], "stroke": r["stroke"], "textColor": r["textColor"]}, r), cp.TitleX+h.lay.Width/2, cp.TitleY+h.lay.Height/2, "")
+			// When the title turns, its HTML turns around the place of the
+			// title, as the text of a title does. Each row keeps the link
+			// of the cell that it lay in before it turned.
+			turnHTMLRows(hr, cp.TitleX, cp.TitleY, cp.TitleAngle)
+			out = append(out, hr...)
 		}
 	}
 	// A title of HTML sits above the layout, at its left.
