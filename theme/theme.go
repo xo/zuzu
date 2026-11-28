@@ -185,6 +185,9 @@ type Scheme struct {
 	// licenses names the license files of the sources of a scheme from a
 	// style of transit, in the folder licenses of this package.
 	licenses []string
+	// font is the kind of font that the scheme names, or the zero Font
+	// (D62).
+	font Font
 }
 
 // Name returns the name of the scheme, such as zuzu.

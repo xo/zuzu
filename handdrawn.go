@@ -82,10 +82,11 @@ func (l lookSeedOption) applyRender(o *renderOptions) {
 // The look measures its text in the font, with IBM Plex Sans for the
 // characters that the font does not have, so the layout makes room for it
 // (D40 part 1). The SVG names its family first, and the PNG of Image draws
-// with it. Without the font, the look draws its text in IBM Plex Sans, and
-// the report warns of it with ErrNoLookFont, in the strict mode too. A
-// program that does not import
-// text/excalifont does not hold the font. The standard look draws in IBM
+// with it. Without the font, the look draws its text in the font of
+// WithFont, or else in the font that the scheme names and WithFonts gives,
+// or else in IBM Plex Sans (D62). The report then warns of it with
+// ErrNoLookFont, which names that font, in the strict mode too. A program
+// that does not import text/excalifont does not hold the font. The standard look draws in IBM
 // Plex Sans, and takes no font.
 //
 // It is an option of Parse too, as WithLook is. The chart keeps the font,
@@ -181,25 +182,35 @@ func (rt *runtime) sketchLook() error {
 		}
 	}
 	rt.font = rt.chart.font(&rt.opts)
+	rt.fonts = rt.chart.fontSet(&rt.opts)
 	if rt.drawLook.HandDrawn() {
 		if f := rt.chart.lookFont(&rt.opts, rt.drawLook); f != nil {
 			rt.font = f
 		}
 		if rt.font == nil {
-			// The text still draws, in IBM Plex Sans, so this is a
-			// warning and never an error (D40).
-			rt.warnf(ErrNoLookFont, "", "the look %s draws its text in %s, because the render has no font of the look, which zuzu.WithLookFont gives", rt.drawLook, text.Family)
+			// The text still draws, in the font of the scheme or in IBM
+			// Plex Sans, so this is a warning and never an error (D40,
+			// D62).
+			family := text.Family
+			if f := rt.schemeFamily(); f != nil {
+				family = f.Family()
+			}
+			rt.warnf(ErrNoLookFont, "", "the look %s draws its text in %s, because the render has no font of the look, which zuzu.WithLookFont gives", rt.drawLook, family)
 		}
 	}
 	if rt.font != nil {
 		rt.measure.SetMain(rt.font)
+	}
+	if rt.fonts != nil {
+		rt.measure.SetFonts(rt.fonts, rt.schemeFamily())
 	}
 	return nil
 }
 
 // sketch draws the scene of a render in a look drawn by hand, after the
 // layout and before any renderer (D40 part 7). In the standard look, it
-// gives each text the font of WithFont (D58).
+// gives each text the font of WithFont (D58). In each look, it then gives
+// each text the families of the fonts of WithFonts that draw it (D62).
 func (rt *runtime) sketch(s *scene.Scene) {
 	var family string
 	if rt.font != nil {
@@ -209,6 +220,7 @@ func (rt *runtime) sketch(s *scene.Scene) {
 		if family != "" {
 			useFont(&s.Root, family, rt.measure)
 		}
+		rt.useFonts(&s.Root)
 		return
 	}
 	o := sketch.Options{Seed: rt.lookSeed}
@@ -217,4 +229,5 @@ func (rt *runtime) sketch(s *scene.Scene) {
 		o.Measure = rt.measure
 	}
 	sketch.Draw(s, o)
+	rt.useFonts(&s.Root)
 }

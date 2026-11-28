@@ -1,6 +1,6 @@
 # D58. The answers of 2026-11-25: fonts, seeds, labels, schemes and known differences
 
-Status: Decided. Amends D15, D16, D32, D35, D40 and D52.
+Status: Decided. Amends D15, D16, D32, D35, D40 and D52. Amended by D62.
 
 On 2026-11-25 the maintainers answered twelve questions about the items
 that the backlog held after v0.9.0.

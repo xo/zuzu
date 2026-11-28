@@ -15,7 +15,7 @@ done: zuzu draws the charts of tiers 1 and 2. Phase 6 is done: `raster`
 draws a scene with okage directly. Phase 7 is done: zuzu draws the diagrams
 of DOT and Mermaid of D31, and since then every other kind of Mermaid
 12.3, in the order of D32. Code follows the plan (D3).
-Every decision from D1 to D61 is decided. The open questions are at the
+Every decision from D1 to D62 is decided. The open questions are at the
 end of `docs/PLAN.md`.
 
 ## Standing rules
@@ -44,11 +44,11 @@ every other agent read the same rules. Edit this file, not `CLAUDE.md`.
 | building for WebAssembly | D29 |
 | working on expressions, formats or scripting | [docs/EXPRESSIONS.md](docs/EXPRESSIONS.md), then D9 and D33 |
 | working on the scene graph or a renderer | "Architecture" and "Rendering" in [docs/PLAN.md](docs/PLAN.md), then D10, D11 and D8 |
-| working on text, fonts or the measurement of a label | "Text" in [docs/PLAN.md](docs/PLAN.md), then D11, D16, D32 and D34 |
+| working on text, fonts or the measurement of a label | "Text" in [docs/PLAN.md](docs/PLAN.md), then D11, D16, D32, D34 and D62 |
 | working on a theme, a color scheme or the look of a mark | [docs/STYLE.md](docs/STYLE.md), then "Themes" in [docs/PLAN.md](docs/PLAN.md), then D12, D14, D35, D37, D39 and D40 |
 | changing or adding a target SVG | [docs/targets/README.md](docs/targets/README.md), then D13 |
 | adding a color scheme from an upstream theme | "Schemes from upstream themes" in [docs/STYLE.md](docs/STYLE.md), then D15, D33 and D58. [docs/SCHEMES.md](docs/SCHEMES.md) lists the schemes that `test/cmd/schemes` writes |
-| choosing or adding a font | D16, then D32, D34, D35, D36 and D58 |
+| choosing or adding a font | D16, then D32, D34, D35, D36, D58 and D62 |
 | naming a package | D21 |
 | deciding whether zuzu supports a feature of Vega | "The Vega subset" in [docs/PLAN.md](docs/PLAN.md), then D6 and D7 |
 | testing against vega.js or the corpus | "Conformance" in [docs/PLAN.md](docs/PLAN.md), then D17 and D32 |
@@ -193,10 +193,11 @@ The repository holds these files:
 | `graph/` | the model of a diagram, the layered layout and its compile to Vega, with the readers of DOT in `graph/dot` and of Mermaid in `graph/mermaid` (D31) |
 | `icon/` | the reader of icons of Iconify and of SVG, and the cleaning of an SVG (D31) |
 | `icons/` | the bundled packs of icons, one package each, each with its license (D31) |
-| `text/` | the measurement of text and the bundled IBM Plex Sans, one collection in WOFF2 in `text/fonts` with its license (D11, D16, D34) |
+| `text/` | the measurement of text, the bundled IBM Plex Sans, one collection in WOFF2 in `text/fonts` with its license, and the set of the font files of a file system (D11, D16, D34, D62) |
 | `text/emoji/` | the bundled Noto Color Emoji with its license, in a package that a caller imports (D32) |
 | `text/excalifont/` | the bundled Excalifont with its license, in a package that a caller imports, for the look like Excalidraw (D40) |
-| `text/mono/`, `text/humanist/`, `text/serif/`, `text/rounded/` | the bundled IBM Plex Mono, Inter, IBM Plex Serif and Nunito, each one collection in WOFF2 with its license, in a package that a caller imports and gives to `WithFont` (D58) |
+| `text/mono/`, `text/humanist/`, `text/serif/`, `text/rounded/` | the bundled IBM Plex Mono, Inter, IBM Plex Serif and Nunito, each one collection in WOFF2 with its license, in a package that a caller imports and gives to `WithFont` or `WithFonts` (D58, D62) |
+| `text/system/` | the font folders of the platform as one file system, in a package that a caller imports and gives to `WithFonts` (D62) |
 | `text/math/` | STIX Two Math, the font of the math of KaTeX, from the package `texmath/stixtwomath` of okage, in a package that a caller imports (D36) |
 | `.golangci.yml`, `.github/workflows/test.yml` | the lint configuration of the root module and the CI workflow, which also builds and tests the module of ELK |
 | `test/` | the test module: the corpus, the inventory, the oracles, the conformance check, the gallery and the TinyGo check. `test/README.md` says how to run each |

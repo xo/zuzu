@@ -11,6 +11,7 @@ import (
 	"github.com/xo/zuzu/scene"
 	"github.com/xo/zuzu/svg"
 	"github.com/xo/zuzu/text"
+	"github.com/xo/zuzu/text/system"
 	"github.com/xo/zuzu/theme"
 )
 
@@ -26,6 +27,8 @@ func main() {
 	}
 	f := text.Font{Family: text.Family, Size: 11, Weight: 400}
 	fmt.Fprintf(os.Stderr, "the width of zuzu is %.2f\n", text.NewEstimate().Width(f, "zuzu"))
+	// WebAssembly has no font folders, so the set of the system is empty.
+	fmt.Fprintf(os.Stderr, "the system has %d families of fonts\n", len(text.NewSet(system.Fonts()).Families()))
 	if err := svg.Write(os.Stdout, s); err != nil {
 		fmt.Fprintln(os.Stderr, "wasm:", err)
 		os.Exit(1)

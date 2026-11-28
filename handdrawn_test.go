@@ -347,7 +347,9 @@ func TestLookReport(t *testing.T) {
 
 // TestLookMeasuresWhenItParses checks that a kind of Mermaid that lays
 // out when it compiles measures its text in Excalifont when the parse has
-// the look and its font, so the layout differs (D40 part 1).
+// the look and its font, so the layout differs (D40 part 1). A render that
+// draws in the look lays the kind out again in the font of the look, so
+// it measures as the parse with the look does (D62).
 func TestLookMeasuresWhenItParses(t *testing.T) {
 	t.Parallel()
 	src, err := os.ReadFile("testdata/look/sequence.mmd")
@@ -365,20 +367,31 @@ func TestLookMeasuresWhenItParses(t *testing.T) {
 		}
 		return s.Width
 	}
-	plain, measured := width(), width(WithLook(theme.LookExcalidraw), lookFont)
-	if plain == measured {
-		t.Errorf("the sequence diagram is %g wide with and without the look of the parse", plain)
-	}
-	// A source that asks for the look measures in its font too.
-	if got := width(lookFont, WithDialect(Mermaid)); got != plain {
-		t.Errorf("a source with no look measures %g wide, want %g", got, plain)
-	}
-	hand := append([]byte("---\nconfig:\n  look: handDrawn\n---\n"), src...)
-	c, _, err := Parse(hand, lookFont)
+	measured := width(WithLook(theme.LookExcalidraw), lookFont)
+	c, _, err := Parse(src)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, _, err := c.Render(t.Context(), lookFont)
+	s, _, err := c.Render(t.Context(), WithLocation(time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Width == measured {
+		t.Errorf("the sequence diagram is %g wide in the standard look and in the look", measured)
+	}
+	if got := width(); got != measured {
+		t.Errorf("a parse with no look measures %g wide in the look, want %g", got, measured)
+	}
+	if got := width(lookFont, WithDialect(Mermaid)); got != measured {
+		t.Errorf("a source with no look measures %g wide in the look, want %g", got, measured)
+	}
+	// A source that asks for the look measures in its font too.
+	hand := append([]byte("---\nconfig:\n  look: handDrawn\n---\n"), src...)
+	c, _, err = Parse(hand, lookFont)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, _, err = c.Render(t.Context(), lookFont)
 	if err != nil {
 		t.Fatal(err)
 	}

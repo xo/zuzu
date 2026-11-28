@@ -356,6 +356,23 @@ Helvetica Neue, Arial and the generic sans-serif.
 | source line | 10.5 | 400 | `faint` |
 | large value, such as the center of a donut | 28 to 30 | 600 | `text` |
 
+A scheme can name one of the four kinds of font that zuzu bundles in
+optional packages (D35 part 11, D58 part 1, D62). The field `font` of a
+scheme holds the kind, from the table below. By default, a scheme names
+no font. A text of a chart in the scheme draws in the font of the kind
+when the caller gives that font, with `WithFont` or `WithFonts`. Without
+it, the text draws in IBM Plex Sans (D16). A text whose font names a
+family that the caller gives in `WithFonts` keeps that family. No scheme
+names a font now, because no source of [`SCHEMES.md`](SCHEMES.md) names
+one of the four kinds.
+
+| Kind | Font | Package |
+| --- | --- | --- |
+| `mono` | IBM Plex Mono | `text/mono` |
+| `humanist` | Inter | `text/humanist` |
+| `serif` | IBM Plex Serif | `text/serif` |
+| `rounded` | Nunito | `text/rounded` |
+
 A label that sits on a busy mark gets a halo: a stroke of 3 in the
 background color, drawn under the fill with `paint-order="stroke"`.
 

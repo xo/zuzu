@@ -137,10 +137,11 @@ short word, and an exported name does not repeat its package.
 | `geo` | the projections and the geographic paths |
 | `layout` | the axes, the legends, the titles, the size of a view and the grid of a facet |
 | `scene` | the scene graph and its JSON form (D8) |
-| `text` | the measurement of text, behind an interface (D11) |
+| `text` | the measurement of text, behind an interface (D11), and the set of the font files of a file system (D62) |
 | `text/emoji` | Noto Color Emoji, which a caller imports and passes with `WithEmoji` (D32) |
 | `text/excalifont` | Excalifont, the font of the look like Excalidraw, which a caller imports and gives to zuzu (D40) |
-| `text/mono`, `text/humanist`, `text/serif`, `text/rounded` | IBM Plex Mono, Inter, IBM Plex Serif and Nunito, the four kinds of font of D35 part 11, which a caller imports and gives to zuzu with `WithFont` (D58) |
+| `text/mono`, `text/humanist`, `text/serif`, `text/rounded` | IBM Plex Mono, Inter, IBM Plex Serif and Nunito, the four kinds of font of D35 part 11, which a caller imports and gives to zuzu with `WithFont` or `WithFonts`, and which a scheme can name (D58, D62) |
+| `text/system` | the font folders of the platform as one file system, which a caller imports and gives to zuzu with `WithFonts` (D62) |
 | `text/math` | STIX Two Math from okage, the font of the math of KaTeX, which a caller imports and gives to zuzu with `WithMath` (D36) |
 | `internal/rough` | the copy of rough-go, Rough.js 4.6.6 in Go, which draws a shape as if by hand (D39, docs/UPSTREAM.md) |
 | `internal/dagre` | the copy of dagro, dagre 3.1.1 in Go, which the transform `zuzu.dagre` lays out with. Its package keeps the name `dagro` of upstream (D39, D44, D45, docs/UPSTREAM.md) |
@@ -339,7 +340,12 @@ zuzu bundles IBM Plex Sans (D16), which the targets use. The package
 a caller gives to zuzu with `WithLookFont` for the look like Excalidraw
 (D40). The packages `text/mono`, `text/humanist`, `text/serif` and
 `text/rounded` bundle four other fonts, which a caller gives to zuzu with
-`WithFont` (D58).
+`WithFont` (D58). A scheme can name one of the four kinds (D62).
+`WithFonts` gives zuzu the font files of a file system, such as the font
+folders of the platform that the package `text/system` returns. A text
+whose font names a family of the set draws in it, and the set draws each
+character that no other font has (D62). Only a caller that gives
+`WithFonts` the fonts of the system draws with them.
 
 ### The browser
 

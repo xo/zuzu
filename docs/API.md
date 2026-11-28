@@ -106,19 +106,17 @@ func (v *View) Scale(name string) (scale.Scale, error)
 
 The code has all of this document but these:
 
-1. `WithFonts`. Since phase 6, `Image` draws with the bundled IBM Plex
-   Sans and no font of the system (BACKLOG).
-2. `WithEvaluator`, which comes with the package `script` (D9).
-3. `Update` and `Change`, which come with live data in phase 8.
-4. The whole of Vega-Lite. Since phase 4, `Parse` and
+1. `WithEvaluator`, which comes with the package `script` (D9).
+2. `Update` and `Change`, which come with live data in phase 8.
+3. The whole of Vega-Lite. Since phase 4, `Parse` and
    `FromVegaLite` compile a single view, a layer, a facet, a repeat and a
    concatenation, with the composite marks. A part that the compiler does
    not handle, such as a selection, is an issue that wraps
    `vega.ErrUnsupported`, or is left out where the backlog says so.
-5. The types of the columns of a result set, in item 3 of "Result sets".
+4. The types of the columns of a result set, in item 3 of "Result sets".
    zuzu does not read `ColumnTypes`, and a field with no type does not
    get the type of its column.
-6. The check of an unknown property, in item 3 of "Fields with more than
+5. The check of an unknown property, in item 3 of "Fields with more than
    one form". An unknown property goes in `Extra`, with no issue and no
    error, and no code returns `ErrUnknownProperty`.
 
@@ -174,8 +172,8 @@ such a link as an issue, and the item has no link.
 An option is a functional option named `With...`, and the caller owns every
 value it gives (okage D20). There are two kinds, so that an option given in
 the wrong place does not compile. `WithEmoji`, `WithLook`,
-`WithLookSeed`, `WithLookFont`, `WithFont`, `WithLayoutEngine` and `WithLayout` are of
-both kinds (D38, D40, D44, D45, D58). Each returns a `SharedOption`, which is an `Option` and a
+`WithLookSeed`, `WithLookFont`, `WithFont`, `WithFonts`, `WithLayoutEngine` and
+`WithLayout` are of both kinds (D38, D40, D44, D45, D58, D62). Each returns a `SharedOption`, which is an `Option` and a
 `RenderOption`.
 
 `Option` applies when a spec is parsed and compiled:
@@ -191,6 +189,7 @@ both kinds (D38, D40, D44, D45, D58). Each returns a `SharedOption`, which is an
 | `WithLookSeed(int64)` | `zuzu.lookSeed` of the spec, then `theme.SketchSeed` | the seed of a look drawn by hand. The chart keeps it, and a render that gives no seed of its own draws with it (D58) |
 | `WithLookFont(theme.Look, *text.Fallback)` | none | the font of a look drawn by hand, such as Excalifont of the package `text/excalifont`, which a kind of Mermaid that lays out when it compiles measures its text in when the parse draws in that look. The chart keeps it (D40) |
 | `WithFont(*text.Fallback)` | none, so the text measures in IBM Plex Sans | the font of the chart, such as IBM Plex Mono of the package `text/mono`, which a kind of Mermaid that lays out when it compiles measures its text in, unless the parse draws in a look with a font of its own. The chart keeps it (D58) |
+| `WithFonts(fs.FS)` | none, so the text measures in IBM Plex Sans | the font files of a file system, such as the font folders that `system.Fonts()` of the package `text/system` returns, which a kind of Mermaid that lays out when it compiles measures a character that no other font has with. The chart keeps the set (D62) |
 | `WithLayoutEngine(graph.Engine)` | the built in engines, `layered` and `dagre` | a layout engine that a graph can lay out with, under its name, such as the engine `elk` of `elk.Layout()`. It forces nothing. The chart keeps it (D45) |
 | `WithLayout(name string)` | the layout of the source | the layout that each graph of the chart lays out with, such as `dagre` or `elk.stress`, over the layout of the source. The chart keeps it, and a render that forces no layout of its own lays out with it (D45) |
 | `WithNow(time.Time)` | none, so a gantt draws no marker of today and puts a date with no day on 1970-01-01, and `now()` gives 0 | the time of the render. A gantt of Mermaid draws the marker of today at it, and takes the day of a date with no day from it, in the time zone of the time. `now()` gives it. The chart keeps it (D38) |
@@ -209,7 +208,6 @@ both kinds (D38, D40, D44, D45, D58). Each returns a `SharedOption`, which is an
 | `WithLocation(*time.Location)` | `time.Local` | the time zone of time scales and formats (D27) |
 | `WithLocale(format.Locale)` | `format.EnUS` | the locale of numbers and dates (D27) |
 | `WithRandom(func() rand.Source)` | a source seeded from the system | the random numbers of a render (D28) |
-| `WithFonts(fs.FS)` | IBM Plex Sans, as `text.Fonts()` gives it (D16) | the fonts that text is measured and drawn with, in a file system such as the one that `text.Fonts()` returns. Not built yet |
 | `WithSize(width, height float64)` | from the spec | the size of the chart |
 | `WithBackground(color.Color)` | `zuzu.background` of the spec, then the spec, then the theme | the background over the theme and the spec. An alpha of 0 draws none, and nil keeps the default |
 | `WithScale(float64)` | 1 | the ratio of device pixels to the pixels of the chart in the image of `Image`, such as 2 for a screen of high density. The layout does not change, and the SVG does not change |
@@ -221,6 +219,8 @@ both kinds (D38, D40, D44, D45, D58). Each returns a `SharedOption`, which is an
 | `WithLookSeed(int64)` | the seed of `WithLookSeed` of `Parse`, then `zuzu.lookSeed` of the spec, then `theme.SketchSeed` | the seed of a look drawn by hand, as "Looks" says (D58) |
 | `WithLookFont(theme.Look, *text.Fallback)` | the font of `WithLookFont` of `Parse` for the look, then none, so the look draws its text in IBM Plex Sans | the font of a look drawn by hand, as "Looks" says (D40) |
 | `WithFont(*text.Fallback)` | the font of `WithFont` of `Parse`, then none, so the text draws in IBM Plex Sans | the font of the chart, as "Fonts of a chart" says (D58) |
+| `WithFonts(fs.FS)` | the set of `WithFonts` of `Parse`, then none | the font files that a text draws in when its font names their family, and that draw a character that no other font has, as "Fonts from a file system" says (D62) |
+| `WithEmbedCoverFonts(bool)` | false, so the SVG names such a font and does not embed it | whether the SVG of `SVG` embeds each font of `WithFonts` that draws only a character that the other fonts do not have, as "Fonts from a file system" says. The PNG of `Image` draws the character either way (D62) |
 | `WithLayoutEngine(graph.Engine)` | the engines of `WithLayoutEngine` of `Parse` | a layout engine that a graph can lay out with, as "Layouts" says. An engine of the render wins over an engine of `Parse` with the same name (D45) |
 | `WithLayout(name string)` | the layout of `WithLayout` of `Parse`, then the layout of the source | the layout that each graph lays out with, as "Layouts" says. An empty name forces no layout (D45) |
 
@@ -281,14 +281,18 @@ draws its text in Excalifont. zuzu draws no other look by hand (D57).
    have, so each label fits its box. The SVG names the family of the font
    first and embeds the font in a rule `@font-face` (D43), and the PNG of
    `Image` draws with the font. Without the font, the look draws its text
-   in the font of `WithFont`, or else in IBM Plex Sans, and the report then
-   warns of it with `ErrNoLookFont`, in the strict mode too. A font of
+   in the font of `WithFont`, or else in the font that the scheme names
+   and `WithFonts` gives, or else in IBM Plex Sans. The report then warns
+   of it with `ErrNoLookFont`, which names that font, in the strict mode
+   too (D62). A font of
    `WithLookFont` for the standard look changes nothing.
 6. `Parse` takes `WithLook` and `WithLookFont`, because a kind of Mermaid
    that lays out when it compiles measures its text then. The look of
    `Parse` is the look of `WithLook`, or else the look of the source. A
-   render that gives another look draws in it, with the layout of the
-   parse. `Parse` takes `WithLookSeed` too, and the chart keeps the seed
+   render that gives another look draws in it. When the render draws the
+   text in another font than the parse measured it in, such a kind lays
+   out again at the render, so that each label fits its box (D62).
+   `Parse` takes `WithLookSeed` too, and the chart keeps the seed
    for each render, as it keeps the look.
 
 ```go
@@ -604,7 +608,8 @@ and the report names the expression once for each render (D38).
 
 `ErrNoLookFont` is a warning, and never an error. A look drawn by hand
 with no font of the look, which `WithLookFont` gives, draws its text in
-IBM Plex Sans, so it drops nothing. The report holds the warning once for
+the font of `WithFont`, the font of the scheme or IBM Plex Sans, and the
+warning names the font, so it drops nothing (D62). The report holds the warning once for
 each render, in the loose and the strict mode alike (D40). It is the one
 warning of the report. A caller tells it apart with
 `errors.Is(issue, zuzu.ErrNoLookFont)`. A gradient in a look drawn by hand
@@ -788,6 +793,28 @@ type Scheme struct{ /* unexported */ }
 
 func Lookup(name string) (Scheme, bool)
 func Schemes() []string
+
+// Font is a kind of font that zuzu bundles in an optional package, which a
+// scheme can name (D62). The zero Font names none. Family gives the family
+// of the font of the kind, such as IBM Plex Mono for FontMono.
+type Font string
+
+const (
+	FontMono     Font = "mono"
+	FontHumanist Font = "humanist"
+	FontSerif    Font = "serif"
+	FontRounded  Font = "rounded"
+)
+
+func (f Font) Family() string
+
+// Font returns the kind of font that the scheme names, and WithFont
+// returns a copy of the scheme that names a kind, such as
+// theme.Harbor.WithFont(theme.FontMono), which a caller gives to
+// zuzu.WithScheme. The copy keeps the name and the colors of the scheme.
+// No scheme that zuzu ships names a font.
+func (s Scheme) Font() Font
+func (s Scheme) WithFont(f Font) Scheme
 
 // ConfigMode, ConfigScheme, ConfigBackground, ConfigLook and
 // ConfigLookSeed are the keys of the config of a spec that ask for a mode,
@@ -982,12 +1009,115 @@ img, report, err := c.Image(ctx, font)
    `Image` loads it into okage and draws with it.
 3. The font of a render wins over the font of `Parse`. `Parse` takes the
    option, because a kind of Mermaid that lays out when it compiles
-   measures its text then.
+   measures its text then. A render whose font differs from the font that
+   the parse measured in lays such a kind out again, so that each label
+   fits its box (D62). Give the font to `Parse` too, so that the render
+   does not lay it out twice.
 4. In a look drawn by hand, the font of `WithLookFont` wins over the font
    of `WithFont`. A look with no font of its own draws in the font of
    `WithFont`, with no `ErrNoLookFont`.
-5. A scheme does not name a font yet, and `WithFonts` is not built
-   (BACKLOG).
+5. A scheme can name the kind of one of these fonts, as "Type" in
+   `docs/STYLE.md` says. A text of a chart in the scheme draws in the font
+   when the caller gives it, with `WithFont` or `WithFonts`, and in IBM
+   Plex Sans when the caller does not (D62).
+
+### Fonts from a file system
+
+`WithFonts` gives a chart the font files of an `fs.FS` (D62). zuzu reads
+only the files of the file system that the caller gives, and no file of
+its own (hard rule 7). The optional package `text/system` returns the font
+folders of the platform as one file system:
+
+```go
+package system
+
+// Fonts returns the font folders of the platform that exist, as one file
+// system, each under a fixed name, such as usr-share-fonts. It returns an
+// empty file system on a platform with no font folders, such as
+// WebAssembly.
+func Fonts() fs.FS
+```
+
+```go
+fonts := zuzu.WithFonts(system.Fonts())
+c, report, err := zuzu.Parse(src, fonts)
+img, report, err := c.Image(ctx, fonts)
+```
+
+1. A text whose font names a family of the set draws in that family. The
+   font is a list of families, such as `Georgia, 'DejaVu Serif', serif`,
+   and the text takes the first family of the list that the set has. IBM
+   Plex Sans and a generic family, such as `serif`, end the list. The font
+   of a text is the property `font` of its mark, or the font of a guide,
+   such as `labelFont` of an axis.
+2. A text that names no family of the set draws in the font of the kind
+   that the scheme names, when the set has its family, and else in IBM
+   Plex Sans. A text that names IBM Plex Sans counts as one that names
+   none, because IBM Plex Sans is the default. The font of `WithFont`, or
+   of a look drawn by hand, wins over the set and over the scheme.
+3. A character that IBM Plex Sans, the font of `WithFont` and the fonts
+   of `WithEmoji` do not have draws in the family of the first face of the
+   set that has it. Such a character is not `ErrNoGlyph`.
+4. The layout measures each text in its family. After the layout, the
+   text names the family first, as `'DejaVu Serif', 'IBM Plex Sans',
+   sans-serif`, with the family of each character that only the set has
+   before the generic family. The SVG embeds the file of each weight and
+   style that a text draws in as its family, in a rule `@font-face` (D43),
+   as it embeds the font of `WithFont`. The PNG of `Image` loads the same
+   files into okage and draws with them.
+5. A font of the set that draws only a character that the other fonts do
+   not have is not embedded by default, because it can be large, such as
+   a font of CJK. The text names its family, so a viewer that has it draws
+   the character. `WithEmbedCoverFonts(true)` embeds it as the font of
+   `WithFont` is. The PNG of `Image` draws the character in both cases.
+   The option belongs to the render and not to `svg.Write`, because only
+   the render knows which fonts draw a missing character. `svg.WithFont`
+   embeds the fonts that the render gives it.
+6. The set of a render wins over the set of `Parse`. A kind of Mermaid that
+   lays out when it compiles measures with the set of `Parse`. When the
+   font that draws its text at the render, such as the font that a scheme
+   of `WithScheme` names, or the set of the render differs from those of
+   the parse, it lays out again at the render with the fonts of the
+   render, so that each label fits its box. The chart does not change.
+7. The same files give the same output (hard rule 6). The set visits the
+   files in the order of `fs.WalkDir`, and when two faces have the same
+   family, weight, style and width, the first one counts. The folders of
+   `system.Fonts` come in the order of their names, so a font of the home
+   folder comes before a font of the system.
+8. Each call of `WithFonts` makes a new set. The set reads the name of each
+   face once, on its first use, and a whole file only when a text draws in
+   a face of the file. Make the option once and give it to `Parse` and to
+   each render, so that the set reads the names once.
+
+The package `text` holds the set, and an `Estimate` measures with it:
+
+```go
+package text
+
+// Set is a set of the font files of a file system. It takes the files whose
+// names end in .ttf, .otf, .ttc, .otc, .woff, .woff2 or .eot.
+type Set struct{ /* unexported */ }
+
+func NewSet(fsys fs.FS) *Set
+func (s *Set) Families() []string
+func (s *Set) Family(family string) *Fallback
+func (s *Set) Cover(r rune) *Fallback
+
+// Files gives the files of a family of a Set that spans several files,
+// Style the weight and the style of the first face of a font, and Face the
+// file that draws a weight and a style.
+func (f *Fallback) Files() []*Fallback
+func (f *Fallback) Style() (weight int, italic bool)
+func (f *Fallback) Face(weight int, italic bool) *Fallback
+
+// SetFonts gives the Estimate a set and its default font, Family gives
+// the font of the set that a list of families measures in, and Covering
+// gives the fonts of the set that draw the characters that no other font
+// has.
+func (e *Estimate) SetFonts(s *Set, def *Fallback)
+func (e *Estimate) Family(family string) *Fallback
+func (e *Estimate) Covering(family, s string) []*Fallback
+```
 
 ## Where the models agreed and differed
 

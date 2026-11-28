@@ -84,6 +84,18 @@ type runtime struct {
 	drawLook theme.Look
 	lookSeed int64
 	font     *text.Fallback
+	// schemeFont is the kind of font that the scheme of the render names,
+	// and fonts is the set of WithFonts, or nil. familyFonts holds the
+	// fonts of the set that a text of the scene draws in as its family, and
+	// coverFonts those that draw a character that no other font has, each
+	// once, in the order of their first use. setFiles holds the file of
+	// each of these fonts that draws the weight and the style of a text,
+	// each once (D62).
+	schemeFont  theme.Font
+	fonts       *text.Set
+	familyFonts []*text.Fallback
+	coverFonts  []*text.Fallback
+	setFiles    []*text.Fallback
 	// engine is the layout engine of the graphs of the render, or nil for
 	// the engine of each transform, and algorithm the name of the layout
 	// that the render forces or that the spec names (D44, D45).
@@ -127,6 +139,9 @@ func newRuntime(ctx context.Context, c *Chart, opts []RenderOption) (*runtime, e
 	if err := rt.sketchLook(); err != nil {
 		return nil, err
 	}
+	if err := rt.relayout(); err != nil {
+		return nil, err
+	}
 	rt.layoutEngine()
 	// The background of the caller, or else of zuzu.background, is the
 	// background of the theme.
@@ -136,7 +151,7 @@ func newRuntime(ctx context.Context, c *Chart, opts []RenderOption) (*runtime, e
 	rt.config = rt.theme.Config()
 	rt.endLabels = map[string]map[string]bool{}
 	rt.flipGrays = rt.flipsGrays()
-	for k, raw := range c.spec.Config {
+	for k, raw := range rt.chart.spec.Config {
 		switch k {
 		case theme.ConfigMode, theme.ConfigScheme, theme.ConfigBackground, theme.ConfigLook, theme.ConfigLookSeed, graph.ConfigLayout:
 			continue
@@ -146,8 +161,8 @@ func newRuntime(ctx context.Context, c *Chart, opts []RenderOption) (*runtime, e
 			rt.config[k] = mergeConfig(rt.config[k], rt.specConfig(k, v))
 		}
 	}
-	rt.root = rt.newScope(nil, &c.spec.Scope, "", nil)
-	rt.root.builtins(c.spec)
+	rt.root = rt.newScope(nil, &rt.chart.spec.Scope, "", nil)
+	rt.root.builtins(rt.chart.spec)
 	return rt, nil
 }
 
@@ -220,6 +235,7 @@ func (rt *runtime) look() error {
 		}
 	}
 	rt.theme = theme.New(mode, scheme)
+	rt.schemeFont = scheme.Font()
 	return nil
 }
 

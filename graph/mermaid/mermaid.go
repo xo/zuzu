@@ -68,6 +68,10 @@ type Diagram struct {
 	// compiles measures its text in it, with IBM Plex Sans for the
 	// characters that it does not have (D40, D58).
 	Font *text.Fallback
+	// Fonts is the set of zuzu.WithFonts, or nil. A kind that lays out
+	// when it compiles measures each character that no other font has in
+	// the font of the set that has it (D62).
+	Fonts *text.Set
 	// Now is the time of the render of zuzu.WithNow, or the zero time. A
 	// gantt with the time draws the marker of today, and fills the parts
 	// of a date that its format does not give from it (D38).
@@ -238,12 +242,15 @@ func Read(src string) (*Diagram, error) {
 	return d, nil
 }
 
-// estimate returns a measurer of text with the font of the look and the
-// fonts of Emoji, for a kind that lays out when it compiles. It measures
+// estimate returns a measurer of text with the font of the look, the
+// fonts of Emoji and the set of Fonts, for a kind that lays out when it compiles. It measures
 // in the weight and the style of fontFamily, as face says.
 func (d *Diagram) estimate() faceMeasurer {
 	e := text.NewEstimate(d.Emoji...)
 	e.SetMain(d.Font)
+	if d.Fonts != nil {
+		e.SetFonts(d.Fonts, nil)
+	}
 	return faceMeasurer{Estimate: e, face: d.face()}
 }
 

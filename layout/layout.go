@@ -6,6 +6,7 @@
 package layout
 
 import (
+	"cmp"
 	"math"
 
 	"github.com/xo/zuzu/internal/shape"
@@ -113,17 +114,25 @@ func (s Style) TextSize(it *scene.Item) (float64, float64) {
 	return b.X2 - b.X1, b.Y2 - b.Y1
 }
 
-// font returns the font of a label at a size and a weight.
+// font returns the font of a label at a size and a weight, in the family
+// of the style, or else in IBM Plex Sans.
 func (s Style) font(size float64, weight int) text.Font {
-	return text.Font{Family: text.Family, Size: size, Weight: weight}
+	return text.Font{Family: cmp.Or(s.Font, text.Family), Size: size, Weight: weight}
 }
 
 // width measures a label.
 func (s Style) width(size float64, weight int, str string) float64 {
+	return s.measureIn(s.font(size, weight), str)
+}
+
+// measureIn measures a string in a font. A text that names a family measures
+// in it where the Measurer has the family, such as the fonts of
+// zuzu.WithFonts (D62).
+func (s Style) measureIn(f text.Font, str string) float64 {
 	if s.Measure == nil {
-		return float64(len([]rune(str))) * size * 0.55
+		return float64(len([]rune(str))) * f.Size * 0.55
 	}
-	return s.Measure.Width(s.font(size, weight), str)
+	return s.Measure.Width(f, str)
 }
 
 // label returns a text item.
@@ -305,7 +314,7 @@ func (s Style) textBounds(it *scene.Item) Bounds {
 	}
 	w := 0.0
 	for _, l := range it.Text {
-		w = math.Max(w, s.width(size, text.Weight(string(it.FontWeight)), l))
+		w = math.Max(w, s.measureIn(text.Font{Family: cmp.Or(it.Font, text.Family), Size: size, Weight: text.Weight(string(it.FontWeight))}, l))
 	}
 	if it.Limit > 0 {
 		// A line longer than its limit is cut to it.

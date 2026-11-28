@@ -65,8 +65,10 @@ const (
 	ErrNoNow Error = "no time of the render"
 	// ErrNoLookFont is the warning of a look drawn by hand when the render
 	// has no font of the look, which WithLookFont gives. The look draws its
-	// text in IBM Plex Sans, so nothing is dropped, and the report holds
-	// the warning in either mode, never an error (D40).
+	// text in the font that the scheme names and WithFonts gives, or else
+	// in IBM Plex Sans, and the warning names that font. Nothing is
+	// dropped, and the report holds the warning in either mode, never an
+	// error (D40, D62).
 	ErrNoLookFont Error = "no font of the look"
 )
 
@@ -130,8 +132,10 @@ type options struct {
 	lookFonts map[theme.Look]*text.Fallback
 	seed      int64
 	hasSeed   bool
-	// font is the font of WithFont, or nil (D58).
-	font *text.Fallback
+	// font is the font of WithFont, or nil (D58). fonts is the set of
+	// WithFonts, or nil (D62).
+	font  *text.Fallback
+	fonts *text.Set
 	// engines are the engines of WithLayoutEngine, and layout the layout of
 	// WithLayout, which hasLayout says the option set (D45).
 	engines   []graph.Engine
@@ -213,6 +217,9 @@ type Chart struct {
 	// diagram says that the spec comes from a diagram of DOT or Mermaid,
 	// whose colors the dark mode does not flip (D48 part 1).
 	diagram bool
+	// laid holds what a kind of Mermaid that lays out when it parses
+	// measured its labels with, or nil for another chart (D62).
+	laid *laidOut
 }
 
 // Parse reads a Vega or a Vega-Lite spec, or a diagram of DOT or Mermaid
@@ -369,8 +376,12 @@ type renderOptions struct {
 	lookFonts map[theme.Look]*text.Fallback
 	seed      int64
 	hasSeed   bool
-	// font is the font of WithFont, or nil (D58).
-	font *text.Fallback
+	// font is the font of WithFont, or nil (D58). fonts is the set of
+	// WithFonts, or nil, and embedCover is the setting of
+	// WithEmbedCoverFonts (D62).
+	font       *text.Fallback
+	fonts      *text.Set
+	embedCover bool
 	// engines are the engines of WithLayoutEngine, and layout the layout of
 	// WithLayout, which hasLayout says the option set (D45).
 	engines   []graph.Engine
@@ -593,8 +604,11 @@ func (c *Chart) Render(ctx context.Context, opts ...RenderOption) (*scene.Scene,
 // SVG renders the chart and writes it as SVG. In a look drawn by hand, the
 // SVG embeds the font of the look, such as Excalifont, and else the font of
 // WithFont, so that a viewer that lacks the font draws the text in it (D43,
-// D58). A text with a limit measures with the fonts of WithEmoji, as the
-// layout measured it, so that it is cut at the same place (D32).
+// D58). It embeds each font of WithFonts that a text draws in as its
+// family too, and a font of WithFonts that draws only a character that the
+// other fonts do not have when WithEmbedCoverFonts asks for it (D62). A
+// text with a limit measures with the fonts of WithEmoji, as the layout
+// measured it, so that it is cut at the same place (D32).
 func (c *Chart) SVG(ctx context.Context, w io.Writer, opts ...RenderOption) (Report, error) {
 	v, report, err := c.NewView(ctx, opts...)
 	if err != nil {
@@ -605,7 +619,11 @@ func (c *Chart) SVG(ctx context.Context, w io.Writer, opts ...RenderOption) (Rep
 		opt.applyRender(&o)
 	}
 	var b bytes.Buffer
-	if err := svg.Write(&b, v.scene, svg.WithFont(v.rt.font), svg.WithFallbacks(c.fallbacks(&o)...)); err != nil {
+	wopts := []svg.Option{svg.WithFont(v.rt.font), svg.WithFallbacks(c.fallbacks(&o)...)}
+	for _, f := range v.rt.svgFonts() {
+		wopts = append(wopts, svg.WithFont(f))
+	}
+	if err := svg.Write(&b, v.scene, wopts...); err != nil {
 		return report, err
 	}
 	_, err = w.Write(b.Bytes())
@@ -614,10 +632,11 @@ func (c *Chart) SVG(ctx context.Context, w io.Writer, opts ...RenderOption) (Rep
 
 // Image renders the chart and draws it with the direct renderer of okage
 // (D11). The text draws in the bundled IBM Plex Sans (D16), the fonts of
-// WithEmoji, the font of a look drawn by hand of WithLookFont and the font
-// of WithFont, and in no font of the system, so that a chart gives the same pixels on every
-// machine. A character that no font has draws nothing (D32). The pixels
-// are premultiplied, as image.RGBA expects.
+// WithEmoji, the font of a look drawn by hand of WithLookFont, the font of
+// WithFont and the fonts of WithFonts that a text draws in (D62). It draws
+// in no other font of the system, so that a chart gives the same pixels on
+// every machine with the same fonts. A character that no font has draws
+// nothing (D32). The pixels are premultiplied, as image.RGBA expects.
 func (c *Chart) Image(ctx context.Context, opts ...RenderOption) (*image.RGBA, Report, error) {
 	v, report, err := c.NewView(ctx, opts...)
 	if err != nil {
@@ -644,12 +663,15 @@ func (c *Chart) Image(ctx context.Context, opts ...RenderOption) (*image.RGBA, R
 	if logger != nil {
 		fopts = append(fopts, okagesvg.WithLogger(logger))
 	}
-	fallbacks := c.fallbacks(&o)
+	fallbacks := slices.Clone(c.fallbacks(&o))
 	if v.rt.font != nil {
 		// The font of the look, or of WithFont, draws the text whose
 		// family names it.
-		fallbacks = append(slices.Clone(fallbacks), v.rt.font)
+		fallbacks = append(fallbacks, v.rt.font.Files()...)
 	}
+	// The file of a font of WithFonts that draws the weight and the style
+	// of a text draws the text whose family names the font (D62).
+	fallbacks = append(fallbacks, v.rt.setFiles...)
 	for _, f := range fallbacks {
 		fopts = append(fopts, okagesvg.WithFontFile(f.Data()))
 	}

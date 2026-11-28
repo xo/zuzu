@@ -212,6 +212,13 @@ chart, _, err := zuzu.Parse(src, font)
 The SVG embeds the font. A program that does not import a package of a
 font does not hold the font.
 
+To draw in a font that zuzu does not bundle, give `zuzu.WithFonts` a file
+system of font files. A text whose font names a family of the files draws
+in it, and the files also draw each character that the other fonts do not
+have. The package `text/system` returns the font folders of the platform,
+as in `zuzu.WithFonts(system.Fonts())`. The output then depends on the
+fonts of the machine.
+
 ## Data from a loader
 
 zuzu reads no file and makes no request of its own. A spec that names its

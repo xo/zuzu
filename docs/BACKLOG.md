@@ -40,21 +40,3 @@ draw, one is an example of the documents of Mermaid whose kind is `...`,
 and one ends in a link with no node, which mmdc does not draw either. The
 third, a gantt with `dateFormat ss` and a start of `0`, draws since
 2026-11-22.
-
-## Themes
-
-### Let a scheme name a font
-
-D35 part 11 and D58 part 1. zuzu bundles a monospace, a humanist sans, a
-serif and a rounded sans, in `text/mono`, `text/humanist`, `text/serif`
-and `text/rounded`. A caller gives one to a chart with `WithFont`, and
-`Chart.Image` loads it into okage with IBM Plex Sans. These are left:
-1. A scheme names one of the four kinds of font, and draws in IBM Plex
-   Sans when the caller has not given that font. No scheme names a font
-   yet, so the name of a font in a scheme, and how it reaches the render,
-   wait for the first scheme that needs one.
-2. The option `WithFonts` of API.md, which gives fonts in a file system,
-   such as a font that zuzu does not bundle.
-3. A fallback to the fonts of the system. A character that IBM Plex Sans,
-   the font of `WithFont` and the font of `WithEmoji` lack draws nothing,
-   and the report names it (D32).

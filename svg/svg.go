@@ -16,6 +16,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -82,7 +83,9 @@ type options struct {
 // its file in a data URL, when a text of the scene names its family. A
 // viewer that lacks the font, such as a browser that shows the SVG in an
 // image, then draws the text in it. The font keeps the format that
-// text.NewFallback took, such as WOFF2 (D43).
+// text.NewFallback took, such as WOFF2 (D43). A family of a text.Set can
+// span several files, and each file then has a rule of its own, with the
+// weight and the style of its first face (D62).
 func WithFont(f *text.Fallback) Option {
 	return func(o *options) {
 		if f != nil {
@@ -108,7 +111,7 @@ func Write(w io.Writer, s *scene.Scene, opts ...Option) error {
 	for _, opt := range opts {
 		opt(&o)
 	}
-	wr := &writer{measure: text.NewEstimate(o.fallbacks...), families: map[string]bool{}}
+	wr := &writer{measure: text.NewEstimate(o.fallbacks...), families: map[string]map[faceStyle]bool{}}
 	wr.bundled = wr.measure
 	if len(o.fallbacks) > 0 {
 		wr.bundled = text.NewEstimate()
@@ -156,22 +159,48 @@ type writer struct {
 	// does not have.
 	measure *text.Estimate
 	bundled *text.Estimate
-	// families holds each list of font families that a text names.
-	families map[string]bool
+	// families holds each list of font families that a text names, with
+	// the weight and the style of each text that names it.
+	families map[string]map[faceStyle]bool
+}
+
+// faceStyle is the weight and the style of a text.
+type faceStyle struct {
+	weight int
+	italic bool
 }
 
 // fontFaces returns a style element with a rule @font-face for each font
-// whose family a text names, or an empty string when no text names one.
+// whose family a text names, or an empty string when no text names one. A
+// font of several files embeds only the file of each weight and style that
+// a text of the family draws in, as files says.
 func (w *writer) fontFaces(fonts []*text.Fallback) string {
 	var b strings.Builder
+	var done []*text.Fallback
 	for _, f := range fonts {
-		src := f.Source()
-		if len(src) == 0 || !w.names(f.Family()) {
+		styles := w.styles(f.Family())
+		if slices.Contains(done, f) || len(styles) == 0 {
 			continue
 		}
-		mime, format := fontFormat(src)
-		fmt.Fprintf(&b, "@font-face{font-family:'%s';src:url(data:%s;base64,%s) format('%s')}",
-			esc(f.Family()), mime, base64.StdEncoding.EncodeToString(src), format)
+		done = append(done, f)
+		all := f.Files()
+		for _, file := range files(all, f, styles) {
+			src := file.Source()
+			if len(src) == 0 {
+				continue
+			}
+			var style string
+			if len(all) > 1 {
+				weight, italic := file.Style()
+				style = fmt.Sprintf(";font-weight:%d", weight)
+				if italic {
+					style += ";font-style:italic"
+				}
+			}
+			mime, format := fontFormat(src)
+			fmt.Fprintf(&b, "@font-face{font-family:'%s'%s;src:url(data:%s;base64,%s) format('%s')}",
+				esc(f.Family()), style, mime, base64.StdEncoding.EncodeToString(src), format)
+		}
 	}
 	if b.Len() == 0 {
 		return ""
@@ -179,16 +208,41 @@ func (w *writer) fontFaces(fonts []*text.Fallback) string {
 	return "<style>" + b.String() + "</style>"
 }
 
-// names reports whether a text names a font family.
-func (w *writer) names(family string) bool {
-	for list := range w.families {
-		for f := range strings.SplitSeq(list, ",") {
-			if strings.Trim(strings.TrimSpace(f), `'"`) == family {
-				return true
+// files returns the files of a font that draw the weights and the styles
+// of its texts, each once, in the order of the files, as Fallback.Face
+// gives them. A font of one file is that file.
+func files(all []*text.Fallback, f *text.Fallback, styles map[faceStyle]bool) []*text.Fallback {
+	if len(all) <= 1 {
+		return all
+	}
+	var out []*text.Fallback
+	for _, file := range all {
+		for st := range styles {
+			if f.Face(st.weight, st.italic) == file {
+				out = append(out, file)
+				break
 			}
 		}
 	}
-	return false
+	return out
+}
+
+// styles returns the weights and the styles of the texts that name a font
+// family, or nil when no text names it.
+func (w *writer) styles(family string) map[faceStyle]bool {
+	var out map[faceStyle]bool
+	for list, styles := range w.families {
+		for f := range strings.SplitSeq(list, ",") {
+			if strings.Trim(strings.TrimSpace(f), `'"`) == family {
+				if out == nil {
+					out = map[faceStyle]bool{}
+				}
+				maps.Copy(out, styles)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // fontFormat returns the media type and the format of CSS of a font file,
@@ -514,7 +568,10 @@ func (w *writer) text(it *scene.Item) {
 		family = emojiFont(cmp.Or(family, DefaultFont))
 	}
 	if family != "" {
-		w.families[family] = true
+		if w.families[family] == nil {
+			w.families[family] = map[faceStyle]bool{}
+		}
+		w.families[family][faceStyle{text.Weight(string(it.FontWeight)), it.FontStyle == "italic" || it.FontStyle == "oblique"}] = true
 		fmt.Fprintf(w.out, ` font-family="%s"`, esc(family))
 	}
 	fmt.Fprintf(w.out, ` font-size="%s"`, num(t.Size))
