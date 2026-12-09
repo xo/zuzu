@@ -7,7 +7,7 @@ go 1.27.3
 require github.com/xo/zuzu v0.8.0
 
 require (
-	github.com/xo/okage v0.22.0 // indirect
+	github.com/xo/okage v0.26.1 // indirect
 	golang.org/x/image v0.48.0 // indirect
 )
 

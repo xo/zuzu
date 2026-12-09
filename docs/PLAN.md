@@ -175,7 +175,7 @@ the reason (D5). A package that only the test module uses is not listed.
 
 | Package | Pure Go | Why |
 | --- | --- | --- |
-| `github.com/xo/okage` | yes | rasterizes SVG (D10), and draws the direct renderer and measures text (D11). Its package `html` reads the labels of HTML of DOT (D31). Its package `typesetting/font`, a copy of the font parser of go-text, reads the advance widths of the bundled font for the estimate of `text` (D11, D36). zuzu requires v0.20.1. It brings `golang.org/x/image` |
+| `github.com/xo/okage` | yes | rasterizes SVG (D10), and draws the direct renderer and measures text (D11). Its package `html` reads the labels of HTML of DOT (D31). Its package `typesetting/font`, a copy of the font parser of go-text, reads the advance widths of the bundled font for the estimate of `text` (D11, D36). zuzu requires v0.26.1. It brings `golang.org/x/image` |
 
 The module also embeds files that are not Go packages:
 
