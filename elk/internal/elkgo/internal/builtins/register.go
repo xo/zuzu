@@ -23,6 +23,7 @@ import (
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/mrtree"
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/radial"
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/rectpacking"
+	"github.com/xo/zuzu/elk/internal/elkgo/internal/selfloops"
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/spore"
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/stress"
 )
@@ -39,6 +40,11 @@ func RegisterOptions(registry *core.OptionRegistry) {
 	spore.RegisterOptions(registry)
 	rectpacking.RegisterOptions(registry)
 	registerCompatibilityOptions(registry)
+	for _, id := range []string{selfloops.RouteOption, core.RouteCrossContainerEdges.ID} {
+		if err := registry.Register(core.OptionData{ID: id, Kind: core.BooleanOption, Targets: core.Parents}); err != nil {
+			panic(err)
+		}
+	}
 }
 
 // Register installs algorithms in the same relative order as the official

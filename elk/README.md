@@ -27,7 +27,9 @@ This module is under the Eclipse Public License 2.0 (EPL-2.0), in
 [`LICENSE`](LICENSE). Three files of the copy, two adaptations of the
 runtime of GWT and the test of one of them, are under the Apache License
 2.0, in [`LICENSE.apache-2.0`](LICENSE.apache-2.0). One is under the BSD
-3-Clause License, in [`LICENSE.v8-bsd`](LICENSE.v8-bsd). The line
+3-Clause License of V8, in [`LICENSE.v8-bsd`](LICENSE.v8-bsd). One, an
+adaptation of the stable sort of Go, is under the BSD 3-Clause License of
+the Go Authors, in [`LICENSE.go-bsd`](LICENSE.go-bsd). The line
 `SPDX-License-Identifier` of each file names its license. The module
 `github.com/xo/zuzu` stays under the MIT license and holds no file under the
 EPL-2.0. The two modules are apart so that a program that does not import

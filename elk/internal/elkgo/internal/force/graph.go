@@ -20,6 +20,7 @@ import (
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/geometry"
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/graph"
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/javacompat"
+	"github.com/xo/zuzu/elk/internal/elkgo/internal/selfloops"
 )
 
 // Particle is ELK's FParticle. Position is a center for nodes and the
@@ -37,8 +38,10 @@ func (particle *Particle) Radius() float64 { return forceVectorLength(particle.S
 
 type FNode struct {
 	Particle
-	ID     int
-	Origin graph.NodeID
+	ID               int
+	Origin           graph.NodeID
+	compoundEndpoint bool
+	LoopPlan         *selfloops.Plan
 }
 
 type FLabel struct {

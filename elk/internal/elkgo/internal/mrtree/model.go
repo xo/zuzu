@@ -16,6 +16,7 @@ package mrtree
 import (
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/geometry"
 	"github.com/xo/zuzu/elk/internal/elkgo/internal/graph"
+	"github.com/xo/zuzu/elk/internal/elkgo/internal/selfloops"
 )
 
 // These types retain the shape and incidence semantics of TGraph, TNode, and
@@ -41,11 +42,17 @@ type tGraph struct {
 	graphMax             geometry.Point
 }
 
+type nodeLoops struct {
+	*selfloops.Plan
+	shapeSize geometry.Point
+}
+
 type tNode struct {
 	id       int
 	origin   *graph.NodeID
 	position geometry.Point
 	size     geometry.Point
+	loops    *nodeLoops
 	props    graph.PropertyMap
 	outgoing []*tEdge
 	incoming []*tEdge
