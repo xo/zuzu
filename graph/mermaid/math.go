@@ -8,12 +8,6 @@ import (
 	"github.com/xo/zuzu/text"
 )
 
-// hasMath reports whether a label holds math of KaTeX, as Mermaid 12.3
-// finds it: a text between two $$ on one line.
-func hasMath(s string) bool {
-	return text.HasMath(s)
-}
-
 // mathIssue is the issue of a label with math of KaTeX when the parse has
 // no font of math, which zuzu.WithMath gives. zuzu draws the label as its
 // source.
@@ -88,7 +82,7 @@ func graphMath(d *Diagram, g *graph.Graph, is *graph.Issues) error {
 	issues := map[string]issue{}
 	check := func(path string, texts ...string) error {
 		for _, s := range texts {
-			if !hasMath(s) {
+			if !text.HasMath(s) {
 				continue
 			}
 			if d.Math == nil {

@@ -122,7 +122,7 @@ func TestXLabelAvoidsNodes(t *testing.T) {
 }
 
 // TestPlaceEndLabels checks that the labels at the ends of the routes
-// that the box of a cluster cut, which placeEndLabels places again, cover
+// that the box of a cluster cut, which placeLabelsOf places again, cover
 // no node and no other label where they can, and that the other labels
 // keep their places.
 func TestPlaceEndLabels(t *testing.T) {
@@ -159,7 +159,7 @@ func TestPlaceEndLabels(t *testing.T) {
 	if !first(0).overlaps(first(1)) {
 		t.Fatal("expected the first places of the two labels to overlap")
 	}
-	placeEndLabels(in, out, []bool{true, true, false})
+	placeLabelsOf(in, out, []bool{true, true, false})
 	a := labelBox(out.Edges[0].HeadLabelX, out.Edges[0].HeadLabelY, 40, 12)
 	b := labelBox(out.Edges[1].HeadLabelX, out.Edges[1].HeadLabelY, 40, 12)
 	if a.overlaps(b) {

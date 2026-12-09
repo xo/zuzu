@@ -244,7 +244,7 @@ func channelWith(def map[string]any, field, title string) map[string]any {
 func layerOf(mark map[string]any, others map[string]any, extra map[string]any, keep ...string) map[string]any {
 	enc := map[string]any{}
 	for k, v := range others {
-		if len(keep) > 0 && !contains(keep, k) {
+		if len(keep) > 0 && !slices.Contains(keep, k) {
 			continue
 		}
 		enc[k] = v

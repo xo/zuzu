@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/xo/zuzu/internal/color"
+	"github.com/xo/zuzu/text"
 )
 
 // seqEnd is the mark at one end of a message.
@@ -319,7 +320,7 @@ func (s *sequence) text(t string) seqText {
 			break
 		}
 	}
-	if d := s.decode(t); hasMath(d) {
+	if d := s.decode(t); text.HasMath(d) {
 		s.math = append(s.math, Line{Text: d, N: s.c.line})
 	}
 	// The text splits at each <br> before the entity codes are read, so
@@ -586,7 +587,7 @@ func (s *sequence) participant(id string) *seqParticipant {
 	p.label = seqText{lines: []string{s.decode(id)}}
 	// Mermaid draws the math in the id of a participant with no alias as
 	// it draws it in an alias.
-	if s.c.d.Kind == "sequenceDiagram" && hasMath(p.label.lines[0]) {
+	if s.c.d.Kind == "sequenceDiagram" && text.HasMath(p.label.lines[0]) {
 		s.math = append(s.math, Line{Text: p.label.lines[0], N: s.c.line})
 	}
 	s.byID[id] = p

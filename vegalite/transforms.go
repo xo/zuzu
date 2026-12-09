@@ -243,8 +243,8 @@ func (c *compiler) lookup(n *dataNode, f map[string]any, path string) error {
 	from, _ := f["from"].(map[string]any)
 	d, _ := from["data"].(map[string]any)
 	var data Data
-	if b, err := jsonOf(d); err == nil {
-		if err := unmarshal(b, &data); err != nil {
+	if b, err := json.Marshal(d); err == nil {
+		if err := json.Unmarshal(b, &data); err != nil {
 			return err
 		}
 	}
@@ -274,16 +274,6 @@ func (c *compiler) lookup(n *dataNode, f map[string]any, path string) error {
 	}
 	c.add(n, transform("lookup", params))
 	return nil
-}
-
-// jsonOf writes a value as JSON.
-func jsonOf(v any) ([]byte, error) {
-	return json.Marshal(v)
-}
-
-// unmarshal reads JSON into a value.
-func unmarshal(b []byte, out any) error {
-	return json.Unmarshal(b, out)
 }
 
 // addImpute adds the rows that a series lacks for a value of the key. A

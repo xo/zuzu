@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/xo/zuzu/graph"
+	"github.com/xo/zuzu/text"
 )
 
 // flowchart reads the body of a flowchart.
@@ -1461,7 +1462,7 @@ func isMarkdown(s string) bool {
 // htmlLabels: with it, Mermaid draws a label with math of KaTeX as math,
 // so that \nu in it is not a new line.
 func flowLabel(s string, html bool) string {
-	if isMarkdown(s) || html && hasMath(s) {
+	if isMarkdown(s) || html && text.HasMath(s) {
 		return label(s)
 	}
 	return label(strings.ReplaceAll(s, `\n`, "<br>"))

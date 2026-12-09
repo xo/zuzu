@@ -500,7 +500,7 @@ func (n *nest) lay() (*Layout, error) {
 		// The labels at the ends of a route that the box of a cluster cut
 		// go to new places, which keep off the nodes and the labels of the
 		// whole layout.
-		placeEndLabels(in, out, cut)
+		placeLabelsOf(in, out, cut)
 	}
 	return out, nil
 }

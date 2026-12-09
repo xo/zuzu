@@ -411,7 +411,7 @@ func (s Style) Axis(a *Axis) scene.Mark {
 	if a.Grid {
 		grid := scene.Mark{Type: scene.Rule, Role: "axis-grid"}
 		for i, p := range gpos {
-			it := scene.Item{Stroke: scene.Paint{Color: t.Grid}, StrokeWidth: ptr(1), Datum: tickDatum(gvals, i)}
+			it := scene.Item{Stroke: scene.Paint{Color: t.Grid}, StrokeWidth: new(1.0), Datum: tickDatum(gvals, i)}
 			if a.vertical() {
 				it.X, it.X2, it.Y, it.Y2 = 0, a.Cross, p, p
 			} else {
@@ -420,7 +420,7 @@ func (s Style) Axis(a *Axis) scene.Mark {
 			grid.Items = append(grid.Items, it)
 		}
 		if p, ok := a.extraTick(gvals); ok {
-			it := scene.Item{Stroke: scene.Paint{Color: t.Grid}, StrokeWidth: ptr(1), Datum: extraDatum(gvals)}
+			it := scene.Item{Stroke: scene.Paint{Color: t.Grid}, StrokeWidth: new(1.0), Datum: extraDatum(gvals)}
 			if a.vertical() {
 				it.X, it.X2, it.Y, it.Y2 = 0, a.Cross, p, p
 			} else {
@@ -432,7 +432,7 @@ func (s Style) Axis(a *Axis) scene.Mark {
 		if z, ok := a.zero(); ok {
 			// The base line at zero of a scale of numbers is one line in
 			// the color of an axis (docs/STYLE.md).
-			it := scene.Item{Stroke: scene.Paint{Color: t.Axis}, StrokeWidth: ptr(1)}
+			it := scene.Item{Stroke: scene.Paint{Color: t.Axis}, StrokeWidth: new(1.0)}
 			if a.vertical() {
 				it.X, it.X2, it.Y, it.Y2 = 0, a.Cross, z, z
 			} else {
@@ -482,7 +482,7 @@ func (a *Axis) tickMarks(color string, vals []any, pos []float64) scene.Mark {
 		data = append(data, extraDatum(vals))
 	}
 	for i, p := range pos {
-		it := scene.Item{Stroke: scene.Paint{Color: color}, StrokeWidth: ptr(theme.TickWidth), Datum: data[i]}
+		it := scene.Item{Stroke: scene.Paint{Color: color}, StrokeWidth: new(theme.TickWidth), Datum: data[i]}
 		switch a.Orient {
 		case "bottom":
 			ruleEnds(&it, p, y0, p, y0+a.TickSize)
@@ -503,7 +503,7 @@ func (a *Axis) tickMarks(color string, vals []any, pos []float64) scene.Mark {
 func (a *Axis) domainMark(color string) scene.Mark {
 	r0, r1 := a.rangeEnds()
 	x0, y0 := a.origin()
-	it := scene.Item{Stroke: scene.Paint{Color: color}, StrokeWidth: ptr(theme.DomainWidth)}
+	it := scene.Item{Stroke: scene.Paint{Color: color}, StrokeWidth: new(theme.DomainWidth)}
 	if a.vertical() {
 		ruleEnds(&it, x0, r0, x0, r1)
 	} else {
@@ -841,9 +841,4 @@ func (a *Axis) origin() (float64, float64) {
 		return -a.Offset, 0
 	}
 	return a.Cross + a.Offset, 0
-}
-
-// ptr returns a pointer to a number.
-func ptr(f float64) *float64 {
-	return new(f)
 }

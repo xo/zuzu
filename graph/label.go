@@ -210,13 +210,6 @@ func placeLabels(in *LayoutInput, out *Layout) {
 	placeLabelsOf(in, out, nil)
 }
 
-// placeEndLabels places the labels at the ends of the edges that only
-// marks again, as placeLabels does, where they cover no node and no other
-// label of the layout, if they can.
-func placeEndLabels(in *LayoutInput, out *Layout, only []bool) {
-	placeLabelsOf(in, out, only)
-}
-
 // placeLabelsOf is placeLabels for all the labels when only is nil, and
 // else for the labels at the ends of the edges that only marks. The other
 // labels then keep their places, and the labels that it places keep off

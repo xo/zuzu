@@ -350,7 +350,7 @@ func (v *view) addScale(u *unit, name string, d *channelDef, fields []string) bo
 func (s *scaleComp) takeGuide(name string, d *channelDef) {
 	// A title that a channel gives wins over the titles of the fields of
 	// the other layers, as vega-lite.js merges them.
-	if t := titleOf(d); t != "" && !contains(s.titles, t) && !s.titled {
+	if t := titleOf(d); t != "" && !slices.Contains(s.titles, t) && !s.titled {
 		s.titles = append(s.titles, t)
 	}
 	if d.def != nil {
@@ -379,11 +379,6 @@ func (s *scaleComp) takeGuide(name string, d *channelDef) {
 			}
 		}
 	}
-}
-
-// contains reports whether a list holds a string.
-func contains(l []string, s string) bool {
-	return slices.Contains(l, s)
 }
 
 // titleString writes a title that is a string or a list of lines.

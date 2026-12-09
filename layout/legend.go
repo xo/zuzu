@@ -631,7 +631,7 @@ func (s Style) frame(l *Legend, group *scene.Item) {
 		CornerRadius: l.CornerRadius, Fill: scene.Paint{Color: l.FillColor},
 	}
 	if l.StrokeColor != "" {
-		it.Stroke, it.StrokeWidth = scene.Paint{Color: l.StrokeColor}, ptr(1)
+		it.Stroke, it.StrokeWidth = scene.Paint{Color: l.StrokeColor}, new(1.0)
 	}
 	group.Items = append([]scene.Mark{{Type: scene.Rect, Role: "legend-frame", Items: []scene.Item{it}}}, group.Items...)
 	shiftMarks(group.Items, p-b.X1, p-b.Y1)
@@ -783,11 +783,11 @@ func (s Style) nested(l *Legend, y float64) []scene.Mark {
 	for _, e := range es {
 		top := bottom - 2*e.r
 		circles.Items = append(circles.Items, scene.Item{
-			X: rmax, Y: bottom - e.r, Shape: "circle", Size: ptr(4 * e.r * e.r),
-			Stroke: scene.Paint{Color: s.Theme.Muted}, StrokeWidth: ptr(1), Datum: map[string]any{"value": e.v},
+			X: rmax, Y: bottom - e.r, Shape: "circle", Size: new(4 * e.r * e.r),
+			Stroke: scene.Paint{Color: s.Theme.Muted}, StrokeWidth: new(1.0), Datum: map[string]any{"value": e.v},
 		})
 		// ruleEnds puts an end at 0 first, so that the rule keeps it.
-		rule := scene.Item{Stroke: scene.Paint{Color: s.Theme.Axis}, StrokeWidth: ptr(1)}
+		rule := scene.Item{Stroke: scene.Paint{Color: s.Theme.Axis}, StrokeWidth: new(1.0)}
 		ruleEnds(&rule, rmax, top, lx, top)
 		rules.Items = append(rules.Items, rule)
 		lab := s.label(lx+2, top, e.label, LabelSize, 400, s.Theme.Muted, "left", "middle")
@@ -1103,29 +1103,29 @@ func (s Style) swatch(l *Legend, v any, i int) scene.Item {
 	if l.SymbolSize > 0 {
 		area = l.SymbolSize
 	}
-	it := scene.Item{Shape: "square", Size: ptr(area), Fill: scene.Paint{Color: color}}
+	it := scene.Item{Shape: "square", Size: new(area), Fill: scene.Paint{Color: color}}
 	if l.SymbolType != "" {
 		it.Shape = l.SymbolType
 	}
 	if l.Hollow {
 		it.Fill = scene.Paint{}
 		it.Stroke = scene.Paint{Color: color}
-		it.StrokeWidth = ptr(2)
+		it.StrokeWidth = new(2.0)
 	}
 	if l.Line || l.StrokeDash != nil || l.StrokeWidth != nil || l.LineValues[expr.String(v)] {
 		it.Shape = "stroke"
 		it.Fill = scene.Paint{}
 		it.Stroke = scene.Paint{Color: color}
-		it.StrokeWidth = ptr(2)
+		it.StrokeWidth = new(2.0)
 	}
 	if l.StrokeWidth != nil {
 		if w, ok := l.StrokeWidth.Map(v).(float64); ok && w > 0 {
-			it.StrokeWidth = ptr(w)
+			it.StrokeWidth = new(w)
 		}
 	}
 	if l.Opacity != nil {
 		if o, ok := l.Opacity.Map(v).(float64); ok {
-			it.Opacity = ptr(o)
+			it.Opacity = new(o)
 		}
 	}
 	if l.StrokeDash != nil {
@@ -1139,7 +1139,7 @@ func (s Style) swatch(l *Legend, v any, i int) scene.Item {
 		if sh, ok := l.Shape.Map(v).(string); ok {
 			it.Shape = sh
 			if l.SymbolSize <= 0 {
-				it.Size = ptr(64)
+				it.Size = new(64.0)
 			}
 		}
 	}
@@ -1148,10 +1148,10 @@ func (s Style) swatch(l *Legend, v any, i int) scene.Item {
 			it.Shape = "circle"
 		}
 		if f, ok := l.Size.Map(v).(float64); ok {
-			it.Size = ptr(math.Max(4, f))
+			it.Size = new(math.Max(4, f))
 		}
 		if l.Hollow {
-			it.StrokeWidth = ptr(1.5)
+			it.StrokeWidth = new(1.5)
 		}
 	}
 	// The base colors of the spec paint a symbol where no scale of the
@@ -1162,7 +1162,7 @@ func (s Style) swatch(l *Legend, v any, i int) scene.Item {
 	if l.SymbolBaseStroke != "" && l.Stroke == nil {
 		it.Stroke = scene.Paint{Color: l.SymbolBaseStroke}
 		if it.StrokeWidth == nil {
-			it.StrokeWidth = ptr(1.5)
+			it.StrokeWidth = new(1.5)
 		}
 	}
 	it.Datum = map[string]any{"value": v}
