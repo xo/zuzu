@@ -921,3 +921,95 @@ func TestHTMLLaneTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestWithSizeFitsADiagram(t *testing.T) {
+	t.Parallel()
+	// WithSize scales the drawing of a diagram to fit in the size, in the
+	// middle of a canvas of that size, and a width or a height of 0
+	// follows the other at the ratio of the drawing (D63).
+	for _, src := range []string{"digraph { a -> b }", "flowchart LR\n  a --> b"} {
+		c, _, err := Parse([]byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		own, _, err := c.Render(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if own.Scale != 0 {
+			t.Errorf("%q: expected no scale without WithSize, got %v", src, own.Scale)
+		}
+		for _, tt := range []struct {
+			w, h, wantW, wantH float64
+		}{
+			{800, 600, 800, 600},
+			{800, 0, 800, own.Height * 800 / own.Width},
+			{0, 600, own.Width * 600 / own.Height, 600},
+		} {
+			s, _, err := c.Render(t.Context(), WithSize(tt.w, tt.h))
+			if err != nil {
+				t.Fatal(err)
+			}
+			k := math.Min(tt.wantW/own.Width, tt.wantH/own.Height)
+			if math.Abs(s.Width-tt.wantW) > 1e-9 || math.Abs(s.Height-tt.wantH) > 1e-9 || math.Abs(s.Scale-k) > 1e-9 {
+				t.Errorf("%q, WithSize(%v, %v): expected %vx%v at the scale %v, got %vx%v at %v", src, tt.w, tt.h, tt.wantW, tt.wantH, k, s.Width, s.Height, s.Scale)
+			}
+			// The drawing sits in the middle of the canvas.
+			dx := s.Root.Items[0].X - own.Root.Items[0].X
+			dy := s.Root.Items[0].Y - own.Root.Items[0].Y
+			if math.Abs(dx-(tt.wantW/k-own.Width)/2) > 1e-9 || math.Abs(dy-(tt.wantH/k-own.Height)/2) > 1e-9 {
+				t.Errorf("%q, WithSize(%v, %v): the drawing moved %v, %v", src, tt.w, tt.h, dx, dy)
+			}
+		}
+		img, _, err := c.Image(t.Context(), WithSize(800, 600))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := img.Bounds().Size(); got != image.Pt(800, 600) {
+			t.Errorf("%q: expected an image of 800x600, got %v", src, got)
+		}
+		// The drawing fills the canvas along one side, and sits in its
+		// middle along the other.
+		b := inked(img)
+		if b.Dx() < 700 && b.Dy() < 500 {
+			t.Errorf("%q: expected the drawing to fill the canvas, got %v", src, b)
+		}
+		if mx, my := b.Min.X+b.Max.X, b.Min.Y+b.Max.Y; math.Abs(float64(mx-800)) > 4 || math.Abs(float64(my-600)) > 4 {
+			t.Errorf("%q: expected the drawing in the middle, got %v", src, b)
+		}
+		var buf bytes.Buffer
+		if _, err := c.SVG(t.Context(), &buf, WithSize(800, 600)); err != nil {
+			t.Fatal(err)
+		}
+		s, _, err := c.Render(t.Context(), WithSize(800, 600))
+		if err != nil {
+			t.Fatal(err)
+		}
+		head := `width="800" height="600" viewBox="0 0 ` + svgNum(800/s.Scale) + " " + svgNum(600/s.Scale) + `"`
+		if !strings.Contains(buf.String(), head) {
+			t.Errorf("%q: the SVG has no %s: %.200s", src, head, buf.String())
+		}
+	}
+}
+
+// inked returns the box of the pixels of an image that are not white and
+// not clear.
+func inked(img *image.RGBA) image.Rectangle {
+	var b image.Rectangle
+	for y := img.Rect.Min.Y; y < img.Rect.Max.Y; y++ {
+		for x := img.Rect.Min.X; x < img.Rect.Max.X; x++ {
+			c := img.RGBAAt(x, y)
+			if c.A == 0 || (c.R > 0xf0 && c.G > 0xf0 && c.B > 0xf0) {
+				continue
+			}
+			b = b.Union(image.Rect(x, y, x+1, y+1))
+		}
+	}
+	return b
+}
+
+// svgNum writes a number as the SVG writer writes it, with at most three
+// decimals.
+func svgNum(v float64) string {
+	return strconv.FormatFloat(math.Round(v*1000)/1000, 'f', -1, 64)
+}

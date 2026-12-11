@@ -125,11 +125,15 @@ func Write(w io.Writer, s *scene.Scene, opts ...Option) error {
 		wr.defs.WriteString(faces)
 	}
 	var doc strings.Builder
+	// The viewBox is in the units of the root, so that a root at a scale
+	// fills the canvas (D63).
+	k := s.RootScale()
+	vw, vh := s.Width/k, s.Height/k
 	fmt.Fprintf(&doc, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" font-family="%s">`,
-		num(s.Width), num(s.Height), num(s.Width), num(s.Height), esc(DefaultFont))
+		num(s.Width), num(s.Height), num(vw), num(vh), esc(DefaultFont))
 	var bg string
 	if !s.Background.IsZero() {
-		bg = fmt.Sprintf(`<rect width="%s" height="%s"%s/>`, num(s.Width), num(s.Height), wr.paint("fill", s.Background))
+		bg = fmt.Sprintf(`<rect width="%s" height="%s"%s/>`, num(vw), num(vh), wr.paint("fill", s.Background))
 	}
 	if len(s.Credits) > 0 {
 		fmt.Fprintf(&doc, "<metadata>%s</metadata>", esc(strings.Join(s.Credits, "\n")))

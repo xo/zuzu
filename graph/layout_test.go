@@ -597,6 +597,104 @@ func TestLaySides(t *testing.T) {
 	}
 }
 
+func TestLayPortWithNoSide(t *testing.T) {
+	t.Parallel()
+	// An edge at a port with no side takes the side of its node that faces
+	// the rank of the other end, at the height of the port, as in Graphviz.
+	// A back edge leaves on the other side (D63).
+	in := LayoutInput{
+		Direction: LR,
+		Nodes:     []LayoutNode{{ID: "a", Width: 40, Height: 60}, {ID: "b", Width: 40, Height: 60}},
+		Edges: []LayoutEdge{
+			{Source: "a", Target: "b", SourcePort: []float64{0, 20}, TargetPort: []float64{0, -20}},
+			{Source: "b", Target: "a", SourcePort: []float64{0, 10}, TargetPort: []float64{0, -10}},
+		},
+	}
+	l, err := Lay(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b := l.Nodes[0], l.Nodes[1]
+	if a.X >= b.X {
+		t.Fatalf("expected a before b, got %v and %v", a, b)
+	}
+	for i, tt := range []struct {
+		start, end         [2]float64
+		startDir, endSide  float64
+		startName, endName string
+	}{
+		{[2]float64{a.X + 20, a.Y + 20}, [2]float64{b.X - 20, b.Y - 20}, 1, -1, "the east side of a", "the west side of b"},
+		{[2]float64{b.X - 20, b.Y + 10}, [2]float64{a.X + 20, a.Y - 10}, -1, 1, "the west side of b", "the east side of a"},
+	} {
+		pts := l.Edges[i].Points
+		first, second := pts[0], pts[1]
+		last, before := pts[len(pts)-1], pts[len(pts)-2]
+		if first != tt.start || (second[0]-first[0])*tt.startDir <= 0 || second[1] != first[1] {
+			t.Errorf("edge %d: the start %v %v does not leave %s at %v", i, first, second, tt.startName, tt.start)
+		}
+		if last != tt.end || (before[0]-last[0])*tt.endSide <= 0 || before[1] != last[1] {
+			t.Errorf("edge %d: the end %v %v does not come into %s at %v", i, before, last, tt.endName, tt.end)
+		}
+	}
+}
+
+func TestLayPortLoop(t *testing.T) {
+	t.Parallel()
+	// A loop at ports goes out of the side of its tail port and into the
+	// side of its head port, and around the node where the sides face
+	// apart: above it in LR, and below it in TB when that is shorter. An
+	// end with no side takes the side of the other end (D63).
+	east, west := []float64{1, 0}, []float64{-1, 0}
+	for _, tt := range []struct {
+		name         string
+		dir          string
+		e            LayoutEdge
+		start, end   [2]float64
+		out, in      [2]float64
+		above, below bool
+	}{
+		{"e to w in TB", TB, LayoutEdge{SourcePort: []float64{20, 25}, SourceSide: east, TargetPort: []float64{-20, -5}, TargetSide: west},
+			[2]float64{20, 25}, [2]float64{-20, -5}, [2]float64{1, 0}, [2]float64{1, 0}, false, true},
+		{"e to w in LR", LR, LayoutEdge{SourcePort: []float64{20, 25}, SourceSide: east, TargetPort: []float64{-20, -5}, TargetSide: west},
+			[2]float64{20, 25}, [2]float64{-20, -5}, [2]float64{1, 0}, [2]float64{1, 0}, true, false},
+		{"no sides", LR, LayoutEdge{SourcePort: []float64{0, 25}, TargetPort: []float64{0, -25}},
+			[2]float64{20, 25}, [2]float64{20, -25}, [2]float64{1, 0}, [2]float64{-1, 0}, false, false},
+		{"one side", TB, LayoutEdge{SourcePort: []float64{0, 25}, TargetPort: []float64{-20, -25}, TargetSide: west},
+			[2]float64{-20, 25}, [2]float64{-20, -25}, [2]float64{-1, 0}, [2]float64{1, 0}, false, false},
+	} {
+		e := tt.e
+		e.Source, e.Target = "t", "t"
+		l, err := Lay(LayoutInput{Direction: tt.dir, Nodes: []LayoutNode{{ID: "t", Width: 40, Height: 60}}, Edges: []LayoutEdge{e}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		n, ep := l.Nodes[0], l.Edges[0]
+		pts := ep.Points
+		first, second := pts[0], pts[1]
+		last, before := pts[len(pts)-1], pts[len(pts)-2]
+		if first != [2]float64{n.X + tt.start[0], n.Y + tt.start[1]} || (second[0]-first[0])*tt.out[0] <= 0 || second[1] != first[1] {
+			t.Errorf("%s: the loop starts at %v %v, not out of %v", tt.name, first, second, tt.start)
+		}
+		if last != [2]float64{n.X + tt.end[0], n.Y + tt.end[1]} || (last[0]-before[0])*tt.in[0] <= 0 || before[1] != last[1] {
+			t.Errorf("%s: the loop ends at %v %v, not into %v", tt.name, before, last, tt.end)
+		}
+		top, bottom := n.Y-n.Height/2, n.Y+n.Height/2
+		minY, maxY := math.Inf(1), math.Inf(-1)
+		for _, p := range pts {
+			minY, maxY = math.Min(minY, p[1]), math.Max(maxY, p[1])
+			if p[0] > n.X-n.Width/2 && p[0] < n.X+n.Width/2 && p[1] > top && p[1] < bottom {
+				t.Errorf("%s: the point %v of the loop is inside the node %v", tt.name, p, n)
+			}
+		}
+		if (minY < top) != tt.above || (maxY > bottom) != tt.below {
+			t.Errorf("%s: expected the loop above %v and below %v, got %v to %v around %v to %v", tt.name, tt.above, tt.below, minY, maxY, top, bottom)
+		}
+		if ep.Path == "" {
+			t.Errorf("%s: the loop has no path", tt.name)
+		}
+	}
+}
+
 func TestLayParallel(t *testing.T) {
 	t.Parallel()
 	// Two edges in opposite directions between two nodes, and two in the

@@ -59,6 +59,9 @@ type runtime struct {
 	// the autosize fit leaves out, such as a title that is wider than the
 	// chart. NewView compares them with wantW and wantH.
 	fitCanvasW, fitCanvasH float64
+	// sizeW and sizeH are the size of WithSize that NewView fits the
+	// drawing of a diagram to, or 0 (D63).
+	sizeW, sizeH float64
 	// config is the config of the theme with the config of the spec over
 	// it (D14).
 	config map[string]any
@@ -116,7 +119,14 @@ func newRuntime(ctx context.Context, c *Chart, opts []RenderOption) (*runtime, e
 	for _, opt := range opts {
 		opt.applyRender(&o)
 	}
+	// A diagram lays out at its own size, and NewView fits the drawing to
+	// the size of WithSize (D63).
+	var sizeW, sizeH float64
+	if c.diagram {
+		sizeW, sizeH, o.width, o.height = o.width, o.height, 0, 0
+	}
 	rt := &runtime{ctx: ctx, chart: c, opts: o, progs: map[string]*expr.Program{}, measure: text.NewEstimate(c.fallbacks(&o)...)}
+	rt.sizeW, rt.sizeH = sizeW, sizeH
 	rt.measure.SetMath(c.opts.math)
 	rt.report = append(rt.report, c.report...)
 	rt.loc = o.loc

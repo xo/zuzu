@@ -488,6 +488,10 @@ func cssColor(c color.Color) string {
 }
 
 // WithSize sets the size of the chart, in place of its width and height.
+// A diagram of DOT or Mermaid lays out at its own size, and its drawing
+// scales to fit in the size and centers there. Its canvas takes the size.
+// A width or a height of 0 follows the other at the ratio of the drawing
+// (D63).
 func WithSize(width, height float64) RenderOption {
 	return renderFunc(func(o *renderOptions) { o.width, o.height = width, height })
 }
@@ -568,7 +572,41 @@ func (c *Chart) NewView(ctx context.Context, opts ...RenderOption) (*View, Repor
 		rt, s = best, bestScene
 	}
 	rt.sketch(s)
+	fit(s, rt.sizeW, rt.sizeH)
 	return &View{rt: rt, scene: s}, rt.report, nil
+}
+
+// fit scales the root of the scene of a diagram so that the drawing fits
+// in the size of WithSize, larger or smaller, and centers it there (D63).
+// The canvas takes the size. A width or a height that is not more than
+// zero follows the other at the ratio of the drawing. fit does nothing when
+// both are not more than zero.
+func fit(s *scene.Scene, w, h float64) {
+	if math.IsInf(w, 0) || math.IsInf(h, 0) || !(s.Width > 0) || !(s.Height > 0) {
+		return
+	}
+	k := math.Inf(1)
+	if w > 0 {
+		k = w / s.Width
+	}
+	if h > 0 {
+		k = math.Min(k, h/s.Height)
+	}
+	if math.IsInf(k, 0) {
+		return
+	}
+	if !(w > 0) {
+		w = s.Width * k
+	}
+	if !(h > 0) {
+		h = s.Height * k
+	}
+	dx, dy := (w/k-s.Width)/2, (h/k-s.Height)/2
+	for i := range s.Root.Items {
+		s.Root.Items[i].X += dx
+		s.Root.Items[i].Y += dy
+	}
+	s.Width, s.Height, s.Scale = w, h, k
 }
 
 // Scene returns the scene graph of the view.

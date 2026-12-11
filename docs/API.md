@@ -208,7 +208,7 @@ the wrong place does not compile. `WithEmoji`, `WithLook`,
 | `WithLocation(*time.Location)` | `time.Local` | the time zone of time scales and formats (D27) |
 | `WithLocale(format.Locale)` | `format.EnUS` | the locale of numbers and dates (D27) |
 | `WithRandom(func() rand.Source)` | a source seeded from the system | the random numbers of a render (D28) |
-| `WithSize(width, height float64)` | from the spec | the size of the chart |
+| `WithSize(width, height float64)` | from the spec | the size of the chart. A diagram of DOT or Mermaid scales to fit in the size and sits in its middle, and a width or a height of 0 follows the other (D63) |
 | `WithBackground(color.Color)` | `zuzu.background` of the spec, then the spec, then the theme | the background over the theme and the spec. An alpha of 0 draws none, and nil keeps the default |
 | `WithScale(float64)` | 1 | the ratio of device pixels to the pixels of the chart in the image of `Image`, such as 2 for a screen of high density. The layout does not change, and the SVG does not change |
 | `WithRenderLogger(*slog.Logger)` | none | where a render logs |

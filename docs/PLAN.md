@@ -495,7 +495,9 @@ the rules that Vega leaves to its renderer (D12):
   renders at most. With `"contains": "padding"`, the size of the spec holds
   the padding too, for `fit` and for `pad`.
 - `WithSize` replaces the size of the spec, even one that a signal works
-  out from a step, as Vega-Lite does for a discrete x.
+  out from a step, as Vega-Lite does for a discrete x. A diagram of DOT or
+  Mermaid does not lay out again. Its drawing scales to fit in the size
+  (D63).
 
 The survey shows why a theme matters. Of the 14 other libraries in
 `compare.html`, Vega-Lite, Vega, ECharts, ApexCharts, Mermaid, Highcharts and Matplotlib

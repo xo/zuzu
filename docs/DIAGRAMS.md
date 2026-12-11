@@ -226,6 +226,7 @@ The layout follows dot in these steps:
 4. A loop and its label take room at the side of their node, so that no
    other node or label covers them. The ends of a loop sit on the outline
    of the node, such as an ellipse or a circle, not on the box around it.
+   A loop at a port goes as "Ports" says.
 5. Edges between the same two nodes spread apart. Straight edges from one
    node to the next, in either direction, run side by side, 14 pixels
    apart, each with ends of its own on the borders of the nodes. The gap
@@ -390,10 +391,18 @@ title of a chart.
 An end of an edge can name a port, a side, or both: `a:p`, `a:n` or
 `a:p:e`. A port is a field of a record or a cell or a table of a label of
 HTML with a `port`. A side is `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw`,
-`c` or `_`. An edge to a port ends at the border of the node, on the line
-from the center of the port. An edge to a side ends on that side of the
-port, or of the node when the end names no port, and leaves it in the
-direction of the side.
+`c` or `_`. An edge to a side ends on that side of the port, or of the
+node when the end names no port, and leaves it in the direction of the
+side. An edge to a port with no side takes the side of the node that faces
+the rank of the other end, as in Graphviz, at the height or the width of
+the port. An edge between two nodes of one rank ends at the border of the
+node, on the line from the center of the port (D63).
+
+A loop with a port at an end goes out of the side of its tail port and
+into the side of its head port, as in Graphviz. An end with no side takes
+the side of the other end, or the east side. Where the two sides face
+apart, the loop goes around the node, above it in a graph of
+`rankdir=LR` or `RL` and else on the shorter side (D63).
 
 ### Edges of more than one color
 

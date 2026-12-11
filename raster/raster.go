@@ -107,9 +107,11 @@ func Draw(s *scene.Scene, opts ...Option) (*image.RGBA, error) {
 		return nil, ErrSize
 	}
 	d.pm = pm
-	ts := okage.Transform{SX: float32(d.scale), SY: float32(d.scale)}
+	// The root draws at the scale of the scene too (D63).
+	k := s.RootScale()
+	ts := okage.Transform{SX: float32(d.scale * k), SY: float32(d.scale * k)}
 	if !s.Background.IsZero() {
-		bg := &scene.Item{Width: s.Width, Height: s.Height, Fill: s.Background}
+		bg := &scene.Item{Width: s.Width / k, Height: s.Height / k, Fill: s.Background}
 		d.rect(bg, ts)
 	}
 	if err := d.mark(&s.Root, ts); err != nil {

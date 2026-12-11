@@ -759,6 +759,19 @@ func end(n NodePlace, kind string, port []float64, to [2]float64) (float64, floa
 	return px + max(t, 0)*dx, py + max(t, 0)*dy
 }
 
+// facing returns a port with no side on the border of the node n, on the
+// side in the direction d, and that direction as its side. It returns a
+// port that has a side, or no port, as it is.
+func facing(n NodePlace, port, side, d []float64) ([]float64, []float64) {
+	if len(port) != 2 || len(side) == 2 || (d[0] == 0 && d[1] == 0) {
+		return port, side
+	}
+	if math.Abs(d[0]) >= math.Abs(d[1]) {
+		return []float64{math.Copysign(n.Width/2, d[0]), port[1]}, []float64{math.Copysign(1, d[0]), 0}
+	}
+	return []float64{port[0], math.Copysign(n.Height/2, d[1])}, []float64{0, math.Copysign(1, d[1])}
+}
+
 // sides moves an end of a route at a port on a side onto the port, with a
 // point out of the side before it, so that the route leaves the side in its
 // direction. It returns the route and the new index of the point at, which
@@ -813,6 +826,19 @@ func (l *layout) routes(out *Layout, ids map[string]int, tf func(x, y float64) (
 		if a == b {
 			l.loop(ep, na, in.Nodes[a].Shape, e)
 			continue
+		}
+		if !l.flat[i] {
+			// A port with no side takes the side of its node that faces
+			// the rank of the other end, as in Graphviz, so that the edge
+			// runs between the ranks and not across the nodes of a rank.
+			ox, oy := tf(0, 0)
+			dx, dy := tf(0, 1)
+			d := []float64{dx - ox, dy - oy}
+			if l.flip[i] {
+				d = []float64{-d[0], -d[1]}
+			}
+			e.SourcePort, e.SourceSide = facing(na, e.SourcePort, e.SourceSide, d)
+			e.TargetPort, e.TargetSide = facing(nb, e.TargetPort, e.TargetSide, []float64{-d[0], -d[1]})
 		}
 		// A point of a long edge in a rank between its ends takes a point
 		// at the top and at the bottom of the rank too, so that the
@@ -999,8 +1025,12 @@ func border(n NodePlace, kind string, from, to [2]float64) [2]float64 {
 // loop routes an edge from a node to itself, on the side of the node
 // across the ranks: at its right, or above it when the ranks run across,
 // as in dot. Its ends sit on the outline of the shape, not on the box
-// around it.
+// around it. A loop with a port at an end goes as portLoop says.
 func (l *layout) loop(ep *EdgePlace, n NodePlace, kind string, e LayoutEdge) {
+	if len(e.SourcePort) == 2 || len(e.TargetPort) == 2 {
+		l.portLoop(ep, n, e)
+		return
+	}
 	r := 18 + e.LabelWidth/4
 	// out returns the point where a line from a point inside the node out
 	// to a point on its box meets the outline.
@@ -1030,6 +1060,132 @@ func (l *layout) loop(ep *EdgePlace, n NodePlace, kind string, e LayoutEdge) {
 	ep.EndAngle = math.Atan2(p[3][1]-p[2][1], p[3][0]-p[2][0]) * 180 / math.Pi
 	ep.StartAngle = math.Atan2(p[0][1]-p[1][1], p[0][0]-p[1][0]) * 180 / math.Pi
 	ep.Path = loopPath(ep.Points)
+}
+
+// loopGap is how far a loop at a port goes out of the side of its node.
+const loopGap = 18
+
+// portLoop routes an edge from a node to itself with a port at an end, as
+// Graphviz does: out of the side of its source port and into the side of
+// its target port. An end with no port is at the center of the node. An
+// end with no side takes the side of the other end, or the east side when
+// neither end has one. Where the two sides face apart, the loop goes
+// around the node on the side where the layout keeps room for loops:
+// above it when the ranks run across, and else at its right.
+func (l *layout) portLoop(ep *EdgePlace, n NodePlace, e LayoutEdge) {
+	sp, ss := e.SourcePort, e.SourceSide
+	tp, ts := e.TargetPort, e.TargetSide
+	if len(sp) != 2 {
+		sp = []float64{0, 0}
+	}
+	if len(tp) != 2 {
+		tp = []float64{0, 0}
+	}
+	switch {
+	case len(ss) != 2 && len(ts) != 2:
+		ss, ts = []float64{1, 0}, []float64{1, 0}
+	case len(ss) != 2:
+		ss = ts
+	case len(ts) != 2:
+		ts = ss
+	}
+	// An end with no side of its own sits on the border of the node, on
+	// the side that it takes.
+	if len(e.SourceSide) != 2 {
+		sp, _ = facing(n, sp, nil, ss)
+	}
+	if len(e.TargetSide) != 2 {
+		tp, _ = facing(n, tp, nil, ts)
+	}
+	p := [2]float64{n.X + sp[0], n.Y + sp[1]}
+	q := [2]float64{n.X + tp[0], n.Y + tp[1]}
+	if math.Hypot(p[0]-q[0], p[1]-q[1]) < 1 && ss[0] == ts[0] && ss[1] == ts[1] {
+		// Two ends at one place move apart along the side.
+		p[0], p[1] = p[0]-ss[1]*6, p[1]-ss[0]*6
+		q[0], q[1] = q[0]+ts[1]*6, q[1]+ts[0]*6
+	}
+	po := [2]float64{p[0] + ss[0]*loopGap, p[1] + ss[1]*loopGap}
+	qo := [2]float64{q[0] + ts[0]*loopGap, q[1] + ts[1]*loopGap}
+	var pts [][2]float64
+	switch dot := ss[0]*ts[0] + ss[1]*ts[1]; {
+	case dot > 0:
+		pts = [][2]float64{p, po, qo, q}
+	case dot == 0:
+		// The sides are at a right angle, and the loop turns once, out
+		// of the corner of the node between them.
+		c := [2]float64{po[0], qo[1]}
+		if ss[0] == 0 {
+			c = [2]float64{qo[0], po[1]}
+		}
+		pts = [][2]float64{p, po, c, qo, q}
+	default:
+		across := l.in.Direction == LR || l.in.Direction == RL
+		if ss[0] != 0 {
+			// The ends face east and west, and the loop goes above or
+			// below the node.
+			top, bottom := n.Y-n.Height/2-loopGap, n.Y+n.Height/2+loopGap
+			y := top
+			if !across && (bottom-p[1])+(bottom-q[1]) < (p[1]-top)+(q[1]-top) {
+				y = bottom
+			}
+			pts = [][2]float64{p, po, {po[0], y}, {qo[0], y}, qo, q}
+		} else {
+			// The ends face north and south, and the loop goes at the
+			// right or the left of the node.
+			left, right := n.X-n.Width/2-loopGap, n.X+n.Width/2+loopGap
+			x := right
+			if across && (p[0]-left)+(q[0]-left) < (right-p[0])+(right-q[0]) {
+				x = left
+			}
+			pts = [][2]float64{p, po, {x, po[1]}, {x, qo[1]}, qo, q}
+		}
+	}
+	if len(pts) > 4 {
+		pts = corners(pts, 6)
+	}
+	ep.Points = pts
+	last := len(pts) - 1
+	ep.StartX, ep.StartY = p[0], p[1]
+	ep.EndX, ep.EndY = q[0], q[1]
+	ep.StartAngle = math.Atan2(p[1]-po[1], p[0]-po[0]) * 180 / math.Pi
+	ep.EndAngle = math.Atan2(q[1]-pts[last-1][1], q[0]-pts[last-1][0]) * 180 / math.Pi
+	// The label sits out from the middle of the loop, away from the node.
+	m := len(pts) / 2
+	mid := [2]float64{(pts[m-1][0] + pts[m][0]) / 2, (pts[m-1][1] + pts[m][1]) / 2}
+	if len(pts)%2 == 1 {
+		mid = pts[m]
+	}
+	dx, dy := mid[0]-n.X, mid[1]-n.Y
+	if d := math.Hypot(dx, dy); d > 0 {
+		dx, dy = dx/d, dy/d
+	}
+	half := math.Abs(dx)*e.LabelWidth/2 + math.Abs(dy)*e.LabelHeight/2
+	ep.LabelX, ep.LabelY = mid[0]+dx*(half+4), mid[1]+dy*(half+4)
+	if len(pts) == 4 {
+		ep.Path = loopPath(pts)
+	} else {
+		ep.Path = curvePath(e.Curve, pts)
+	}
+}
+
+// corners returns a route with a point on each side of each corner, at
+// most r away from it, so that a B-spline turns close to the corner and
+// does not cut across it.
+func corners(pts [][2]float64, r float64) [][2]float64 {
+	out := [][2]float64{pts[0]}
+	toward := func(a, b [2]float64) [2]float64 {
+		d := math.Hypot(b[0]-a[0], b[1]-a[1])
+		k := math.Min(r, d/2)
+		if d == 0 {
+			return a
+		}
+		return [2]float64{a[0] + (b[0]-a[0])*k/d, a[1] + (b[1]-a[1])*k/d}
+	}
+	for i := 1; i < len(pts)-1; i++ {
+		c := pts[i]
+		out = append(out, toward(c, pts[i-1]), c, toward(c, pts[i+1]))
+	}
+	return append(out, pts[len(pts)-1])
 }
 
 // normalize moves every place so that the layout starts at 0, 0, and sets

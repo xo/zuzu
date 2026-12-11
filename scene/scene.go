@@ -5,7 +5,8 @@
 // else. A Mark and an Item have the shape of the scene graph of Vega, which
 // vega.js writes as JSON with sceneToJSON, so that the marks and the data of a
 // chart can be compared with vega.js (D17). A Scene adds the size and the
-// background of the canvas, which Vega keeps on the view.
+// background of the canvas, which Vega keeps on the view, and the scale of
+// its root (D63).
 package scene
 
 import (
@@ -14,6 +15,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"io"
+	"math"
 	"slices"
 	"strings"
 )
@@ -24,9 +26,23 @@ type Scene struct {
 	Height     float64 `json:"height"`
 	Background Paint   `json:"background,omitzero"`
 	Root       Mark    `json:"root"`
+	// Scale is the ratio of the pixels of the canvas to the units of the
+	// root, or 0 for 1. A diagram that WithSize fits to a size draws its
+	// root at a scale (D63). Width and Height are in the pixels of the
+	// canvas.
+	Scale float64 `json:"scale,omitzero"`
 	// Credits are the attributions that the licenses of the icons of the
 	// scene ask for, which the SVG writer writes in its metadata (D31).
 	Credits []string `json:"credits,omitzero"`
+}
+
+// RootScale returns the scale at which the root draws: Scale, or 1 when
+// Scale is not more than zero or not finite.
+func (s *Scene) RootScale() float64 {
+	if s.Scale > 0 && !math.IsInf(s.Scale, 0) {
+		return s.Scale
+	}
+	return 1
 }
 
 // Mark is a mark of the scene graph: a kind of shape and its items. A group
