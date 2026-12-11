@@ -7,8 +7,10 @@ loose mode (D26). zuzu never drops a part of a source without a word.
 
 `zuzu.Parse` finds a diagram by the first word of its source, after the
 front matter, the directives and the comments of Mermaid. `strict`,
-`digraph`, or `graph` and then a name or `{`, start DOT. The keyword of a
-kind of Mermaid, or `graph` and then a direction, start Mermaid.
+`digraph`, or `graph` and then a name or `{`, start DOT. A keyword of DOT
+can have `{` or a quoted name right after it, as in `digraph{a->b}`. The
+keyword of a kind of Mermaid, or `graph` and then a direction, start
+Mermaid.
 `WithDialect` names the dialect when the first word does not.
 
 A graph compiles to a Vega spec that draws with the transform

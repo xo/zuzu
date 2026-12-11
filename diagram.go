@@ -70,7 +70,15 @@ func sniffDiagram(src []byte) Dialect {
 			return 0
 		}
 		f := strings.Fields(t)
+		// A keyword of DOT can have a brace or a quoted name right after
+		// it, with no space, as in digraph{a->b}.
 		word := strings.ToLower(f[0])
+		if i := strings.IndexAny(word, `{"`); i > 0 {
+			switch kw := word[:i]; kw {
+			case "strict", "digraph", "graph":
+				return DOT
+			}
+		}
 		switch {
 		case word == "strict" || word == "digraph":
 			return DOT
