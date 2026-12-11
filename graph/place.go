@@ -1199,30 +1199,8 @@ func (l *layout) normalize(out *Layout) {
 // edge from a node to itself with four points, and else the curve of the
 // edge.
 func normalizeLayout(in *LayoutInput, out *Layout) {
-	x1, y1, x2, y2 := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
-	add := func(ax, ay, bx, by float64) {
-		x1, y1 = math.Min(x1, ax), math.Min(y1, ay)
-		x2, y2 = math.Max(x2, bx), math.Max(y2, by)
-	}
-	for _, n := range out.Nodes {
-		add(n.X-n.Width/2, n.Y-n.Height/2, n.X+n.Width/2, n.Y+n.Height/2)
-	}
-	for _, c := range out.Clusters {
-		if c.Width > 0 {
-			add(c.X, c.Y, c.X+c.Width, c.Y+c.Height)
-		}
-	}
-	for i, e := range out.Edges {
-		for _, p := range e.Points {
-			add(p[0], p[1], p[0], p[1])
-		}
-		if w := in.Edges[i].LabelWidth; w > 0 {
-			h := in.Edges[i].LabelHeight
-			add(e.LabelX-w/2, e.LabelY-h/2, e.LabelX+w/2, e.LabelY+h/2)
-		}
-	}
-	labelBounds(in, out, add)
-	if math.IsInf(x1, 1) {
+	x1, y1, x2, y2, ok := layoutBounds(in, out)
+	if !ok {
 		return
 	}
 	for i := range out.Nodes {
@@ -1254,6 +1232,36 @@ func normalizeLayout(in *LayoutInput, out *Layout) {
 		}
 	}
 	out.Width, out.Height = x2-x1, y2-y1
+}
+
+// layoutBounds returns the box around every place of a layout: its nodes,
+// its clusters, the points of its edges and its labels. ok is false for a
+// layout with nothing in it.
+func layoutBounds(in *LayoutInput, out *Layout) (x1, y1, x2, y2 float64, ok bool) {
+	x1, y1, x2, y2 = math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
+	add := func(ax, ay, bx, by float64) {
+		x1, y1 = math.Min(x1, ax), math.Min(y1, ay)
+		x2, y2 = math.Max(x2, bx), math.Max(y2, by)
+	}
+	for _, n := range out.Nodes {
+		add(n.X-n.Width/2, n.Y-n.Height/2, n.X+n.Width/2, n.Y+n.Height/2)
+	}
+	for _, c := range out.Clusters {
+		if c.Width > 0 {
+			add(c.X, c.Y, c.X+c.Width, c.Y+c.Height)
+		}
+	}
+	for i, e := range out.Edges {
+		for _, p := range e.Points {
+			add(p[0], p[1], p[0], p[1])
+		}
+		if w := in.Edges[i].LabelWidth; w > 0 {
+			h := in.Edges[i].LabelHeight
+			add(e.LabelX-w/2, e.LabelY-h/2, e.LabelX+w/2, e.LabelY+h/2)
+		}
+	}
+	labelBounds(in, out, add)
+	return x1, y1, x2, y2, !math.IsInf(x1, 1)
 }
 
 // loopPath returns the path of a loop from its four points: a cubic curve

@@ -83,6 +83,11 @@ type Graph struct {
 	// ELK holds the settings of the section elk of the config of Mermaid,
 	// as LayoutInput.ELK says, or nil.
 	ELK map[string]string
+	// Pack packs the connected parts of the graph, as Pack says, or is nil
+	// for one layout of the whole graph (D64). The pack and the packmode of
+	// a graph of DOT set it, and so does the setting zuzu.pack of the
+	// config of Mermaid.
+	Pack *Pack
 	// BreakWords breaks a word that is wider than the wrap width of its
 	// label between two letters, as the SVG labels of Mermaid do. Otherwise
 	// the word stays whole on a line of its own, and the label is wider

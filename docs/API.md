@@ -192,6 +192,7 @@ the wrong place does not compile. `WithEmoji`, `WithLook`,
 | `WithFonts(fs.FS)` | none, so the text measures in IBM Plex Sans | the font files of a file system, such as the font folders that `system.Fonts()` of the package `text/system` returns, which a kind of Mermaid that lays out when it compiles measures a character that no other font has with. The chart keeps the set (D62) |
 | `WithLayoutEngine(graph.Engine)` | the built in engines, `layered` and `dagre` | a layout engine that a graph can lay out with, under its name, such as the engine `elk` of `elk.Layout()`. It forces nothing. The chart keeps it (D45) |
 | `WithLayout(name string)` | the layout of the source | the layout that each graph of the chart lays out with, such as `dagre` or `elk.stress`, over the layout of the source. The chart keeps it, and a render that forces no layout of its own lays out with it (D45) |
+| `WithPack(bool)` | the packing of the source | whether each graph of the chart packs its connected parts in rows, over the source. The chart keeps it, and a render that sets no packing of its own packs with it (D64) |
 | `WithNow(time.Time)` | none, so a gantt draws no marker of today and puts a date with no day on 1970-01-01, and `now()` gives 0 | the time of the render. A gantt of Mermaid draws the marker of today at it, and takes the day of a date with no day from it, in the time zone of the time. `now()` gives it. The chart keeps it (D38) |
 | `WithEvaluator(expr.Evaluator)` | the native evaluator | the evaluator of expressions, such as the goja one (D9). Not built yet |
 | `WithLogger(*slog.Logger)` | none | where zuzu logs |
@@ -223,6 +224,7 @@ the wrong place does not compile. `WithEmoji`, `WithLook`,
 | `WithEmbedCoverFonts(bool)` | false, so the SVG names such a font and does not embed it | whether the SVG of `SVG` embeds each font of `WithFonts` that draws only a character that the other fonts do not have, as "Fonts from a file system" says. The PNG of `Image` draws the character either way (D62) |
 | `WithLayoutEngine(graph.Engine)` | the engines of `WithLayoutEngine` of `Parse` | a layout engine that a graph can lay out with, as "Layouts" says. An engine of the render wins over an engine of `Parse` with the same name (D45) |
 | `WithLayout(name string)` | the layout of `WithLayout` of `Parse`, then the layout of the source | the layout that each graph lays out with, as "Layouts" says. An empty name forces no layout (D45) |
+| `WithPack(bool)` | the packing of `WithPack` of `Parse`, then the packing of the source, then none | whether each graph packs its connected parts in rows at the ratio of `WithSize`, or at 4:3 with no size, as "Packing" in `docs/DIAGRAMS.md` says (D64) |
 
 A spec can ask for a look in its `config`, with two keys that Vega does not
 have (D6, D32). `zuzu.mode` is `light` or `dark`, and `zuzu.scheme` is the

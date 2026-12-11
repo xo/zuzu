@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/xo/zuzu/graph"
 )
 
 func TestRankInherit(t *testing.T) {
@@ -237,5 +239,43 @@ func TestRankdirUnknown(t *testing.T) {
 	}
 	if _, _, err := Parse("digraph { rankdir=XY; a -> b }", true); err == nil {
 		t.Error("expected an error in the strict mode")
+	}
+}
+
+// TestPack checks that pack and packmode set the packing of the graph, as
+// in Graphviz: a packmode with no pack turns it on, pack=false turns it
+// off, and a number is the margin (D64).
+func TestPack(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		attrs  string
+		want   *graph.Pack
+		issues int
+	}{
+		{"", nil, 0},
+		{"pack=true", &graph.Pack{Margin: 8}, 0},
+		{"pack=20", &graph.Pack{Margin: 20}, 0},
+		{"pack=false", nil, 0},
+		{"pack=-1", nil, 0},
+		{"pack=false; packmode=array", nil, 0},
+		{"packmode=graph", &graph.Pack{Mode: graph.PackGraph, Margin: 8}, 0},
+		{"packmode=node", &graph.Pack{Mode: graph.PackGraph, Margin: 8}, 0},
+		{"packmode=array", &graph.Pack{Mode: graph.PackArray, Margin: 8}, 0},
+		{"packmode=array3", &graph.Pack{Mode: graph.PackArray, Margin: 8, Count: 3}, 0},
+		{`packmode="array_ct4"`, &graph.Pack{Mode: graph.PackArray, Margin: 8, Count: 4, ColumnMajor: true, Align: "t"}, 0},
+		{`packmode="array_u"`, &graph.Pack{Mode: graph.PackArray, Margin: 8}, 1},
+		{"packmode=spiral", &graph.Pack{Mode: graph.PackGraph, Margin: 8}, 1},
+		{"pack=lots", &graph.Pack{Margin: 8}, 1},
+	} {
+		g, report, err := Parse("graph { "+tt.attrs+"; a; b }", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch {
+		case tt.want == nil && g.Pack != nil, tt.want != nil && (g.Pack == nil || *g.Pack != *tt.want):
+			t.Errorf("%s: expected %+v, got %+v", tt.attrs, tt.want, g.Pack)
+		case len(report) != tt.issues:
+			t.Errorf("%s: expected %d issues, got %v", tt.attrs, tt.issues, report)
+		}
 	}
 }

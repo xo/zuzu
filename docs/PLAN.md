@@ -498,6 +498,8 @@ the rules that Vega leaves to its renderer (D12):
   out from a step, as Vega-Lite does for a discrete x. A diagram of DOT or
   Mermaid does not lay out again. Its drawing scales to fit in the size
   (D63).
+- A graph of DOT or Mermaid can pack its connected parts in rows, at the
+  ratio of `WithSize` or at 4:3, when its source or `WithPack` asks (D64).
 
 The survey shows why a theme matters. Of the 14 other libraries in
 `compare.html`, Vega-Lite, Vega, ECharts, ApexCharts, Mermaid, Highcharts and Matplotlib

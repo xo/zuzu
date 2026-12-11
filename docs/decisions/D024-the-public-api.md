@@ -1,6 +1,6 @@
 # D24. The public API
 
-Status: Decided. Amended by D38, D42, D44, D45 and D63.
+Status: Decided. Amended by D38, D42, D44, D45, D63 and D64.
 
 The maintainers asked on 2026-11-10 for a draft of the public API, and for
 the advice of the flagship models on its shape and on the relation of `vega`

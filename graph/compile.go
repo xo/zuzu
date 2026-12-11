@@ -506,6 +506,9 @@ func Compile(g *Graph) (*vega.Spec, error) {
 		}
 		layout["elk"] = settings
 	}
+	if g.Pack != nil {
+		layout["pack"] = g.Pack.param()
+	}
 	if len(g.Order) > 0 {
 		order := make([]any, len(g.Order))
 		for i, id := range g.Order {

@@ -264,3 +264,20 @@ func TestERErrors(t *testing.T) {
 		t.Error("expected an error in the strict mode")
 	}
 }
+
+// TestERPack checks that the setting zuzu.pack of the config packs the
+// graph, and that a value that is not a boolean is an issue (D64).
+func TestERPack(t *testing.T) {
+	t.Parallel()
+	g := classOf(t, "---\nconfig:\n  zuzu.pack: true\n---\nerDiagram\n  A {\n    int id\n  }\n  B {\n    int id\n  }")
+	if g.Pack == nil || *g.Pack != (graph.Pack{}) {
+		t.Errorf("expected the default packing, got %+v", g.Pack)
+	}
+	if g := classOf(t, "erDiagram\n  A\n  B"); g.Pack != nil {
+		t.Errorf("expected no packing by default, got %+v", g.Pack)
+	}
+	g, report := stateOf(t, "---\nconfig:\n  zuzu.pack: grid\n---\nflowchart LR\n  a\n  b")
+	if g.Pack != nil || len(report) != 1 {
+		t.Errorf("expected no packing and one issue, got %+v and %v", g.Pack, report)
+	}
+}

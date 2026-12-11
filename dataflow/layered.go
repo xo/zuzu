@@ -22,6 +22,16 @@ type LayoutEnv interface {
 	Layout() (graph.Engine, string, error)
 }
 
+// PackEnv is an Env that sets the packing of the connected parts of each
+// graph of a render (D64). The transforms zuzu.layered and zuzu.dagre read
+// it.
+type PackEnv interface {
+	// Pack returns whether the render packs the parts of each graph, and
+	// set false when the render leaves it to the spec. ratio is the ratio
+	// of the width to the height that the packing aims at, or 0 for 4:3.
+	Pack() (pack, set bool, ratio float64)
+}
+
 // IssueEnv is an Env that handles a feature that does not draw: an error
 // in the strict mode, and an issue of the report in the loose mode. A
 // transform with no IssueEnv returns such a feature as an error.
@@ -158,6 +168,28 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 		settings = make(map[string]string, len(m))
 		for k, s := range m {
 			settings[k] = expr.String(s)
+		}
+	}
+	// The packing of the connected parts of the graph (D64).
+	var pack *graph.Pack
+	if v, ok, err := p.raw("pack"); err != nil {
+		return nil, err
+	} else if ok {
+		var valid bool
+		if pack, valid = graph.ReadPack(v); !valid {
+			return nil, fmt.Errorf("the pack %v: %w", v, ErrParam)
+		}
+	}
+	if pe, ok := p.env.(PackEnv); ok {
+		on, set, ratio := pe.Pack()
+		switch {
+		case set && !on:
+			pack = nil
+		case set && pack == nil:
+			pack = &graph.Pack{}
+		}
+		if pack != nil && pack.Ratio == 0 {
+			pack.Ratio = ratio
 		}
 	}
 	as, err := p.as("x", "y", "width", "height", "rank", "order")
@@ -644,7 +676,7 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 			engine = picked
 		}
 	}
-	l, err := engine.Lay(in)
+	l, err := pack.Lay(engine, in)
 	if err != nil {
 		return nil, fmt.Errorf("laying out the graph: %w: %w", ErrParam, err)
 	}

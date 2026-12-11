@@ -42,6 +42,12 @@ func lookSetting(is *graph.Issues, kind, k string, v any) (bool, error) {
 		return true, is.Add("config", "the layout %v", v)
 	case "look":
 		return true, nil
+	case packKey:
+		// Graph reads it.
+		if _, ok := v.(bool); !ok {
+			return true, is.Add("config", "the setting %s: %v", k, v)
+		}
+		return true, nil
 	case "theme", "themeVariables", "themeCSS":
 		if k == "theme" && knownTheme(v) {
 			return true, nil

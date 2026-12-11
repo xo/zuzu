@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -1019,4 +1020,65 @@ func inked(img *image.RGBA) image.Rectangle {
 // decimals.
 func svgNum(v float64) string {
 	return strconv.FormatFloat(math.Round(v*1000)/1000, 'f', -1, 64)
+}
+
+// TestWithPack checks that WithPack packs the connected parts of a diagram
+// close to 4:3, or to the ratio of WithSize, and that it wins over the
+// source (D64).
+func TestWithPack(t *testing.T) {
+	t.Parallel()
+	var er, dot strings.Builder
+	er.WriteString("erDiagram\n")
+	dot.WriteString("graph { pack=true; node [shape=box]\n")
+	for i := range 24 {
+		fmt.Fprintf(&er, "  t%02d {\n    int id PK\n    text name\n  }\n", i)
+		fmt.Fprintf(&dot, "  t%02d\n", i)
+	}
+	dot.WriteString("}")
+	ratio := func(src string, opts ...RenderOption) float64 {
+		t.Helper()
+		c, _, err := Parse([]byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, _, err := c.Render(t.Context(), opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.Width / s.Height
+	}
+	packed := "---\nconfig:\n  zuzu.pack: true\n---\n" + er.String()
+	for _, tt := range []struct {
+		name     string
+		src      string
+		opts     []RenderOption
+		min, max float64
+	}{
+		{"no packing", er.String(), nil, 10, math.Inf(1)},
+		{"WithPack", er.String(), []RenderOption{WithPack(true)}, 1, 1.8},
+		{"zuzu.pack", packed, nil, 1, 1.8},
+		{"WithPack(false) over zuzu.pack", packed, []RenderOption{WithPack(false)}, 10, math.Inf(1)},
+		{"pack of DOT", dot.String(), nil, 1, 1.8},
+	} {
+		if r := ratio(tt.src, tt.opts...); r < tt.min || r > tt.max {
+			t.Errorf("%s: expected a ratio from %v to %v, got %v", tt.name, tt.min, tt.max, r)
+		}
+	}
+	// WithSize fits the drawing in the size, so a packing at the ratio of
+	// the size draws it larger.
+	c, _, err := Parse([]byte(er.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wide, _, err := c.Render(t.Context(), WithPack(true), WithSize(1600, 400))
+	if err != nil {
+		t.Fatal(err)
+	}
+	square, _, err := c.Render(t.Context(), WithPack(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k := math.Min(1600/square.Width, 400/square.Height); wide.Scale <= k*1.2 {
+		t.Errorf("expected the packing at 4:1 to draw larger than %v, got %v", k, wide.Scale)
+	}
 }

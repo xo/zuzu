@@ -779,6 +779,8 @@ func (p *parser) graphAttrs(a map[string]string) error {
 		case "newrank":
 			// zuzu ranks the nodes of every cluster with those of the graph,
 			// as dot does with newrank=true.
+		case "pack", "packmode":
+			// They are read after the loop, with pack.
 		case "layout":
 			if v != "dot" {
 				if err := p.issues.Add("graph", "the layout %s", v); err != nil {
@@ -791,9 +793,98 @@ func (p *parser) graphAttrs(a map[string]string) error {
 			}
 		}
 	}
+	if err := p.pack(a); err != nil {
+		return err
+	}
 	var err error
 	p.g.Href, p.g.Tooltip, err = p.link(a, "graph", map[byte]string{'G': p.name, 'L': p.g.Title})
 	return err
+}
+
+// packMargin is the space between two parts of a packed graph of DOT
+// when pack is true, as in Graphviz.
+const packMargin = 8
+
+// pack reads the pack and the packmode of the graph (D64). pack is true,
+// false or a margin in points, and a packmode with no pack turns the
+// packing on, as in Graphviz. zuzu packs the modes node, clust and graph
+// by the boxes of the parts. The mode array takes the flags c, t, b, l and
+// r and a count after an underscore, such as array_c3. The flag u is an
+// issue, and the parts keep the order of the source.
+func (p *parser) pack(a map[string]string) error {
+	pv, hasPack := a["pack"]
+	mode, hasMode := a["packmode"]
+	if !hasPack && !hasMode {
+		return nil
+	}
+	pk := &graph.Pack{Margin: packMargin}
+	if hasPack {
+		switch v := strings.ToLower(strings.TrimSpace(pv)); v {
+		case "true", "yes":
+		case "false", "no":
+			return nil
+		default:
+			n, err := strconv.Atoi(v)
+			switch {
+			case err != nil:
+				if err := p.issues.Add("graph", "the pack %s, drawn as true", pv); err != nil {
+					return err
+				}
+			case n < 0:
+				return nil
+			default:
+				pk.Margin = float64(n)
+			}
+		}
+	}
+	if hasMode {
+		if err := p.packMode(pk, mode); err != nil {
+			return err
+		}
+	}
+	p.g.Pack = pk
+	return nil
+}
+
+// packMode reads a packmode into a Pack.
+func (p *parser) packMode(pk *graph.Pack, mode string) error {
+	switch m := strings.ToLower(strings.TrimSpace(mode)); {
+	case m == "node" || m == "clust" || m == "graph":
+		pk.Mode = graph.PackGraph
+	case strings.HasPrefix(m, "array"):
+		pk.Mode = graph.PackArray
+		rest := m[len("array"):]
+		if flags, ok := strings.CutPrefix(rest, "_"); ok {
+			i := 0
+			for i < len(flags) && (flags[i] < '0' || flags[i] > '9') {
+				i++
+			}
+			rest = flags[i:]
+			for _, f := range flags[:i] {
+				switch f {
+				case 'c':
+					pk.ColumnMajor = true
+				case 't', 'b', 'l', 'r':
+					pk.Align += string(f)
+				default:
+					if err := p.issues.Add("graph", "the flag %c of the packmode %s", f, mode); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if rest != "" {
+			n, err := strconv.Atoi(rest)
+			if err != nil || n < 1 {
+				return p.issues.Add("graph", "the packmode %s, drawn as array", mode)
+			}
+			pk.Count = n
+		}
+	default:
+		pk.Mode = graph.PackGraph
+		return p.issues.Add("graph", "the packmode %s, drawn as graph", mode)
+	}
+	return nil
 }
 
 // background reads the bgcolor of the graph, which fills the page, as in

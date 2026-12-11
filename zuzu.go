@@ -141,6 +141,8 @@ type options struct {
 	engines   []graph.Engine
 	layout    string
 	hasLayout bool
+	// pack is the packing of WithPack, or nil when no option set it (D64).
+	pack *bool
 	// now is the time of WithNow, or the zero time.
 	now time.Time
 }
@@ -387,6 +389,8 @@ type renderOptions struct {
 	engines   []graph.Engine
 	layout    string
 	hasLayout bool
+	// pack is the packing of WithPack, or nil when no option set it (D64).
+	pack *bool
 }
 
 // WithScale draws the image of Image at a scale, as a ratio of device

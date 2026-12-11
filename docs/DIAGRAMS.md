@@ -56,6 +56,7 @@ in angle brackets. Strings joined with `+` are one string. Comments are
 | the graph | `newrank` | nothing. zuzu always ranks the nodes of a cluster with the nodes of the whole graph, as dot does with `newrank=true` |
 | the graph | `splines` | `true` or `spline`, the curved edges that zuzu always draws. Another value, such as `line`, `polyline` or `ortho`, is an issue |
 | the graph | `layout` | `dot`. Another layout is an issue |
+| the graph | `pack`, `packmode` | the packing of the connected parts, as "Packing" says |
 | the graph | `fontname` | the weight and the style of the title, as below |
 | the graph | `bgcolor` | the background of the page and of the theme, as below |
 | the graph, a node, an edge, a cluster | `colorscheme` | the color scheme of its colors, as below |
@@ -633,6 +634,10 @@ issue.
 Another layout, such as `elk.layered` or `tidy-tree`, is an issue. A
 swimlane diagram and a flowchart accept `layout: swimlane`, as "Swimlane
 diagram" says. A mindmap accepts `cose-bilkent` and `tidy-tree` too.
+
+`zuzu.pack: true` at the top of the config packs the connected parts of a
+graph, as "Packing" says. Mermaid does not have it. A value that is not a
+boolean is an issue.
 
 `nodeSpacing` and `rankSpacing` at the top of the config set the spaces of
 every graph, as in Mermaid 12.3, over the spaces of the section of the
@@ -4025,6 +4030,40 @@ diagram. The agentflow diagram reads into a graph, as
 the flowchart does. zuzu added the kinds in the order that D32 sets, and
 no kind of that order is left. Every other kind is an error that wraps
 `mermaid.ErrKind`.
+
+## Packing
+
+A connected part of a graph is a set of nodes that edges join, such as
+one table of an ER diagram with no relationship. The layered layout puts
+every part with no edge in one rank, so a graph of many such parts draws
+as a long strip. A graph can pack its parts instead (D64). zuzu lays out
+each part on its own, with the engine of the graph, and puts the parts in
+rows. The rows aim at the ratio of `WithSize`, or at 4:3 with no size.
+
+The nodes of a cluster at the top, with the clusters in it, are in one
+part. So are the nodes of a group of the same rank. A graph in lanes, and
+a graph with a cluster that holds no node, do not pack.
+
+A graph packs only when its source or the caller asks:
+
+1. In DOT, `pack` and `packmode` of the graph set it, as in Graphviz.
+   `pack` is `true`, `false` or a margin in points, and `true` has the
+   margin 8. A `packmode` with no `pack` turns the packing on, and
+   `pack=false` turns it off.
+2. In Mermaid, `zuzu.pack: true` at the top of the config sets it.
+3. `zuzu.WithPack(true)` packs every graph of a chart, and
+   `zuzu.WithPack(false)` stops the packing of the source.
+
+The modes of `packmode` are these:
+
+| Mode | What zuzu does |
+| --- | --- |
+| `node`, `clust`, `graph` | packs the parts by their boxes, the tallest first, each where its top is highest. Graphviz packs `node` and `clust` by the cells that the nodes cover, so its parts fit closer |
+| `array` | packs the parts in a grid, in the order of the source. With no count, zuzu picks the number of columns that comes closest to the ratio |
+| `array_` with flags and a count, such as `array_c3` | `c` fills the grid column by column. `t`, `b`, `l` and `r` put a part at the top, the bottom, the left or the right of its cell, and else it sits in the middle. The count is the number of columns, or of rows with `c` |
+
+The flag `u`, another flag, and another mode are issues. Another mode packs
+as `graph`.
 
 ## Math of KaTeX
 

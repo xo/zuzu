@@ -797,8 +797,16 @@ func Graph(d *Diagram, strict bool) (*graph.Graph, vega.Report, error) {
 	}
 	familyStyle(g, d.face())
 	g.ELK = elkSettings(d)
+	if d.Config[packKey] == true {
+		g.Pack = &graph.Pack{}
+	}
 	return g, report, nil
 }
+
+// packKey is the setting of the top level of the config that packs the
+// connected parts of a graph, a feature of zuzu that Mermaid does not have
+// (D64).
+const packKey = "zuzu.pack"
 
 // elkSettings returns the settings of the section elk of the config, by
 // their names, for the engine of ELK, or nil. A section that is not a map
