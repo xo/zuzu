@@ -281,3 +281,38 @@ func TestERPack(t *testing.T) {
 		t.Errorf("expected no packing and one issue, got %+v and %v", g.Pack, report)
 	}
 }
+
+// TestERAttributeKeys checks that an attribute takes only the keys PK, FK
+// and UK, as in Mermaid. Another word after the name, such as the second
+// word of a type with a space, is an error.
+func TestERAttributeKeys(t *testing.T) {
+	t.Parallel()
+	g := classOf(t, "erDiagram\n  T {\n    int a PK, FK\n    int b PK,UK\n    int c UK \"the c\"\n  }")
+	n := node(t, g, "T")
+	for i, want := range []string{"PK, FK", "PK, UK", "UK"} {
+		if got := n.Fields[i+1].Cells[2]; got != want {
+			t.Errorf("attribute %d: expected the keys %q, got %q", i, want, got)
+		}
+	}
+	for _, line := range []string{"character varying(40) a", `"double precision" x`, "int x pk", "int x PK, NN"} {
+		d, err := Read("erDiagram\n  T {\n    " + line + "\n  }")
+		if err == nil {
+			_, _, err = Graph(d, false)
+		}
+		if !errors.Is(err, ErrSyntax) {
+			t.Errorf("%s: expected a syntax error, got %v", line, err)
+		}
+	}
+}
+
+// TestEREntityCodes checks that the name and the alias of an entity read
+// the entity codes of Mermaid, such as `#quot;`, as their characters.
+func TestEREntityCodes(t *testing.T) {
+	t.Parallel()
+	g := classOf(t, "erDiagram\n  a[\"the #quot;a#quot; table\"]\n  \"b#35;1\" ||--o{ a : has")
+	for id, want := range map[string]string{"a": `the "a" table`, "b#35;1": "b#1"} {
+		if got := node(t, g, id).Label; got != want {
+			t.Errorf("%s: expected the label %q, got %q", id, want, got)
+		}
+	}
+}

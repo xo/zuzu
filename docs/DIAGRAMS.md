@@ -1256,10 +1256,10 @@ line.
 | --- | --- |
 | an entity | `CUSTOMER`, or a line that names it, such as `CUSTOMER \|\|--o{ ORDER : places` |
 | an entity in double quotes | `"Customer Account"` |
-| an alias | `p[Person]`, `p["A person"]` |
+| an alias | `p[Person]`, `p["A person"]`. An entity code, such as `#quot;` or `#35;`, draws as its character, in the alias and in the name |
 | attributes | `CUSTOMER {`, then an attribute on each line, then `}` |
-| an attribute | a type and a name: `string name`, `string(99) note`, `string[] parts` |
-| the keys of an attribute | `PK`, `FK`, `UK` after the name, one or more, as `PK, FK` |
+| an attribute | a type and a name, each one word: `string name`, `string(99) note`, `string[] parts` |
+| the keys of an attribute | `PK`, `FK`, `UK` after the name, one or more, as `PK, FK`. Another word after the name is an error, as in Mermaid. So a type with a space, such as `character varying`, is an error |
 | the comment of an attribute | `string name PK "the full name"` |
 | a relationship | `CUSTOMER \|\|--o{ ORDER : places`, with an optional label after the colon |
 | zero or one | `\|o` or `o\|`, `one or zero`, `zero or one` |

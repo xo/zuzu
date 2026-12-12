@@ -247,7 +247,7 @@ func (e *erDiagram) name(t string) (string, string, error) {
 		if end < 0 {
 			return "", "", e.errorf("the alias %q", t)
 		}
-		alias, t = unquote(t[1:end]), t[end+1:]
+		alias, t = decodeEntities(unquote(t[1:end])), t[end+1:]
 	}
 	if _, ok := e.clusters[id]; ok && e.entities[id] == nil {
 		// The end of a relationship can be a subgraph.
@@ -273,8 +273,9 @@ func (e *erDiagram) name(t string) (string, string, error) {
 func (e *erDiagram) ref(id, alias string) {
 	ent, ok := e.entities[id]
 	if !ok {
-		n := &graph.Node{ID: id, Label: id, Shape: "rect", Cluster: e.cluster(), Style: map[string]string{}}
-		ent = &entity{node: n, name: id}
+		name := decodeEntities(id)
+		n := &graph.Node{ID: id, Label: name, Shape: "rect", Cluster: e.cluster(), Style: map[string]string{}}
+		ent = &entity{node: n, name: name}
 		e.entities[id] = ent
 		e.g.Nodes = append(e.g.Nodes, n)
 	}
@@ -331,7 +332,8 @@ func (e *erDiagram) bodyLine(t string) error {
 }
 
 // attribute reads an attribute: its type, its name, its keys, such as PK
-// or PK, FK, and its comment in double quotes.
+// or PK, FK, and its comment in double quotes. A key that is not PK, FK
+// or UK is an error, as in Mermaid.
 func (e *erDiagram) attribute(ent *entity, t string) error {
 	var a attribute
 	if strings.HasSuffix(t, `"`) && len(t) >= 2 {
@@ -345,6 +347,13 @@ func (e *erDiagram) attribute(ent *entity, t string) error {
 	}
 	a.typ, a.name = f[0], f[1]
 	a.keys = strings.FieldsFunc(strings.Join(f[2:], " "), func(r rune) bool { return r == ',' || r == ' ' })
+	for _, k := range a.keys {
+		// Mermaid reads only these keys after the name, and fails on
+		// another word, such as the second word of a type with a space.
+		if k != "PK" && k != "FK" && k != "UK" {
+			return e.errorf("the key %s of the attribute %q, which is not PK, FK or UK", k, t)
+		}
+	}
 	ent.attrs = append(ent.attrs, a)
 	return nil
 }
