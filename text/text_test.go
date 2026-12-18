@@ -84,7 +84,7 @@ func okageWidth(t *testing.T, db *okagesvg.FontDatabase, l label) float64 {
 	src := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="100">`+
 		`<text x="0" y="50" font-family="%s" font-size="%g" font-weight="%d">%s|</text></svg>`,
 		Family, l.font.Size, l.font.Weight, strings.NewReplacer("&", "&amp;", "<", "&lt;").Replace(l.text))
-	tree, err := okagesvg.FromData([]byte(src), okagesvg.WithFontDatabase(db))
+	tree, err := okagesvg.FromData([]byte(src), okagesvg.WithFontResolver(db))
 	if err != nil {
 		t.Fatalf("parsing %q in okage: %v", l.text, err)
 	}

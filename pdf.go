@@ -34,10 +34,13 @@ func (c *Chart) PDF(ctx context.Context, w io.Writer, opts ...RenderOption) (Rep
 		return report, err
 	}
 	fopts, _ := c.okageFonts(v, &o)
-	tree, err := okagesvg.FromData(b, fopts...)
+	// The parser of okage reads no font option. A renderer loads the fonts
+	// of the options, and its parse draws the text with them.
+	doc, err := okagesvg.New(fopts...).Parse(b)
 	if err != nil {
 		return report, fmt.Errorf("reading the SVG of the chart: %w", err)
 	}
+	tree := doc.Tree()
 	size := tree.Size()
 	ps, ok := pdf.PageSettingsFromWH(size.Width(), size.Height())
 	if !ok {

@@ -205,7 +205,7 @@ func TestDrawItalic(t *testing.T) {
 	if upright.Len() != 3 {
 		t.Fatalf("the bundled fonts hold %d upright faces, want 3", upright.Len())
 	}
-	r := okagesvg.New(okagesvg.WithLoadSystemFonts(false), okagesvg.WithFontDatabase(upright),
+	r := okagesvg.New(okagesvg.WithLoadSystemFonts(false), okagesvg.WithFontResolver(upright),
 		okagesvg.WithSansSerifFamily(text.Family), okagesvg.WithFontFamily(text.Family))
 	if d := differ(draw("italic", fonts()), draw("italic", r)); d < 0.01 {
 		t.Errorf("the italic text with the italic faces differs from the italic text without them in only %.4f of the pixels", d)
