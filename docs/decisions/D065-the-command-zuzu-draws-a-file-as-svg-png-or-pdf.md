@@ -108,12 +108,18 @@ drawing in the first release.
    the name of the archive and of the binary of zuzu, and other minutes of
    cron. Each one runs every 12 hours, and does nothing when the repository
    or the formula is at the version of the latest published release, or when
-   that release holds no archive of the command yet. The apt and the rpm
-   repository each have a bucket of Cloudflare R2 of their own, because each
-   run deletes every file that it did not build. The packages and the index
-   are signed with the key of the secret `APT_GPG_PRIVATE_KEY`. The apt
-   repository is at `apt.xoxo.sh`, and the rpm repository is at
-   `rpm.xoxo.sh`. The workflow `RPM` writes that address in the file
+   that release holds no archive of the command yet. The apt repository is
+   at `apt.xoxo.sh`, and the rpm repository is at `rpm.xoxo.sh`. Each one is
+   a bucket of Cloudflare R2 that the programs of xo other than usql share.
+   A run writes and deletes only the packages of zuzu: the folder
+   `pool/main/z/zuzu` of apt, and the rpm files whose names start with
+   `zuzu-` and a digit. It never deletes a file of the index. It writes the
+   index of every package in the bucket, with the origin `xo`. A run that
+   ends while another program publishes can write an index that misses the
+   new packages of that program. The next run of that program finds its
+   version missing from the index, and publishes again. The packages and the
+   index are signed with the key of the secret `APT_GPG_PRIVATE_KEY`. The
+   workflow `RPM` writes the address of the rpm repository in the file
    `zuzu.repo`. The workflow `Homebrew` rewrites the lines `url`
    and `sha256` of `Formula/zuzu.rb` in the tap xo/homebrew-xo with the
    secret `HOMEBREW_TOKEN`. The formula builds `cmd/zuzu` from the source

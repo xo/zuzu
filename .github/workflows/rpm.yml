@@ -5,12 +5,22 @@ name: RPM
 # release event that does not arrive leaves the repository behind until the
 # next release. A run that finds the repository current changes nothing.
 #
-# The repository is a set of static files in a Cloudflare R2 bucket of its
-# own, and the workflow writes them over the S3 API. Unlike apt.yml, it keeps
-# the packages that the bucket holds, and builds only the ones that are
-# missing. The signature of an RPM package holds the time it was made, so a
-# package built again is a new file with a new checksum for the same
-# version.
+# The repository is a set of static files in a Cloudflare R2 bucket, at
+# rpm.xoxo.sh, and the workflow writes them over the S3 API. The programs of
+# xo share the bucket, and each one has a workflow like this one. A run
+# writes and deletes only the packages of zuzu, the files whose names start
+# with zuzu and a hyphen and a digit. Unlike apt.yml, it keeps the packages
+# that the bucket holds, and builds only the ones that are missing. The
+# signature of an RPM package holds the time it was made, so a package built
+# again is a new file with a new checksum for the same version. The index
+# lists the packages of every program in the bucket.
+#
+# The workflows of two programs can publish at the same time. Then the index
+# of the run that ends last can miss the new packages of the other. The next
+# run of that program finds its version missing from the index, and publishes
+# again. The programs run at other minutes of the hour, so this is rare. A
+# run deletes no file of the index, because a run of another program can
+# still name it. The old files of the index stay in the bucket.
 #
 # The packages and the index are signed with the key of the apt repository.
 # BASEURL is the address that serves the bucket, with a slash at its end.
@@ -100,7 +110,19 @@ jobs:
             aws s3api list-objects-v2 --bucket "$R2_BUCKET" --query 'Contents[].Key || `[]`' --output json \
               |jq -r '.[]'
           )
-          if ! grep -qxF repodata/repomd.xml <<< "$KEYS"; then
+          PRIMARY=
+          if grep -qxF repodata/repomd.xml <<< "$KEYS"; then
+            PRIMARY=$(
+              aws s3 cp "s3://$R2_BUCKET/repodata/repomd.xml" - \
+                |grep -o 'href="repodata/[^"]*-primary\.xml\.gz"' \
+                |cut -d'"' -f2 \
+                || true
+            )
+          fi
+          LISTED=
+          if [ -n "$PRIMARY" ]; then
+            LISTED=$(aws s3 cp "s3://$R2_BUCKET/$PRIMARY" - |gzip -dc |grep -o 'href="packages/[^"]*"' || true)
+          else
             echo "the repository has no index"
             STALE=true
           fi
@@ -109,12 +131,17 @@ jobs:
               amd64) RPMARCH=x86_64 ;;
               arm64) RPMARCH=aarch64 ;;
             esac
+            # the package must be in the bucket and in the index. A run of
+            # another program can write an index that misses it
             KEY=packages/$APP-${VER#v}-1.$RPMARCH.rpm
-            if grep -qxF "$KEY" <<< "$KEYS"; then
-              echo "$ARCH: $KEY"
-            else
+            if ! grep -qxF "$KEY" <<< "$KEYS"; then
               echo "$ARCH: no $KEY"
               STALE=true
+            elif ! grep -qxF "href=\"$KEY\"" <<< "$LISTED"; then
+              echo "$ARCH: the index does not list $KEY"
+              STALE=true
+            else
+              echo "$ARCH: $KEY"
             fi
           done
           echo "version=$VER" >> "$GITHUB_OUTPUT"
@@ -247,11 +274,16 @@ jobs:
               echo "$NAME: built"
             done
           done <<< "$RELEASES"
-          # a package of a release that is no longer one of the last KEEP
-          # leaves the repository
-          for RPM in "$POOL"/*.rpm; do
+          # a package of zuzu of a release that is no longer one of the last
+          # KEEP leaves the repository. The packages of the other programs
+          # stay. The upload step deletes the names in the file pruned from
+          # the bucket
+          : > "$RUNNER_TEMP/pruned"
+          for RPM in "$POOL/$APP"-[0-9]*.rpm; do
+            [ -e "$RPM" ] || continue
             if ! printf '%s\n' "${WANT[@]}" | grep -qxF "$(basename "$RPM")"; then
               echo "$(basename "$RPM"): removed"
+              basename "$RPM" >> "$RUNNER_TEMP/pruned"
               rm -f "$RPM"
             fi
           done
@@ -293,17 +325,26 @@ jobs:
           ls -l repodata
 
       # the packages go up first, so that no index in the bucket names a
-      # package that is not there. The packages that no index names any more
-      # go last. The index, the key and the repo file go up with no-cache, so
-      # that Cloudflare does not serve an old index with a new repomd.xml
+      # package that is not there. The files that repomd.xml names go before
+      # it. The packages of zuzu that no index names any more go last. Only
+      # the packages of zuzu are written or deleted. The index, the key and
+      # the repo file go up with no-cache, so that Cloudflare does not serve
+      # an old index with a new repomd.xml
       - name: Upload to the bucket
         run: |
           cd "$RUNNER_TEMP/repo"
-          aws s3 sync packages "s3://$R2_BUCKET/packages" --no-progress
+          aws s3 sync packages "s3://$R2_BUCKET/packages" --no-progress --size-only \
+            --exclude '*' --include "$APP-[0-9]*.rpm"
           aws s3 cp "$APP.asc" "s3://$R2_BUCKET/$APP.asc" --no-progress --cache-control no-cache
           aws s3 cp "$APP.repo" "s3://$R2_BUCKET/$APP.repo" --no-progress --cache-control no-cache
-          aws s3 sync repodata "s3://$R2_BUCKET/repodata" --no-progress --delete --cache-control no-cache
-          aws s3 sync packages "s3://$R2_BUCKET/packages" --no-progress --delete
+          aws s3 sync repodata "s3://$R2_BUCKET/repodata" --no-progress --cache-control no-cache \
+            --exclude 'repomd.xml*'
+          for F in repomd.xml repomd.xml.asc; do
+            aws s3 cp "repodata/$F" "s3://$R2_BUCKET/repodata/$F" --no-progress --cache-control no-cache
+          done
+          while read -r NAME; do
+            aws s3 rm "s3://$R2_BUCKET/packages/$NAME"
+          done < "$RUNNER_TEMP/pruned"
 
       - name: Remove the signing key
         if: always()

@@ -5,12 +5,19 @@ name: APT
 # not arrive leaves the repository behind until the next release. A run that
 # finds the repository current changes nothing.
 #
-# The repository is a set of static files in a Cloudflare R2 bucket of its
-# own, and the workflow writes them over the S3 API. Each run that publishes
-# builds the whole repository again from the releases, so the bucket holds no
-# state that the workflow reads back, other than the version in the index.
-# The bucket holds only zuzu, because the run deletes every file that it did
-# not build.
+# The repository is a set of static files in a Cloudflare R2 bucket, at
+# apt.xoxo.sh, and the workflow writes them over the S3 API. The programs of
+# xo share the bucket, and each one has a workflow like this one. A program
+# owns the folder pool/main/X/PROGRAM, and a run writes and deletes files in
+# that folder only. Each run that publishes builds the packages of zuzu again
+# from the releases, reads the packages of the other programs from the
+# bucket, and writes the index of the whole pool. The index files have fixed
+# names, so a run never deletes one.
+#
+# The workflows of two programs can publish at the same time. Then the index
+# of the run that ends last can miss the new packages of the other. The next
+# run of that program finds its version missing from the index, and publishes
+# again. The programs run at other minutes of the hour, so this is rare.
 on:
   schedule:
     # every 12 hours, 10 minutes after the Homebrew workflow. The minute is not
@@ -44,7 +51,8 @@ env:
   SUITE: stable
   COMPONENT: main
   # the architectures of the Linux archives of a release that the packages
-  # hold
+  # hold. Every program in the bucket uses the same ones, because the index
+  # of each run lists only these
   ARCHS: amd64 arm64
   # the repository holds the packages of this many releases
   KEEP: 3
@@ -217,6 +225,19 @@ jobs:
           done
           sha256sum "$POOL"/*.deb
 
+      # the index lists the packages of every program in the bucket. The
+      # folder of zuzu comes from the step before, and not from the bucket
+      - name: Download the packages of the other programs
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          cd "$RUNNER_TEMP/repo"
+          aws s3 sync "s3://$R2_BUCKET/pool" pool --no-progress \
+            --exclude "$COMPONENT/${APP:0:1}/$APP/*"
+          find pool -name '*.deb' | sort
+
       # apt-ftparchive writes the Release file to standard output, and lists
       # every file of the directory it reads. The file goes outside that
       # directory first, so that the Release file does not list itself
@@ -230,13 +251,13 @@ jobs:
             gzip -9 --no-name --keep "$DIR/Packages"
           done
           apt-ftparchive \
-            -o APT::FTPArchive::Release::Origin="$APP" \
-            -o APT::FTPArchive::Release::Label="$APP" \
+            -o APT::FTPArchive::Release::Origin=xo \
+            -o APT::FTPArchive::Release::Label=xo \
             -o APT::FTPArchive::Release::Suite="$SUITE" \
             -o APT::FTPArchive::Release::Codename="$SUITE" \
             -o APT::FTPArchive::Release::Architectures="$ARCHS" \
             -o APT::FTPArchive::Release::Components="$COMPONENT" \
-            -o APT::FTPArchive::Release::Description="zuzu, a command that draws Mermaid, DOT, Vega and Vega-Lite as SVG, PNG or PDF" \
+            -o APT::FTPArchive::Release::Description="The programs of xo" \
             release "dists/$SUITE" > "$RUNNER_TEMP/Release"
           mv "$RUNNER_TEMP/Release" "dists/$SUITE/Release"
           cat "dists/$SUITE/Release"
@@ -269,8 +290,10 @@ jobs:
           rm -rf "$GNUPGHOME"
 
       # the packages go up first, so that no index in the bucket names a
-      # package that is not there. The packages that no index names any more
-      # go last. Cloudflare caches a file that ends in .gz, such as
+      # package that is not there. The lists of packages go before the
+      # Release files that name their checksums. The packages of zuzu that no
+      # index names any more go last. Only the folder of zuzu is written or
+      # deleted. Cloudflare caches a file that ends in .gz, such as
       # Packages.gz, and a cached index can disagree with a new Release file,
       # so the index files and the key go up with no-cache
       - name: Upload to the bucket
@@ -280,7 +303,12 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           cd "$RUNNER_TEMP/repo"
-          aws s3 sync pool "s3://$R2_BUCKET/pool" --no-progress
+          OWN=pool/$COMPONENT/${APP:0:1}/$APP
+          aws s3 sync "$OWN" "s3://$R2_BUCKET/$OWN" --no-progress
           aws s3 cp "$APP.gpg" "s3://$R2_BUCKET/$APP.gpg" --no-progress --cache-control no-cache
-          aws s3 sync dists "s3://$R2_BUCKET/dists" --no-progress --delete --cache-control no-cache
-          aws s3 sync pool "s3://$R2_BUCKET/pool" --no-progress --delete
+          aws s3 sync dists "s3://$R2_BUCKET/dists" --no-progress --cache-control no-cache \
+            --exclude "$SUITE/Release" --exclude "$SUITE/Release.gpg" --exclude "$SUITE/InRelease"
+          for F in Release Release.gpg InRelease; do
+            aws s3 cp "dists/$SUITE/$F" "s3://$R2_BUCKET/dists/$SUITE/$F" --no-progress --cache-control no-cache
+          done
+          aws s3 sync "$OWN" "s3://$R2_BUCKET/$OWN" --no-progress --delete
