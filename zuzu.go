@@ -660,15 +660,11 @@ func (c *Chart) SVG(ctx context.Context, w io.Writer, opts ...RenderOption) (Rep
 	for _, opt := range opts {
 		opt.applyRender(&o)
 	}
-	var b bytes.Buffer
-	wopts := []svg.Option{svg.WithFont(v.rt.font), svg.WithFallbacks(c.fallbacks(&o)...)}
-	for _, f := range v.rt.svgFonts() {
-		wopts = append(wopts, svg.WithFont(f))
-	}
-	if err := svg.Write(&b, v.scene, wopts...); err != nil {
+	b, err := c.writeSVG(v, &o)
+	if err != nil {
 		return report, err
 	}
-	_, err = w.Write(b.Bytes())
+	_, err = w.Write(b)
 	return report, err
 }
 
@@ -693,11 +689,25 @@ func (c *Chart) Image(ctx context.Context, opts ...RenderOption) (*image.RGBA, R
 	if o.hasScale {
 		ropts = append(ropts, raster.WithScale(o.scale))
 	}
+	fopts, fallbacks := c.okageFonts(v, &o)
+	ropts = append(ropts, raster.WithRenderer(okagesvg.New(fopts...)), raster.WithFallbacks(fallbacks...))
+	img, err := raster.Draw(s, ropts...)
+	if err != nil {
+		return nil, report, fmt.Errorf("drawing the image: %w", err)
+	}
+	return img, report, nil
+}
+
+// okageFonts returns the options that give okage the fonts of a render, and
+// the files of those fonts: the bundled IBM Plex Sans, the fonts of
+// WithEmoji, the font of the look or of WithFont, and the files of
+// WithFonts that a text draws in (D62). okage reads no font of the system,
+// and it logs to the logger of the render, or else of the parse.
+func (c *Chart) okageFonts(v *View, o *renderOptions) ([]okagesvg.Option, []*text.Fallback) {
 	fopts := []okagesvg.Option{
 		okagesvg.WithLoadSystemFonts(false), okagesvg.WithFontFS(text.Fonts()),
 		okagesvg.WithSansSerifFamily(text.Family), okagesvg.WithFontFamily(text.Family),
 	}
-	// okage logs to the logger of the render, or else of the parse.
 	logger := o.logger
 	if logger == nil {
 		logger = c.opts.logger
@@ -705,7 +715,7 @@ func (c *Chart) Image(ctx context.Context, opts ...RenderOption) (*image.RGBA, R
 	if logger != nil {
 		fopts = append(fopts, okagesvg.WithLogger(logger))
 	}
-	fallbacks := slices.Clone(c.fallbacks(&o))
+	fallbacks := slices.Clone(c.fallbacks(o))
 	if v.rt.font != nil {
 		// The font of the look, or of WithFont, draws the text whose
 		// family names it.
@@ -717,10 +727,18 @@ func (c *Chart) Image(ctx context.Context, opts ...RenderOption) (*image.RGBA, R
 	for _, f := range fallbacks {
 		fopts = append(fopts, okagesvg.WithFontFile(f.Data()))
 	}
-	ropts = append(ropts, raster.WithRenderer(okagesvg.New(fopts...)), raster.WithFallbacks(fallbacks...))
-	img, err := raster.Draw(s, ropts...)
-	if err != nil {
-		return nil, report, fmt.Errorf("drawing the image: %w", err)
+	return fopts, fallbacks
+}
+
+// writeSVG returns the SVG of a view, with the fonts that SVG embeds.
+func (c *Chart) writeSVG(v *View, o *renderOptions) ([]byte, error) {
+	var b bytes.Buffer
+	wopts := []svg.Option{svg.WithFont(v.rt.font), svg.WithFallbacks(c.fallbacks(o)...)}
+	for _, f := range v.rt.svgFonts() {
+		wopts = append(wopts, svg.WithFont(f))
 	}
-	return img, report, nil
+	if err := svg.Write(&b, v.scene, wopts...); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
 }

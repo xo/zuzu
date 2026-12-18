@@ -156,6 +156,7 @@ short word, and an exported name does not repeat its package.
 | `icons` | the bundled packs of icons, one package each below it, each with its license (D31) |
 | `web` | the browser component, which embeds its JavaScript (D19). It is not built yet, and phase 8 builds it |
 | `test/` | a separate module with the corpus, the vega.js oracle and the comparisons (D17) |
+| `cmd/zuzu` | a separate module: the command `zuzu`, which draws a file of Mermaid, DOT, Vega or Vega-Lite as SVG, PNG or PDF, and holds every bundled font, icon pack and layout engine (D65) |
 
 `svg` is also the name of the package of okage that zuzu imports. Inside
 zuzu, the package of okage is imported as
@@ -204,6 +205,13 @@ three files under Apache-2.0 and one under BSD-3-Clause. It imports only the
 standard library and `github.com/xo/zuzu`, and it adds about 5 MB to a
 build of TinyGo for WebAssembly. The module `github.com/xo/zuzu` does not
 import it.
+
+The module of the command, `github.com/xo/zuzu/cmd/zuzu`, adds
+`github.com/xo/ox`, which reads its command line, and `github.com/xo/ox/yaml`
+with `github.com/goccy/go-yaml`, which read its config file (D65). Both are
+pure Go. The module that a user imports does not import them. The command
+holds the module of ELK, so its binary ships code under the EPL-2.0, and its
+archives and packages hold the license files of each package in it.
 
 The test module adds Node.js with vega.js and vega-lite.js as the oracle
 (D17). vega.js is also the oracle of the expression language (D33).
@@ -1227,6 +1235,32 @@ renderer too, and a path effect needs the same code in two renderers.
 It follows all of them on ELK and proposes a separate module. It copies
 dagro and rough-go, as the maintainers asked, because zuzu must change each
 of them for the seeds, for D29 or for TinyGo.
+
+On 2026-12-18 Gemini 3.8 Flash and GPT-6 Astra reviewed the shape of the
+command `zuzu` of D65. DeepSeek V4 Flash did not answer, because its account
+had no balance. The first draft wrote each output beside its input, and took
+a folder in `--output` for several inputs. This is what each one said:
+
+1. Gemini said to write to the standard output by default, as `dot`,
+   `vl2svg` and `jq` do, because an output beside its input changes a
+   checkout and differs from a pipe. It said to take a folder only with a
+   flag of its own, to refuse a binary format to a terminal, to give `-s` to
+   the scale and `-w` to the width as mmdc and vl2png do, and to exit with 1
+   when any input fails while the other inputs still draw. It also named a
+   file of CSS, the config of Mermaid and of Vega, the size of a page of
+   PDF, and the attributes of `dot -G`, which the first release does not
+   have.
+2. Astra said the same of the standard output and of the flag for a folder,
+   and to keep `--output-dir` long, because `-O` of `dot` names its outputs
+   on its own. It said to check every path and every name of an output
+   before the first render, to write an output into place by a rename, to
+   reject a negative size or scale, to say that `--quiet` drops only
+   warnings, to bound the size of an input and of a load over http, and to
+   make a PDF one page at the size of the drawing in the first release.
+
+D65 follows both on the output, the short flags, the exit code and the
+checks before the first render, and Astra on the PDF and the limits. It
+leaves the file of CSS, the configs and the attributes of `dot -G` for later.
 
 ## Open questions for the maintainers
 

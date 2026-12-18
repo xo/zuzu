@@ -1,0 +1,79 @@
+# The release of the command zuzu (D65). A pushed version tag of the root
+# module, such as v0.14.0, builds cmd/zuzu with cmd/zuzu/build.sh for each
+# platform, and attaches the archives to the GitHub release of the tag. The
+# command is pure Go, so one Linux runner builds every platform. The
+# maintainers publish the release with its notes. When the release does not
+# exist yet, this workflow makes it, and the maintainers write its notes.
+#
+# The workflows apt.yml, rpm.yml and homebrew.yml read the published release
+# and its archives on their own schedule.
+#
+# GitHub makes no push event for a push of more than three tags, so the root
+# tag goes in a push of its own. A maintainer can also run the workflow by
+# hand with the name of a tag.
+name: Release
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: the version tag to build, such as v0.14.0
+        required: true
+env:
+  APP: zuzu
+  VER: ${{ inputs.tag || github.ref_name }}
+permissions:
+  contents: write
+jobs:
+  build:
+    name: Build for ${{ matrix.os }}/${{ matrix.arch }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: linux, arch: amd64}
+          - {os: linux, arch: arm64}
+          - {os: darwin, arch: amd64}
+          - {os: darwin, arch: arm64}
+          - {os: windows, arch: amd64}
+          - {os: windows, arch: arm64}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: cmd/zuzu/go.mod
+          check-latest: true
+          cache-dependency-path: cmd/zuzu/go.sum
+      - name: Build
+        run: ./cmd/zuzu/build.sh -v "$VER" -o ${{ matrix.os }} -a ${{ matrix.arch }}
+      - name: Keep the archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}-${{ matrix.arch }}
+          path: |
+            cmd/zuzu/build/*/*/*/*.tar.bz2
+            cmd/zuzu/build/*/*/*/*.zip
+          if-no-files-found: error
+  release:
+    name: Attach to the release
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch the archives
+        uses: actions/download-artifact@v4
+      - name: Attach
+        run: |
+          files=$(find dist-* -type f \( -name '*.tar.bz2' -o -name '*.zip' \) | sort)
+          if ! gh release view "$VER" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$VER" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$VER" --generate-notes
+          fi
+          gh release upload "$VER" --repo "$GITHUB_REPOSITORY" --clobber $files

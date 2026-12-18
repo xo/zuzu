@@ -364,7 +364,8 @@ func repoFiles(t *testing.T, exts ...string) []string {
 		if d.IsDir() {
 			name := d.Name()
 			if (strings.HasPrefix(name, ".") && name != "." && name != ".github") ||
-				name == "node_modules" || name == "testdata" || path == "upstream" {
+				name == "node_modules" || name == "testdata" || path == "upstream" ||
+				path == filepath.Join("cmd", "zuzu", "build") {
 				return filepath.SkipDir
 			}
 			return nil

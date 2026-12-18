@@ -1,0 +1,10 @@
+github.com/goccy/go-yaml v1.19.2 h1:PmFC1S6h8ljIz6gMRBopkjP1TVT7xuwrButHID66PoM=
+github.com/goccy/go-yaml v1.19.2/go.mod h1:XBurs7gK8ATbW4ZPGKgcbrY1Br56PdM69F7LkFRi1kA=
+github.com/xo/okage v0.26.1 h1:sWrKuAvAViCgY0Gvy8WoG3LTMjtg9NWj5HbBlZCyVvw=
+github.com/xo/okage v0.26.1/go.mod h1:pte/3aqjk2ElZwxYex0erXC3kT2tqxOwWuIHA8fhKOM=
+github.com/xo/ox v0.10.2 h1:troaaSZ/hZuhSPRdXCXxytDLspipyWzHdQQvBE3C/zs=
+github.com/xo/ox v0.10.2/go.mod h1:wlOnzEIdFAQ2pMuDouyGrB+0anihcNQFzUVoWzTSRhg=
+github.com/xo/ox/yaml v0.2.0 h1:1vRr9VZ4Lgik+5nv9+5tTIOZvu0iIY6ZUIvO6DrdkXA=
+github.com/xo/ox/yaml v0.2.0/go.mod h1:OnvQRMMP/+Z3Yrxb24Ns47VcSgpGOWunhXCzHRVpn8Y=
+golang.org/x/image v0.48.0 h1:1AvuPcuoOTJpA7s4VZ5umrb90T3So0rkB/bSGmxkxik=
+golang.org/x/image v0.48.0/go.mod h1:mmtg64iqJKGqEgy+r13dfybl85tmxUd2lMnmaiSdWYY=

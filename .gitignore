@@ -46,3 +46,8 @@
 /upstream/
 
 /notes.txt
+
+# The archives that cmd/zuzu/build.sh writes, and the binary that go build
+# writes in cmd/zuzu (D65).
+/cmd/zuzu/build/
+/cmd/zuzu/zuzu

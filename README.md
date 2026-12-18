@@ -48,6 +48,39 @@ Add zuzu to a module:
 go get github.com/xo/zuzu
 ```
 
+# The command
+
+The command `zuzu` draws a file of Mermaid, DOT, Vega or Vega-Lite as SVG,
+PNG or PDF, with no browser and no other program (D65). Install it with
+Homebrew, or with Go 1.27.3 or later:
+
+```bash
+brew install xo/xo/zuzu
+```
+
+```bash
+go install github.com/xo/zuzu/cmd/zuzu@latest
+```
+
+Each release also attaches an archive of the command for Linux, macOS and
+Windows, on amd64 and arm64. The command writes one input to the standard
+output, or to the file of `-o`, and takes the format from the extension of
+that file:
+
+```bash
+zuzu flow.mmd > flow.svg
+```
+
+```bash
+zuzu -o graph.pdf graph.dot
+```
+
+```bash
+zuzu --output-dir out -f png -m dark --scheme dracula *.mmd *.vl.json
+```
+
+`zuzu --help` lists the flags.
+
 # Examples
 
 The code below comes from the examples of the package, which `go test`

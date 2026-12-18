@@ -1,0 +1,46 @@
+# The nFPM configuration of the zuzu package for RHEL, CentOS Stream, Rocky,
+# Alma, Fedora and Amazon Linux (D65). The rpm workflow runs nFPM in a
+# directory that holds the binary zuzu, its LICENSE and its folder licenses,
+# from one release archive, and sets the variables below.
+#
+# The binary is static, so the package depends on nothing, and one package for
+# each architecture installs on every release of these systems.
+#
+# nFPM signs the package with the key in RPM_KEY_FILE, which is the key of the
+# apt repository, and reads its passphrase from NFPM_RPM_PASSPHRASE.
+name: zuzu
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+release: 1
+maintainer: ${MAINTAINER}
+homepage: https://github.com/xo/zuzu
+# the command is MIT, and it holds the module of ELK under the EPL-2.0,
+# and fonts and icons under their own licenses, in the folder licenses
+license: MIT AND EPL-2.0
+description: |-
+  draw charts and diagrams as SVG, PNG or PDF
+  zuzu draws diagrams of Mermaid and Graphviz DOT, and charts of Vega and
+  Vega-Lite, as SVG, PNG or PDF, with no browser and no other program.
+disable_globbing: true
+rpm:
+  # xz makes a smaller package than gzip, and rpm reads it on every release
+  # that dnf or yum can reach the repository from
+  compression: xz
+  signature:
+    key_file: ${RPM_KEY_FILE}
+contents:
+  - src: ./zuzu
+    dst: /usr/bin/zuzu
+    file_info:
+      mode: 0755
+  # an RPM package keeps its license in this directory
+  - src: ./LICENSE
+    dst: /usr/share/licenses/zuzu/LICENSE
+    type: license
+    file_info:
+      mode: 0644
+  # the license files of each package in the binary, under its import path
+  - src: ./licenses
+    dst: /usr/share/licenses/zuzu/licenses
+    type: tree

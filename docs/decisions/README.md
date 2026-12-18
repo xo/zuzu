@@ -37,7 +37,7 @@ A new decision gets the next number and a file of its own. Add its row here.
 | [D21](D021-the-names-of-the-packages.md) | The names of the packages | Decided |
 | [D22](D022-the-documents-name-no-person.md) | The documents name no person | Decided. Amended by D57 |
 | [D23](D023-the-survey-of-other-libraries-lives-in-docs-survey.md) | The survey of other libraries lives in docs/survey | Decided |
-| [D24](D024-the-public-api.md) | The public API | Decided. Amended by D38, D42, D44, D45, D63 and D64 |
+| [D24](D024-the-public-api.md) | The public API | Decided. Amended by D38, D42, D44, D45, D63, D64 and D65 |
 | [D25](D025-zuzu-reads-data-only-through-a-loader-that-the-caller-gives.md) | zuzu reads data only through a loader that the caller gives | Decided |
 | [D26](D026-a-feature-mode-decides-between-an-error-and-a-report.md) | A feature mode decides between an error and a report | Decided |
 | [D27](D027-time-is-in-the-time-zone-of-the-system-and-the-locale-is-us.md) | Time is in the time zone of the system, and the locale is US English | Decided |
@@ -52,7 +52,7 @@ A new decision gets the next number and a file of its own. Add its row here.
 | [D36](D036-zuzu-draws-the-math-of-katex-with-the-math-layout-of-okage.md) | zuzu draws the math of KaTeX with the math layout of okage | Decided. Amends D16, D32 and D35 |
 | [D37](D037-the-answers-of-the-maintainers-on-the-backlog-of-2026-11-20.md) | The answers of the maintainers on the backlog of 2026-11-20 | Decided. Amends D14, D32 and D35. Amended by D48, D53, D55 and D56 |
 | [D38](D038-the-answers-of-the-maintainers-on-the-backlog-of-2026-11-22.md) | The answers of the maintainers on the backlog of 2026-11-22 | Decided. Amends D24, D28, D31 and D32 |
-| [D39](D039-zuzu-copies-the-layouts-of-dagre-and-elk-and-the-sketch-of-rough-js.md) | zuzu copies the layouts of dagre and ELK and the sketch of rough.js | Decided. Amends D6 and D32. Amended by D41, D44, D45 and D57 |
+| [D39](D039-zuzu-copies-the-layouts-of-dagre-and-elk-and-the-sketch-of-rough-js.md) | zuzu copies the layouts of dagre and ELK and the sketch of rough.js | Decided. Amends D6 and D32. Amended by D41, D44, D45, D57 and D65 |
 | [D40](D040-the-details-of-the-look-drawn-by-hand.md) | The details of the look drawn by hand | Decided. Amends D32 and D35. Amended by D41, D42, D43, D47, D49, D57 and D58 |
 | [D41](D041-the-output-is-the-same-on-one-architecture.md) | The output is the same on one architecture | Decided. Amends D39 and D40 |
 | [D42](D042-the-options-and-the-rules-of-the-look-like-excalidraw.md) | The options and the rules of the look like Excalidraw | Decided. Amends D24 and D40. Amended by D47 |
@@ -78,3 +78,4 @@ A new decision gets the next number and a file of its own. Add its row here.
 | [D62](D062-a-scheme-names-a-font-and-withfonts-gives-fonts-from-a-file-system.md) | A scheme names a font, and WithFonts gives fonts from a file system | Decided. Amends D16, D32, D35 and D58 |
 | [D63](D063-withsize-fits-a-diagram-and-an-edge-at-a-port-takes-a-side.md) | WithSize fits a diagram, and an edge at a port takes a side | Decided. Amends D24 and D31 |
 | [D64](D064-a-graph-packs-its-connected-parts.md) | A graph packs its connected parts | Decided. Amends D24 and D31 |
+| [D65](D065-the-command-zuzu-draws-a-file-as-svg-png-or-pdf.md) | The command zuzu draws a file as SVG, PNG or PDF | Decided. Amends D24 and D39 |

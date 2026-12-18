@@ -87,6 +87,10 @@ func (c *Chart) SVG(ctx context.Context, w io.Writer, opts ...RenderOption) (Rep
 // Image renders the chart and rasterizes it.
 func (c *Chart) Image(ctx context.Context, opts ...RenderOption) (*image.RGBA, Report, error)
 
+// PDF renders the chart and writes it as a PDF of one page, at the size of
+// the chart, with the fonts of Image (D65).
+func (c *Chart) PDF(ctx context.Context, w io.Writer, opts ...RenderOption) (Report, error)
+
 // NewView runs the spec once and keeps its state for updates. A View is not
 // safe for concurrent use.
 func (c *Chart) NewView(ctx context.Context, opts ...RenderOption) (*View, Report, error)
@@ -592,8 +596,12 @@ const (
 	ErrNoGlyph        Error = "no font has the character"
 	ErrNoNow          Error = "no time of the render"
 	ErrNoLookFont     Error = "no font of the look"
+	ErrEmptyPDF       Error = "the chart has no size, so it gives no page of PDF"
 )
 ```
+
+`ErrEmptyPDF` is the error of `Chart.PDF` for a chart with no width or no
+height, which gives no page (D65).
 
 `ErrCycle` is the error of a signal, a dataset or a scale that depends on
 itself. `ErrUnknownName` is the error of a reference to a signal, a dataset

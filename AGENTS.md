@@ -15,7 +15,7 @@ done: zuzu draws the charts of tiers 1 and 2. Phase 6 is done: `raster`
 draws a scene with okage directly. Phase 7 is done: zuzu draws the diagrams
 of DOT and Mermaid of D31, and since then every other kind of Mermaid
 12.3, in the order of D32. Code follows the plan (D3).
-Every decision from D1 to D64 is decided. The open questions are at the
+Every decision from D1 to D65 is decided. The open questions are at the
 end of `docs/PLAN.md`.
 
 ## Standing rules
@@ -54,6 +54,7 @@ every other agent read the same rules. Edit this file, not `CLAUDE.md`.
 | testing against vega.js or the corpus | "Conformance" in [docs/PLAN.md](docs/PLAN.md), then D17 and D32 |
 | working on DOT, Mermaid, icons or a graph layout | [docs/DIAGRAMS.md](docs/DIAGRAMS.md), then "Diagrams" in [docs/PLAN.md](docs/PLAN.md), then D18, D31, D32, D35, D36, D37 and D39 |
 | working on the browser component | "The browser" in [docs/PLAN.md](docs/PLAN.md), then D19 |
+| working on the command `zuzu`, its release or its packages | D65, then transit D149 and D152 |
 | working on charts for `usql` | "usql" in [docs/PLAN.md](docs/PLAN.md), then D20 |
 | adding an outside package | D5, then the table of dependencies in [docs/PLAN.md](docs/PLAN.md) |
 | comparing zuzu with another library | [docs/survey/README.md](docs/survey/README.md) |
@@ -199,7 +200,9 @@ The repository holds these files:
 | `text/mono/`, `text/humanist/`, `text/serif/`, `text/rounded/` | the bundled IBM Plex Mono, Inter, IBM Plex Serif and Nunito, each one collection in WOFF2 with its license, in a package that a caller imports and gives to `WithFont` or `WithFonts` (D58, D62) |
 | `text/system/` | the font folders of the platform as one file system, in a package that a caller imports and gives to `WithFonts` (D62) |
 | `text/math/` | STIX Two Math, the font of the math of KaTeX, from the package `texmath/stixtwomath` of okage, in a package that a caller imports (D36) |
-| `.golangci.yml`, `.github/workflows/test.yml` | the lint configuration of the root module and the CI workflow, which also builds and tests the module of ELK |
+| `.golangci.yml`, `.github/workflows/test.yml` | the lint configuration of the root module and the CI workflow, which also builds and tests the module of ELK and the module of the command |
+| `cmd/zuzu/` | the module `github.com/xo/zuzu/cmd/zuzu` with its own `go.mod` and `.golangci.yml`: the command `zuzu`, which draws a file of Mermaid, DOT, Vega or Vega-Lite as SVG, PNG or PDF, and `build.sh`, which builds and packs it for one platform (D65) |
+| `.github/workflows/release.yml`, `apt.yml`, `rpm.yml`, `homebrew.yml`, `.github/apt/`, `.github/rpm/` | the workflows that attach the archives of the command to a release and publish it in the apt and the rpm repository and the tap of Homebrew, and the configuration of nFPM of each package (D65) |
 | `test/` | the test module: the corpus, the inventory, the oracles, the conformance check, the gallery and the TinyGo check. `test/README.md` says how to run each |
 
 The packages go where "Packages" in `docs/PLAN.md` says.
@@ -212,6 +215,7 @@ Run these, as CI does:
 gofmt -l . && go vet ./... && go build ./... && CGO_ENABLED=0 go build ./... && go test -race -count=2 ./...
 golangci-lint run ./... && (cd test && golangci-lint run ./... && go vet ./... && go build ./... && go test -race -count=1 ./...)
 (cd elk && gofmt -l . && go vet ./... && go build ./... && go test -race -count=1 ./... && golangci-lint run ./...)
+(cd cmd/zuzu && gofmt -l . && go vet ./... && go build ./... && go test -race -count=1 ./... && golangci-lint run ./...)
 ```
 
 `gofmt -l .` must print nothing. The tests of the root module read the

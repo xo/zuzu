@@ -1,0 +1,45 @@
+# The nFPM configuration of the zuzu package for Debian and Ubuntu (D65). The
+# apt workflow runs nFPM in a directory that holds the binary zuzu, its
+# LICENSE and its folder licenses, from one release archive, and sets the
+# variables below.
+#
+# The binary is static, so the package depends on nothing, and one package for
+# each architecture installs on every release of Debian and Ubuntu.
+#
+# The workflow sets SOURCE_DATE_EPOCH to the time of the release. nFPM then
+# gives each file that time, so a package that the workflow builds again for
+# the same release is the same file, with the same checksum.
+name: zuzu
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: graphics
+priority: optional
+maintainer: ${MAINTAINER}
+homepage: https://github.com/xo/zuzu
+# the command is MIT, and it holds the module of ELK under the EPL-2.0,
+# and fonts and icons under their own licenses, in the folder licenses
+license: MIT and EPL-2.0
+description: |-
+  draw charts and diagrams as SVG, PNG or PDF
+  zuzu draws diagrams of Mermaid and Graphviz DOT, and charts of Vega and
+  Vega-Lite, as SVG, PNG or PDF, with no browser and no other program.
+disable_globbing: true
+deb:
+  # xz makes a smaller package than gzip, and dpkg reads it on every release
+  # of Debian and Ubuntu that apt can reach the repository from
+  compression: xz
+contents:
+  - src: ./zuzu
+    dst: /usr/bin/zuzu
+    file_info:
+      mode: 0755
+  # Debian keeps the license of a package in this file
+  - src: ./LICENSE
+    dst: /usr/share/doc/zuzu/copyright
+    file_info:
+      mode: 0644
+  # the license files of each package in the binary, under its import path
+  - src: ./licenses
+    dst: /usr/share/doc/zuzu/licenses
+    type: tree
