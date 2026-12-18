@@ -13,9 +13,8 @@ name: RPM
 # version.
 #
 # The packages and the index are signed with the key of the apt repository.
-# The repository variable RPM_BASE_URL is the address that serves the
-# bucket, such as https://rpm.example.com/, with a slash at its end. The
-# file zuzu.repo names it, so the run stops when it is not set.
+# BASEURL is the address that serves the bucket, with a slash at its end.
+# The file zuzu.repo names it.
 on:
   schedule:
     # every 12 hours, 10 minutes after the apt workflow. The minute is not 0,
@@ -43,7 +42,7 @@ env:
   REPO: ${{ github.repository }}
   AUTHOR_NAME: Kenneth Shaw
   AUTHOR_EMAIL: kenshaw@gmail.com
-  BASEURL: ${{ vars.RPM_BASE_URL }}
+  BASEURL: https://rpm.xoxo.sh/
   # the architectures of the Linux archives of a release that the packages
   # hold
   ARCHS: amd64 arm64
@@ -79,13 +78,6 @@ jobs:
           FORCE: ${{ inputs.force }}
         run: |
           set -o pipefail
-          case $BASEURL in
-            https://*/) ;;
-            *)
-              echo "::error::the repository variable RPM_BASE_URL is '$BASEURL', not an https url with a slash at its end"
-              exit 1
-            ;;
-          esac
           VER=$(gh release view --repo "$REPO" --json tagName --jq .tagName)
           echo "latest release: $VER"
           # a release before v0.14.0 has no archives of the command, and the

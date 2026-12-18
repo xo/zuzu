@@ -62,6 +62,30 @@ brew install xo/xo/zuzu
 go install github.com/xo/zuzu/cmd/zuzu@latest
 ```
 
+On Debian and Ubuntu, install `zuzu` from the apt repository at
+`apt.xoxo.sh`, for amd64 and arm64. The package holds the static binary of a
+release, so it depends on nothing:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSLo /etc/apt/keyrings/zuzu.gpg https://apt.xoxo.sh/zuzu.gpg
+echo 'deb [signed-by=/etc/apt/keyrings/zuzu.gpg] https://apt.xoxo.sh stable main' \
+  | sudo tee /etc/apt/sources.list.d/zuzu.list
+sudo apt update
+sudo apt install zuzu
+```
+
+On RHEL, Fedora and other systems that use dnf, install `zuzu` from the RPM
+repository at `rpm.xoxo.sh`, for x86_64 and aarch64:
+
+```bash
+sudo curl -fsSLo /etc/yum.repos.d/zuzu.repo https://rpm.xoxo.sh/zuzu.repo
+sudo dnf install zuzu
+```
+
+Both repositories sign with the key whose fingerprint is
+`676217B50889051349CA59A528421EF60123BBBF`.
+
 Each release also attaches an archive of the command for Linux, macOS and
 Windows, on amd64 and arm64. The command writes one input to the standard
 output, or to the file of `-o`, and takes the format from the extension of

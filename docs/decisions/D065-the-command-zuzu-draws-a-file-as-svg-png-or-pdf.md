@@ -111,9 +111,10 @@ drawing in the first release.
    that release holds no archive of the command yet. The apt and the rpm
    repository each have a bucket of Cloudflare R2 of their own, because each
    run deletes every file that it did not build. The packages and the index
-   are signed with the key of the secret `APT_GPG_PRIVATE_KEY`. The rpm
-   repository writes its address, the repository variable `RPM_BASE_URL`,
-   in the file `zuzu.repo`. The workflow `Homebrew` rewrites the lines `url`
+   are signed with the key of the secret `APT_GPG_PRIVATE_KEY`. The apt
+   repository is at `apt.xoxo.sh`, and the rpm repository is at
+   `rpm.xoxo.sh`. The workflow `RPM` writes that address in the file
+   `zuzu.repo`. The workflow `Homebrew` rewrites the lines `url`
    and `sha256` of `Formula/zuzu.rb` in the tap xo/homebrew-xo with the
    secret `HOMEBREW_TOKEN`. The formula builds `cmd/zuzu` from the source
    archive of the tag.
