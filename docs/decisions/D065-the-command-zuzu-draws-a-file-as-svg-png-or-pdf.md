@@ -119,6 +119,8 @@ drawing in the first release.
    new packages of that program. The next run of that program finds its
    version missing from the index, and publishes again. The packages and the
    index are signed with the key of the secret `APT_GPG_PRIVATE_KEY`. The
+   workflow writes the public key as `zuzu.gpg` and as `xo.gpg`. A user
+   installs `xo.gpg` once for every program of xo. The
    workflow `RPM` writes the address of the rpm repository in the file
    `zuzu.repo`. The workflow `Homebrew` rewrites the lines `url`
    and `sha256` of `Formula/zuzu.rb` in the tap xo/homebrew-xo with the

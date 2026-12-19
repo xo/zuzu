@@ -265,7 +265,9 @@ jobs:
 
       # apt reads InRelease, or Release with Release.gpg on an older release.
       # zuzu.gpg is the public key that users install. It comes from the
-      # private key, so the two cannot disagree
+      # private key, so the two cannot disagree. The programs of xo sign with
+      # one key, so the same key also goes up as xo.gpg, the name that a user
+      # installs once for all of them
       - name: Sign the index
         env:
           APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
@@ -305,7 +307,9 @@ jobs:
           cd "$RUNNER_TEMP/repo"
           OWN=pool/$COMPONENT/${APP:0:1}/$APP
           aws s3 sync "$OWN" "s3://$R2_BUCKET/$OWN" --no-progress
-          aws s3 cp "$APP.gpg" "s3://$R2_BUCKET/$APP.gpg" --no-progress --cache-control no-cache
+          for K in "$APP.gpg" xo.gpg; do
+            aws s3 cp "$APP.gpg" "s3://$R2_BUCKET/$K" --no-progress --cache-control no-cache
+          done
           aws s3 sync dists "s3://$R2_BUCKET/dists" --no-progress --cache-control no-cache \
             --exclude "$SUITE/Release" --exclude "$SUITE/Release.gpg" --exclude "$SUITE/InRelease"
           for F in Release Release.gpg InRelease; do
