@@ -64,16 +64,22 @@ go install github.com/xo/zuzu/cmd/zuzu@latest
 
 On Debian and Ubuntu, install `zuzu` from the apt repository at
 `apt.xoxo.sh`, for amd64 and arm64. The package holds the static binary of a
-release, so it depends on nothing:
+release, so it depends on nothing. The repository holds the other programs
+of xo too, so the key and the source take the name `xo`:
 
 ```bash
 sudo install -d -m 0755 /etc/apt/keyrings
-sudo curl -fsSLo /etc/apt/keyrings/zuzu.gpg https://apt.xoxo.sh/zuzu.gpg
-echo 'deb [signed-by=/etc/apt/keyrings/zuzu.gpg] https://apt.xoxo.sh stable main' \
-  | sudo tee /etc/apt/sources.list.d/zuzu.list
+sudo curl -fsSLo /etc/apt/keyrings/xo.gpg https://apt.xoxo.sh/zuzu.gpg
+echo 'deb [signed-by=/etc/apt/keyrings/xo.gpg] https://apt.xoxo.sh stable main' \
+  | sudo tee /etc/apt/sources.list.d/xo.list
 sudo apt update
 sudo apt install zuzu
 ```
+
+If you added the repository for another program of xo, run only
+`sudo apt install zuzu`. A second source for the same repository with
+another key file stops `apt update` with the error "Conflicting values set
+for option Signed-By".
 
 On RHEL, Fedora and other systems that use dnf, install `zuzu` from the RPM
 repository at `rpm.xoxo.sh`, for x86_64 and aarch64:
