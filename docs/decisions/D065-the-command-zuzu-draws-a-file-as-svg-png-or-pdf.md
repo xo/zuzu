@@ -103,7 +103,10 @@ drawing in the first release.
    `licenses`. It is the script of transit, with that folder added.
 2. The workflow `Release` runs on a pushed tag `vX.Y.Z` of the root module.
    It builds linux, darwin and windows on amd64 and arm64 on one runner, and
-   attaches the archives to the release of the tag.
+   attaches the archives to the release of the tag. If the release does not
+   exist, the workflow makes it. The message of an annotated tag is its
+   notes. A tag with no message, or with a message of one line, gets the
+   notes that GitHub generates.
 3. The workflows `APT`, `RPM` and `Homebrew` are the workflows of usql, with
    the name of the archive and of the binary of zuzu, and other minutes of
    cron. Each one runs every 12 hours, and does nothing when the repository

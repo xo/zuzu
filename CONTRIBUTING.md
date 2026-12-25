@@ -28,6 +28,10 @@ golangci-lint run ./... && (cd test && golangci-lint run ./... && go vet ./... &
 CI pins golangci-lint at v2.15.0 and installs it with `go install`, as
 `.github/workflows/test.yml` says. Use the same version.
 
+CI builds the code for macOS on Linux and does not run it there. A green run
+does not say that zuzu works on macOS. Before a release, run the tests on a
+Mac.
+
 The tests of the root module read the documents too: the links, the decision
 numbers, the index of the decisions and the rules of `simple-english`.
 

@@ -1,9 +1,15 @@
 # The release of the command zuzu (D65). A pushed version tag of the root
 # module, such as v0.14.0, builds cmd/zuzu with cmd/zuzu/build.sh for each
 # platform, and attaches the archives to the GitHub release of the tag. The
-# command is pure Go, so one Linux runner builds every platform. The
-# maintainers publish the release with its notes. When the release does not
-# exist yet, this workflow makes it, and the maintainers write its notes.
+# command is pure Go, so one Linux runner builds every platform.
+#
+# When the release does not exist yet, this workflow makes it. The message of
+# an annotated tag is the notes of the release. A tag with no message, or with
+# a message of one line, gets the notes that GitHub generates. Git drops a
+# line that starts with "#" from a message, so write the notes to a file and
+# keep its headings:
+#
+#     git tag -a --cleanup=whitespace -F notes.md v0.15.0
 #
 # The workflows apt.yml, rpm.yml and homebrew.yml read the published release
 # and its archives on their own schedule.
@@ -74,6 +80,16 @@ jobs:
         run: |
           files=$(find dist-* -type f \( -name '*.tar.bz2' -o -name '*.zip' \) | sort)
           if ! gh release view "$VER" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release create "$VER" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$VER" --generate-notes
+            notes=(--generate-notes)
+            read -r type sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VER" --jq '.object | "\(.type) \(.sha)"')
+            if [ "$type" = tag ]; then
+              # a signed tag can end with its signature, which is not a note
+              gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .message \
+                | sed '/^-----BEGIN .*SIGNATURE-----$/,$d' > notes.md
+              if [ "$(grep -c '[^[:space:]]' notes.md)" -gt 1 ]; then
+                notes=(--notes-file notes.md)
+              fi
+            fi
+            gh release create "$VER" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$VER" "${notes[@]}"
           fi
           gh release upload "$VER" --repo "$GITHUB_REPOSITORY" --clobber $files

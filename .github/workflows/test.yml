@@ -89,6 +89,18 @@ jobs:
       - name: Vet
         run: go vet ./... && (cd test && go vet ./...) && (cd elk && go vet ./...) && (cd cmd/zuzu && go vet ./...)
 
+      - name: Vet for macOS
+        # A release holds the command for macOS, and no job runs on macOS,
+        # because GitHub rarely has such a runner free. This finds code that
+        # does not build there. It does not run it.
+        run: |
+          for arch in amd64 arm64; do
+            for dir in . elk cmd/zuzu; do
+              echo "darwin/$arch $dir"
+              (cd "$dir" && GOOS=darwin GOARCH="$arch" CGO_ENABLED=0 go vet ./...)
+            done
+          done
+
       - name: Build
         run: go build ./... && (cd test && go build ./...) && (cd elk && go build ./...) && (cd cmd/zuzu && go build ./...)
 
