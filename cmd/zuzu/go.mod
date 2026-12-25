@@ -11,7 +11,7 @@ require (
 
 require (
 	github.com/goccy/go-yaml v1.19.2 // indirect
-	github.com/xo/okage v0.26.3 // indirect
+	github.com/xo/okage v0.27.1 // indirect
 	golang.org/x/image v0.48.0 // indirect
 )
 
