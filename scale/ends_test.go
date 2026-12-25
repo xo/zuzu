@@ -27,7 +27,10 @@ func TestEndTicks(t *testing.T) {
 		// its start.
 		{50, 500, 6, []float64{50, 200, 350, 500}, 15},
 		{1970, 1982, 6, []float64{1970, 1974, 1978, 1982}, 4},
-		{1500, 5500, 6, []float64{1500, 2500, 3500, 4500, 5500}, 1000},
+		{1500, 5500, 6, []float64{1500, 2500, 3500, 4500, 5500}, 100},
+		// The precision tells the start of the ticks too, not only the step.
+		{-0.6, 1.4, 4, []float64{-0.6, 0.4, 1.4}, 0.1},
+		{1.4, -0.6, 4, []float64{1.4, 0.4, -0.6}, 0.1},
 		// The ticks of Ticks, though more than six, win over the two ends
 		// alone.
 		{0, 70, 6, []float64{0, 10, 20, 30, 40, 50, 60, 70}, 10},

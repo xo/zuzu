@@ -102,6 +102,16 @@ func (c *compiler) concat(s *Spec, out *vega.Spec, src *dataNode, path string, r
 		}
 	}
 	common := newView("", c.cfg)
+	// The first width or height that a view gives is the size of a discrete
+	// scale that the views share.
+	for _, cell := range cells {
+		if sharedPos["x"] && !fixed(common.width) && fixed(cell.spec.Width) {
+			common.width = cell.spec.Width
+		}
+		if sharedPos["y"] && !fixed(common.height) && fixed(cell.spec.Height) {
+			common.height = cell.spec.Height
+		}
+	}
 	for i, cell := range cells {
 		p := fmt.Sprintf("%s/concat/%d", path, i)
 		if isConcat(cell.spec) {
@@ -171,6 +181,12 @@ func (c *compiler) concat(s *Spec, out *vega.Spec, src *dataNode, path string, r
 		}
 		if err := c.view(cell.spec, v, src, p, cell.repeat); err != nil {
 			return err
+		}
+		if s := common.scales["x"]; s != nil && s.discrete && fixed(common.width) {
+			v.width = common.width
+		}
+		if s := common.scales["y"]; s != nil && s.discrete && fixed(common.height) {
+			v.height = common.height
 		}
 		inner := &vega.Spec{}
 		v.finish(inner)

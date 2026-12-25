@@ -48,3 +48,54 @@ func TestFacetLayout(t *testing.T) {
 		}
 	}
 }
+
+// TestSharedBandSize checks the scale and the size that the views of a
+// concatenation share for a discrete channel of position. A width that a
+// view gives is the range of the scale, as vega-lite.js compiles it, and
+// without one the scale has a step. When only a later view gives a width,
+// vega-lite.js names a step that it does not define, and zuzu takes the
+// width.
+func TestSharedBandSize(t *testing.T) {
+	t.Parallel()
+	const (
+		fixedRange = `[0,{"signal":"width"}]`
+		stepRange  = `{"step":{"signal":"x_step"}}`
+	)
+	for _, c := range []struct {
+		name, first, second string
+		width, want         string
+		step                bool
+	}{
+		{"both", `"width": 200,`, `"width": 200,`, `200`, fixedRange, false},
+		{"none", ``, ``, `null`, stepRange, true},
+		{"the first", `"width": 200,`, ``, `200`, fixedRange, false},
+		{"the second", ``, `"width": 200,`, `200`, fixedRange, false},
+		{"two widths", `"width": 200,`, `"width": 100,`, `200`, fixedRange, false},
+		{"a step", `"width": {"step": 30},`, `"width": {"step": 30},`, `null`, stepRange, true},
+	} {
+		const view = ` "height": 50, "mark": "bar", "encoding": {"x": {"field": "x", "type": "ordinal"}, "y": {"field": "v", "type": "quantitative"}}}`
+		m := compileMap(t, `{"resolve": {"scale": {"x": "shared"}}, "data": {"values": [{"x": "a", "v": 1}]},
+			"vconcat": [{`+c.first+view+`, {`+c.second+view+`]}`)
+		if got := asJSON(m["width"]); got != c.width {
+			t.Errorf("%s: the width is %s, want %s", c.name, got, c.width)
+		}
+		scales, _ := m["scales"].([]any)
+		for _, s := range scales {
+			if s, _ := s.(map[string]any); s["name"] == "x" && asJSON(s["range"]) != c.want {
+				t.Errorf("%s: the range is %s, want %s", c.name, asJSON(s["range"]), c.want)
+			}
+		}
+		step := false
+		signals, _ := m["signals"].([]any)
+		for _, s := range signals {
+			s, _ := s.(map[string]any)
+			step = step || s["name"] == "x_step"
+			if s["name"] == "width" && !c.step {
+				t.Errorf("%s: a signal sets the width too", c.name)
+			}
+		}
+		if step != c.step {
+			t.Errorf("%s: a signal of the step is %v, want %v", c.name, step, c.step)
+		}
+	}
+}

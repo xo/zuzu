@@ -13,10 +13,11 @@ var endFactors = []float64{1, 2, 5, 2.5, 4, 3, 1.5, 6, 8}
 
 // EndTicks returns ticks from lo to hi whose first tick is lo and whose
 // last tick is hi, near count, and no more than most or one more than
-// count, so that both ends of a nice domain get a tick (D46). It also returns the step whose
-// precision the labels of the ticks need, which is finer than the step
-// between the ticks for a step such as 2.5. It returns nil when no round
-// step lands on both ends.
+// count, so that both ends of a nice domain get a tick (D46). It also
+// returns the step whose precision the labels of the ticks need, which is
+// finer than the step between the ticks for a step such as 2.5, or for a
+// first tick such as -0.6. It returns nil when no round step lands on both
+// ends.
 //
 // EndTicks takes the ticks of Ticks when they land on both ends and are no
 // more than most. Then it takes a step of three ticks or more, and at most
@@ -176,10 +177,18 @@ func (c *endStep) ticks() []float64 {
 
 // precision returns the step whose precision the labels of the ticks need:
 // the step for a whole factor, and a tenth of it for a factor such as 2.5.
+// Ticks that do not start at a multiple of that power of ten need a finer
+// one, such as 0.1 for the ticks -0.6, 0.4 and 1.4, whose step is 1.
 func (c *endStep) precision() float64 {
-	step := c.f * math.Pow10(c.e)
+	step, e := c.f*math.Pow10(c.e), c.e
 	if !whole(c.f) {
-		step /= 10
+		step, e = step/10, e-1
+	}
+	// The start of a nice domain is a multiple of a power of ten that is
+	// at most two below the one of the step.
+	for i := 1; i <= 2 && !whole(c.lo/math.Pow10(e)); i++ {
+		e--
+		step = math.Pow10(e)
 	}
 	return step
 }

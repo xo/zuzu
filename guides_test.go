@@ -84,6 +84,8 @@ func TestAxisEndTicks(t *testing.T) {
 	}{
 		{`[0, 45000]`, `{"scale": "x", "orient": "bottom"}`, []string{"0", "15,000", "30,000", "45,000"}},
 		{`[0, 7.5]`, `{"scale": "x", "orient": "bottom"}`, []string{"0.0", "1.5", "3.0", "4.5", "6.0", "7.5"}},
+		{`[-0.6, 1.4]`, `{"scale": "x", "orient": "bottom", "tickCount": {"signal": "ceil(width/40)"}}`, []string{"−0.6", "0.4", "1.4"}},
+		{`[1500, 5500], "zero": false`, `{"scale": "x", "orient": "bottom", "format": "s"}`, []string{"1.5k", "2.5k", "3.5k", "4.5k", "5.5k"}},
 		{`[0, 45000]`, `{"scale": "x", "orient": "bottom", "tickCount": 5}`, []string{"0", "10,000", "20,000", "30,000", "40,000"}},
 	} {
 		got, _, err := roleTexts(t, spec(test.domain, test.axis), "axis-label", true)
