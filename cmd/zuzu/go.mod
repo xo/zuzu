@@ -3,7 +3,7 @@ module github.com/xo/zuzu/cmd/zuzu
 go 1.27.3
 
 require (
-	github.com/xo/ox v0.10.2
+	github.com/xo/ox v0.10.4
 	github.com/xo/ox/yaml v0.2.0
 	github.com/xo/zuzu v0.13.1
 	github.com/xo/zuzu/elk v0.0.0
@@ -11,7 +11,7 @@ require (
 
 require (
 	github.com/goccy/go-yaml v1.19.2 // indirect
-	github.com/xo/okage v0.27.1 // indirect
+	github.com/xo/okage v0.28.0 // indirect
 	golang.org/x/image v0.48.0 // indirect
 )
 
