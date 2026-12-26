@@ -59,6 +59,11 @@ var families = []family{
 // which the command writes to docs/targets/schemes.json.
 var targetSchemes = []string{"catppuccin", "solarized"}
 
+// transitStyles are the styles that the maintainer of transit wrote, under
+// the license of transit, though their source names the colorscheme that they
+// follow.
+var transitStyles = []string{"onedark"}
+
 // The paths of three license files under theme/licenses: the license of
 // chroma, of Pygments and of transit itself.
 const (
@@ -178,7 +183,8 @@ func generate(dir, version string) (output, error) {
 // chroma, and of Pygments when chroma took it from Pygments. A style of
 // transit takes the license of transit. A style from a repository takes
 // the file that names the repository, or else the file whose name is the
-// longest part of the name of the style before a dash.
+// longest part of the name of the style before a dash. A style of
+// transitStyles takes the license of transit, whatever its source says.
 func licensesOf(m mode, files map[string][]byte) ([]string, error) {
 	switch {
 	case strings.HasPrefix(m.source, "chroma "):
@@ -187,7 +193,7 @@ func licensesOf(m mode, files map[string][]byte) ([]string, error) {
 			out = append(out, pygmentsLicense)
 		}
 		return out, nil
-	case strings.HasPrefix(m.source, "transit,"):
+	case strings.HasPrefix(m.source, "transit,"), slices.Contains(transitStyles, m.style):
 		return []string{transitLicense}, nil
 	case strings.HasPrefix(m.source, "github.com/"):
 		repo, _, _ := strings.Cut(m.source, " ")

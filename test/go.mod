@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/xo/okage v0.28.0
-	github.com/xo/transit/styles v0.7.8
+	github.com/xo/transit/styles v0.15.0
 	github.com/xo/zuzu v0.8.0
 	github.com/xo/zuzu/elk v0.0.0
 )

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/xo/transit/styles"
 
@@ -100,7 +101,9 @@ func distance(a, b color.Lab) float64 {
 // style, by the rules of docs/STYLE.md. It returns false when the style
 // keeps fewer than minColors colors.
 func modeOf(s *styles.Style) (mode, bool) {
-	m := mode{style: s.Name, source: s.Source, bg: white}
+	// A decision in the source is a decision of transit, not of zuzu.
+	source := strings.ReplaceAll(s.Source, "(D", "(transit D")
+	m := mode{style: s.Name, source: source, bg: white}
 	if s.Default.Bg.IsSet() {
 		m.bg = hexOf(s.Default.Bg)
 	}

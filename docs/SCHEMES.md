@@ -1,7 +1,7 @@
 # Schemes
 
 This document lists the color schemes that come from the styles of
-`github.com/xo/transit/styles` v0.7.8 (D58). The command `test/cmd/schemes` of the test
+`github.com/xo/transit/styles` v0.15.0 (D58). The command `test/cmd/schemes` of the test
 module writes it, with `theme/schemes.go`. Do not edit it. Run the command
 again. "Schemes from upstream themes" in [STYLE.md](STYLE.md) holds the
 rules.
@@ -139,7 +139,7 @@ the license of each source.
 | `oceanic-next` | `oceanic-next-light` | light | `#f5f7fa` | `#1b2b34` | `#569e9d` `#d0545b` `#5a87b4` `#db804d` `#ad82ad` `#dcb057` `#87af82` `#966a5b` | 7, 2 | `github.com/mhartington/oceanic-next 09833f72d5ba23de2e8bcae18f479f326f5f677a colors/OceanicNextLight.vim, Apache-2.0` |
 | `oceanic-next` | `oceanic-next` | dark | `#1b2b34` | `#d8dee9` | `#62b3b2` `#ec5f67` `#6699cc` `#f99157` `#c594c5` `#fac863` `#99c794` `#ab7967` | 7, 2 | `github.com/mhartington/oceanic-next 09833f72d5ba23de2e8bcae18f479f326f5f677a colors/OceanicNext.vim, Apache-2.0` |
 | `oceanic-next-light` | `oceanic-next-light` | light | `#f5f7fa` | `#1b2b34` | `#569e9d` `#d0545b` `#5a87b4` `#db804d` `#ad82ad` `#dcb057` `#87af82` `#966a5b` | 7, 2 | `github.com/mhartington/oceanic-next 09833f72d5ba23de2e8bcae18f479f326f5f677a colors/OceanicNextLight.vim, Apache-2.0` |
-| `onedark` | `onedark` | dark | `#282c34` | `#abb2bf` | `#e06c75` `#98c379` `#c678dd` `#e5c07b` `#61afef` `#d19a66` `#56b6c2` | 2, 1 | `chroma v2.27.0 styles/onedark.xml (MIT)` |
+| `onedark` | `onedark` | dark | `#282c34` | `#abb2bf` | `#61afef` `#e5c07b` `#c678dd` `#98c379` `#e06c75` `#56b6c2` `#d19a66` | 4, 5 | `github.com/joshdick/onedark.vim 47bec7a colors/onedark.vim (MIT), as Neovim 0.12.6 shows the samples of transit with vim-polyglot and g:onedark_terminal_italics (transit D150)` |
 | `onesenterprise` | `onesenterprise` | light | `#ffffff` | `#000000` | `#0000ff` `#ff0000` `#008000` `#963200` | 3, 4 | `chroma v2.27.0 styles/onesenterprise.xml (MIT)` |
 | `palenight` | `palenight` | dark | `#292d3e` | `#bfc7d5` | `#ffcb6b` `#89ddff` `#f78c6c` `#c792ea` `#c3e88d` `#ff5370` `#82b1ff` `#ff869a` `#697098` | 5, 6 | `github.com/drewtempelmeyer/palenight.vim 9e9b102c54b830b72f51917b6b86c3b3b02dcea2 colors/palenight.vim, MIT` |
 | `panda` | `panda` | dark | `#292a2b` | `#e6e6e6` | `#ff75b5` `#65bdff` `#ffb86c` `#19f9d8` `#ff2c6d` | 4, 5 | `github.com/markvincze/panda-vim 375f7753e9a037f66261438cc883602cc898a8a8 colors/panda.vim, MIT` |

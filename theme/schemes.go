@@ -3,7 +3,7 @@
 package theme
 
 // upstream holds the schemes from the styles of transit, sorted by their
-// names (D58). They come from github.com/xo/transit/styles v0.7.8.
+// names (D58). They come from github.com/xo/transit/styles v0.15.0.
 // docs/SCHEMES.md lists them.
 var upstream = [...]Scheme{
 	{
@@ -1025,13 +1025,13 @@ var upstream = [...]Scheme{
 		licenses: []string{"oceanic-next.txt"},
 	},
 	{
-		// onedark: `chroma v2.27.0 styles/onedark.xml (MIT)`
+		// onedark: `github.com/joshdick/onedark.vim 47bec7a colors/onedark.vim (MIT), as Neovim 0.12.6 shows the samples of transit with vim-polyglot and g:onedark_terminal_italics (transit D150)`
 		name:     "onedark",
-		dark:     []string{"#e06c75", "#98c379", "#c678dd", "#e5c07b", "#61afef", "#d19a66", "#56b6c2"},
-		up:       1,
-		down:     0,
+		dark:     []string{"#61afef", "#e5c07b", "#c678dd", "#98c379", "#e06c75", "#56b6c2", "#d19a66"},
+		up:       3,
+		down:     4,
 		own:      [2]Neutrals{1: {Background: "#282c34", Text: "#abb2bf"}},
-		licenses: []string{"chroma/COPYING"},
+		licenses: []string{"transit/LICENSE"},
 	},
 	{
 		// onesenterprise: `chroma v2.27.0 styles/onesenterprise.xml (MIT)`
