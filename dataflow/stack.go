@@ -164,22 +164,23 @@ type bins struct {
 	start, stop, step float64
 }
 
+// binEpsilon is the error of rounding that a bin forgives, as in Vega.
+const binEpsilon = 1e-14
+
 // bin returns the start of the bin of a value. A value below the start or
-// above the stop is in no bin, and gives an infinity.
+// above the stop is in no bin, and gives an infinity. The stop is a sum of
+// steps, which can round to just below the greatest value, so a value that
+// close above the stop is in the last bin.
 func (b bins) bin(v float64) float64 {
 	switch {
 	case v < b.start:
 		return math.Inf(-1)
-	case v > b.stop:
+	case v > b.stop+binEpsilon*math.Max(math.Abs(b.start), math.Abs(b.stop)):
 		return math.Inf(1)
 	}
-	i := math.Floor((v-b.start)/b.step + 1e-14)
-	b0 := b.start + i*b.step
-	if b0 >= b.stop {
-		// The stop is the end of the last bin, and not the start of a bin.
-		b0 = b.stop - b.step
-	}
-	return b0
+	// The stop is the end of the last bin, and not the start of a bin.
+	v = math.Max(b.start, math.Min(v, b.stop-b.step))
+	return b.start + b.step*math.Floor((v-b.start)/b.step+binEpsilon)
 }
 
 // readBins chooses the bins of an extent, as the bin transform of Vega

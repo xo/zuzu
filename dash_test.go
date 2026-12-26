@@ -80,3 +80,19 @@ func TestTextRadius(t *testing.T) {
 		t.Errorf("the chart is %v wide, want room for the text 200 right of x 50", s.Width)
 	}
 }
+
+// An object draws nothing, alone or as a line, as in Vega 6.4.4. A line that
+// is an array draws its elements.
+func TestTextOfAnObject(t *testing.T) {
+	t.Parallel()
+	s := renderVega(t, `"width": 100, "height": 100, "marks": [
+		{"type": "text", "encode": {"update": {"text": {"signal": "{a: 1}"}}}},
+		{"type": "text", "encode": {"update": {"text": {"signal": "['one', {a: 1}, 3, ['Saudi', 'Arabia']]"}}}}]`)
+	var b bytes.Buffer
+	if err := svg.Write(&b, s); err != nil {
+		t.Fatal(err)
+	}
+	if out := b.String(); strings.Contains(out, "object") || !strings.Contains(out, "one") || !strings.Contains(out, "Saudi,Arabia") {
+		t.Errorf("the text of an object is in the SVG, or another text is not:\n%s", out)
+	}
+}

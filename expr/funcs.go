@@ -123,7 +123,7 @@ func makeBuiltins() map[string]Func {
 		"quantileNormal": func(_ *Scope, args []any) (any, error) {
 			mean, sd := normalArgs(args, 1)
 			p := numArg(args, 0)
-			if p <= 0 || p >= 1 {
+			if !(p >= 0 && p <= 1) {
 				return nan(), nil
 			}
 			return mean + sd*math.Sqrt2*math.Erfinv(2*p-1), nil
@@ -152,7 +152,7 @@ func makeBuiltins() map[string]Func {
 		"quantileLogNormal": func(_ *Scope, args []any) (any, error) {
 			mean, sd := normalArgs(args, 1)
 			p := numArg(args, 0)
-			if p <= 0 || p >= 1 {
+			if !(p >= 0 && p <= 1) {
 				return nan(), nil
 			}
 			return math.Exp(mean + sd*math.Sqrt2*math.Erfinv(2*p-1)), nil
@@ -451,7 +451,13 @@ func makeBuiltins() map[string]Func {
 		},
 		"test": func(_ *Scope, args []any) (any, error) {
 			re, ok := arg(args, 0).(*RegExp)
-			if !ok {
+			if s, isString := arg(args, 0).(string); isString {
+				// A string is a pattern with no flag.
+				var err error
+				if re, err = newRegExp(s, ""); err != nil {
+					return nil, err
+				}
+			} else if !ok {
 				return false, nil
 			}
 			return re.MatchString(String(arg(args, 1))), nil

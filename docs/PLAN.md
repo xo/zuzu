@@ -186,7 +186,7 @@ The module also embeds files that are not Go packages:
 | Noto Color Emoji 2.057, the CBDT build, in `text/emoji` | SIL Open Font License 1.1 | the color emoji of a package that a caller imports (D32) |
 | Excalifont 1.000, one file in WOFF2 of 52 KB from Excalidraw, in `text/excalifont` | SIL Open Font License 1.1, with no Reserved Font Name | the font of the look like Excalidraw, in a package that a caller imports (D40) |
 | IBM Plex Mono 2.3 in `text/mono`, Inter 4.001 in `text/humanist`, IBM Plex Serif 2.6 in `text/serif` and Nunito 3.602 in `text/rounded`, each one collection in WOFF2 of the weights 400, 500 and 600, upright and italic | SIL Open Font License 1.1. IBM Plex reserves the name Plex | the monospace, the humanist sans, the serif and the rounded sans, each in a package that a caller imports (D35 part 11, D58) |
-| the colors of the named schemes of Vega 6.4.0, as Go values in `scale/schemes_data.go` | BSD-3-Clause for vega-scale 8.1.3, ISC for d3-scale-chromatic 3.1.1, and Apache 2.0 for the colors of ColorBrewer, in `scale/LICENSE-schemes.txt` | a scheme that a spec names draws in its own colors (D46) |
+| the colors of the named schemes of Vega 6.4.5, as Go values in `scale/schemes_data.go` | BSD-3-Clause for vega-scale 8.1.6, ISC for d3-scale-chromatic 3.1.1, and Apache 2.0 for the colors of ColorBrewer, in `scale/LICENSE-schemes.txt` | a scheme that a spec names draws in its own colors (D46) |
 
 The color schemes are Go values in `theme/theme.go` and `theme/schemes.go`,
 and the module embeds no file of a scheme (D33). The colors of the schemes
@@ -554,7 +554,7 @@ The corpus of `vegagoja` is the test of compatibility (D17). It holds:
 - 13 samples from Deneb, and the data files that the specs read.
 
 Those files came from Vega-Lite 5.18.1 and Vega 5.29.0. The oracle makes them
-again with the current releases, Vega-Lite 6.5.0 and Vega 6.4.0. The test
+again with the current releases, Vega-Lite 6.5.0 and Vega 6.4.5. The test
 module runs vega.js in Node.js, as an oracle, and the module that a user
 imports never does. The oracle gives vega.js the canvas of the npm package
 `canvas` (D59). The canvas measures text with the fonts of the machine, so

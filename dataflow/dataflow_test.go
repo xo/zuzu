@@ -96,6 +96,18 @@ func TestTransforms(t *testing.T) {
 	}
 }
 
+// TestBinStopRounding makes sure that the greatest value is in the last bin
+// when the sum of the steps rounds to just below it, as 3 times 0.3 does. A
+// value that is truly above the stop is in no bin. The bins are those that
+// vega.js 6.4.5 gives.
+func TestBinStopRounding(t *testing.T) {
+	t.Parallel()
+	got := run(t, newEnv(), `[{"v":0.9},{"v":0.91},{"v":0}]`, `[{"type":"bin","field":"v","extent":[0,0.9],"step":0.3,"nice":false},{"type":"project","fields":["v","bin0"]},{"type":"filter","expr":"isFinite(datum.bin0)"}]`)
+	if want := `[{"bin0":0.6,"v":0.9},{"bin0":0,"v":0}]`; got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
 // TestGeoPointRadiusExpr makes sure that an expression for pointRadius
 // runs on each GeoJSON object, so that each point gets its own radius.
 func TestGeoPointRadiusExpr(t *testing.T) {

@@ -119,7 +119,7 @@ scale draws in the colors of that scheme, as vega.js draws them (D46). Its
 vega.js. A sequential or a diverging scale interpolates the scheme, and a
 discrete scale takes some of its colors. A scheme in the `range` of the
 config of the spec is also a named scheme. The schemes are those of Vega
-6.4.0, from vega-scale 8.1.3 and d3-scale-chromatic 3.1.1.
+6.4.5, from vega-scale 8.1.6 and d3-scale-chromatic 3.1.1.
 `scale/LICENSE-schemes.txt` holds the licenses of their colors. A name that
 Vega does not have is an issue, and the scale takes the colors of the
 theme.

@@ -1,6 +1,6 @@
 package scale
 
-// The colors of the named schemes of Vega 6.4.0, as vega-scale 8.1.3
+// The colors of the named schemes of Vega 6.4.5, as vega-scale 8.1.6
 // registers them, by their names in lower case. Each color is 0xrrggbb.
 // The colors are data, not code. They come from vega-scale under
 // BSD-3-Clause, and from d3-scale-chromatic 3.1.1 under ISC, which takes

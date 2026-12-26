@@ -725,19 +725,26 @@ func paint(v any) scene.Paint {
 	return scene.Paint{}
 }
 
-// textOf reads the text of a text item: a string, or an array of lines.
+// textOf reads the text of a text item: a string, or an array of lines. An
+// object has no text and draws nothing, as in Vega 6.4.4. Vega also draws
+// nothing for a line that is an array. zuzu draws its elements with commas
+// between them, so that no label of a chart is lost.
 func textOf(v any) scene.Lines {
+	line := func(v any) string {
+		if _, ok := v.(map[string]any); ok {
+			return ""
+		}
+		return expr.String(v)
+	}
 	switch x := v.(type) {
-	case nil:
+	case nil, map[string]any:
 		return nil
 	case []any:
 		out := make(scene.Lines, len(x))
 		for i, e := range x {
-			out[i] = expr.String(e)
+			out[i] = line(e)
 		}
 		return out
-	case string:
-		return scene.Lines{x}
 	}
 	if expr.IsUndefined(v) {
 		return nil

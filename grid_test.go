@@ -132,18 +132,19 @@ func TestGridDefaults(t *testing.T) {
 	}
 }
 
-// TestGridRounding checks that the grid rounds the reach of each cell up
-// to whole pixels, and not the padding, as vega.js does.
+// TestGridRounding checks that the grid rounds the reach of each cell before
+// its origin up to whole pixels, and neither the reach after it nor the
+// padding, as vega.js 6.4.4 does.
 func TestGridRounding(t *testing.T) {
 	t.Parallel()
 	cells := []gridCell{{60.4, 10.2, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {50, 10.7, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}}
 	checkGrid(t, `{"columns": 2, "padding": 10.5, "align": "each"}`, cells, nil,
-		`scope 0,0; scope 71.5,0; scope 0,21.5; scope 71.5,21.5`)
+		`scope 0,0; scope 70.9,0; scope 0,20.7; scope 70.9,20.7`)
 	checkGrid(t, `{"columns": 2, "padding": 10, "align": "each", "bounds": "flush"}`, cells, nil,
-		`scope 0,0; scope 71,0; scope 0,21; scope 71,21`)
+		`scope 0,0; scope 70.4,0; scope 0,20.2; scope 70.4,20.2`)
 	cells = []gridCell{{60, 10, 0.3, 0.2, 0.4, 0}, {1, 1, 1.2, 1.7, 0, 0}, {50, 10, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}}
 	checkGrid(t, `{"columns": 2, "padding": 10, "align": "each"}`, cells, nil,
-		`scope 0,0; scope 73,0; scope 0,20; scope 73,20`)
+		`scope 0,0; scope 72.4,0; scope 0,20; scope 72.4,20`)
 }
 
 // TestGridCenter checks that the center moves each cell to the middle of

@@ -884,14 +884,7 @@ func (e *dataEnv) Projection(name string) (*geo.Projection, error) {
 // it, for the transform label.
 func (e *dataEnv) TextSize(txt any, font string, size float64, weight string) (float64, float64) {
 	it := &scene.Item{Font: font, FontSize: size, FontWeight: scene.Weight(weight)}
-	switch t := txt.(type) {
-	case []any:
-		for _, l := range t {
-			it.Text = append(it.Text, expr.String(l))
-		}
-	default:
-		it.Text = scene.Lines{expr.String(t)}
-	}
+	it.Text = textOf(txt)
 	return e.s.rt.style().TextSize(it)
 }
 

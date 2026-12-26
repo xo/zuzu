@@ -69,6 +69,10 @@ func TestLabel(t *testing.T) {
 			`[{"align":"center","baseline":"middle","opacity":1,"text":"ab","x":25,"y":20}]`},
 		{"no place", `[` + labelRow("abcdefghijklmnopqrstuvwxyz", 50, 50) + `]`, `"size":[100,100]`,
 			`[{"align":{},"baseline":{},"opacity":0,"text":"abcdefghijklmnopqrstuvwxyz","x":{},"y":{}}]`},
+		// The text is 24 by 10, and it turns by a quarter, so its box is 10 by
+		// 24, and it turns about the center of the box.
+		{"angle", `[{"angle":-90,` + labelRow("abcd", 50, 50)[1:] + `]`, `"size":[100,100],"anchor":["top"]`,
+			`[{"align":"center","baseline":"middle","opacity":1,"text":"abcd","x":50,"y":35}]`},
 		{"sort", `[{"p":1,` + labelRow("ab", 50, 50)[1:] + `,{"p":0,` + labelRow("cd", 50, 50)[1:] + `]`, `"size":[100,100],"anchor":["top","bottom"],"sort":{"field":"p"}`,
 			`[{"align":"center","baseline":"top","opacity":1,"text":"ab","x":50,"y":53},` +
 				`{"align":"center","baseline":"bottom","opacity":1,"text":"cd","x":50,"y":47}]`},

@@ -171,8 +171,8 @@ func (s *scope) gridLayout(marks []scene.Mark) error {
 	cols := g.opts.columns
 	g.rows = (len(cells) + cols - 1) / cols
 	// lo is how far each cell reaches before its origin, and hi how far
-	// it reaches after it, along each direction. Vega rounds both up to
-	// whole pixels.
+	// it reaches after it, along each direction. Vega 6.4.4 rounds lo up
+	// to whole pixels, and not hi.
 	var lo, hi [2][]float64
 	for d := range 2 {
 		lo[d], hi[d] = make([]float64, len(cells)), make([]float64, len(cells))
@@ -189,8 +189,8 @@ func (s *scope) gridLayout(marks []scene.Mark) error {
 			// room for it, and the title does not cover the cell above.
 			b.Y1 = t
 		}
-		lo[gridColumn][i], hi[gridColumn][i] = math.Ceil(math.Max(0, -b.X1)), math.Ceil(math.Max(0, b.X2))
-		lo[gridRow][i], hi[gridRow][i] = math.Ceil(math.Max(0, -b.Y1)), math.Ceil(math.Max(0, b.Y2))
+		lo[gridColumn][i], hi[gridColumn][i] = math.Ceil(math.Max(0, -b.X1)), math.Max(0, b.X2)
+		lo[gridRow][i], hi[gridRow][i] = math.Ceil(math.Max(0, -b.Y1)), math.Max(0, b.Y2)
 	}
 	// A row header can hold the vertical axis of its row, as in a facet of
 	// Vega-Lite. Vega counts only the cells in the size of a row, but the
@@ -204,7 +204,7 @@ func (s *scope) gridLayout(marks []scene.Mark) error {
 		if hb.IsEmpty() {
 			continue
 		}
-		above, below := math.Ceil(math.Max(0, -hb.Y1)), math.Ceil(math.Max(0, hb.Y2))
+		above, below := math.Ceil(math.Max(0, -hb.Y1)), math.Max(0, hb.Y2)
 		headerAbove[j] = above
 		for i := j * cols; i < min((j+1)*cols, len(cells)); i++ {
 			lo[gridRow][i] = math.Max(lo[gridRow][i], above)

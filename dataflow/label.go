@@ -147,7 +147,9 @@ func boundsOf(r Row) (labelBox, bool) {
 // label places the text of each row around the item that its datum names,
 // where the text covers no other mark and no label placed before it, and
 // inside the size. It tries each offset, and for each the anchors in
-// order. A label that has no place gets the opacity 0.
+// order. A label that has no place gets the opacity 0. A label with an angle
+// takes the room of its turned text, and turns about its center, as in Vega
+// 6.4.4.
 func label(p *params, rows []Row) ([]Row, error) {
 	w, h, ok, err := sizeOf(p, "size")
 	if err != nil {
@@ -270,9 +272,25 @@ func label(p *params, rows []Row) ([]Row, error) {
 		if tw <= 0 || th <= 0 {
 			continue
 		}
+		angle := 0.0
+		if v := r["angle"]; v != nil {
+			angle = expr.Number(v)
+		}
+		turned := math.Mod(angle, 360) != 0 && !math.IsNaN(angle) && !math.IsInf(angle, 0)
+		if turned {
+			sin, cos := math.Sincos(angle * math.Pi / 180)
+			sin, cos = math.Abs(sin), math.Abs(cos)
+			tw, th = tw*cos+th*sin, tw*sin+th*cos
+		}
 		base := shift(bases[i])
 		x, y, a, ok := placeLabel(marks, labels, base, tw, th, anchors, offsets)
 		if !ok {
+			continue
+		}
+		if turned {
+			// The center of the box, about which the text turns.
+			r[as[0]], r[as[1]], r[as[2]] = x-pad+float64(a.dx)*tw/2, y-pad+float64(a.dy)*th/2, 1.0
+			r[as[3]], r[as[4]] = "center", "middle"
 			continue
 		}
 		r[as[0]], r[as[1]], r[as[2]] = x-pad, y-pad, 1.0

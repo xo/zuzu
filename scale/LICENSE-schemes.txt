@@ -2,7 +2,7 @@ The colors of the named schemes of Vega in schemes_data.go come from two
 packages, under the licenses below (D46).
 
 The continuous schemes, and category20, category20b, category20c,
-tableau10 and tableau20, come from vega-scale 8.1.3, in src/palettes.js,
+tableau10 and tableau20, come from vega-scale 8.1.6, in src/palettes.js,
 under the BSD-3-Clause license.
 
 accent, category10, dark2, observable10, paired, pastel1, pastel2, set1,
@@ -12,7 +12,7 @@ d3-scale-chromatic does, under the Apache License 2.0 that follows its
 license.
 
 -------------------------------------------------------------------------
-vega-scale 8.1.3, https://github.com/vega/vega/tree/main/packages/vega-scale
+vega-scale 8.1.6, https://github.com/vega/vega/tree/main/packages/vega-scale
 
 Copyright (c) 2015-2023, University of Washington Interactive Data Lab
 All rights reserved.

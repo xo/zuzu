@@ -279,3 +279,14 @@ isRegExp(/a/)
 datum.a / 2 / 3
 (datum.a) / 2
 [6][0] / 3
+test('a+', 'caat')
+test('a+', 'CT')
+test('^[0-9]+$', '2026')
+quantileNormal(0)
+quantileNormal(1)
+quantileNormal(2)
+quantileLogNormal(0)
+quantileLogNormal(1)
+cumulativeLogNormal(-1)
+utcdayofyear(datetime('0050-03-01T00:00:00Z'))
+utcweek(datetime('0050-03-01T00:00:00Z'))
