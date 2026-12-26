@@ -52,12 +52,22 @@ func sniffDiagram(src []byte) Dialect {
 	}
 	// Front matter of Mermaid, between two lines of ---. DOT and JSON
 	// never start with ---, so the front matter needs no end in a prefix.
-	if line, _, _ := strings.Cut(s, "\n"); strings.TrimSpace(line) == "---" {
-		return Mermaid
-	}
+	// Comments and directives of Mermaid can go before it.
+	marks := true
 	for s != "" {
 		line, rest, _ := strings.Cut(s, "\n")
 		t := strings.TrimSpace(line)
+		if t == "---" && marks {
+			return Mermaid
+		}
+		if strings.HasPrefix(t, "%%{") {
+			// A directive can run over more lines.
+			if _, after, ok := strings.Cut(s, "}%%"); ok {
+				s = after
+				continue
+			}
+		}
+		marks = marks && (t == "" || strings.HasPrefix(t, "%%"))
 		switch {
 		case t == "" || strings.HasPrefix(t, "%%") || strings.HasPrefix(t, "//") || strings.HasPrefix(t, "#"):
 			s = rest
@@ -97,7 +107,7 @@ func sniffDiagram(src []byte) Dialect {
 				return DOT
 			}
 			return Mermaid
-		case mermaidKinds[strings.TrimSuffix(f[0], ";")]:
+		case mermaidKinds[strings.TrimSuffix(f[0], ";")], word == "ishikawa", word == "ishikawa-beta":
 			return Mermaid
 		}
 		return 0

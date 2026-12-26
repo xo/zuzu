@@ -46,8 +46,8 @@ type mindmapNode struct {
 	size, weight float64
 }
 
-// mindmapIcon matches the icon of a node, ::icon(fa fa-book).
-var mindmapIcon = regexp.MustCompile(`^::icon\((.*)\)$`)
+// mindmapIcon matches the icon of a node, ::icon(fa fa-book), in any case.
+var mindmapIcon = regexp.MustCompile(`(?i)^::icon\((.*)\)$`)
 
 // mindmapEnds are the tokens that end the text of a node.
 var mindmapEnds = []string{"))", ")", "]", "}}", "((", "("}
@@ -109,10 +109,6 @@ func mindmapChart(c *chart) (map[string]any, bool, error) {
 	if v, ok := configNumber(c.d.Config, "mindmap", "maxNodeWidth"); ok && v > 0 {
 		maxWidth = v
 	}
-	if c.d.Header != "" {
-		c.line = c.d.N
-		return nil, false, c.errorf("the text %q after %s", c.d.Header, c.d.Kind)
-	}
 	nodes, err := c.mindmapNodes()
 	if err != nil {
 		return nil, false, err
@@ -148,7 +144,7 @@ func mindmapChart(c *chart) (map[string]any, bool, error) {
 // icon and its classes. The first node is the root.
 func (c *chart) mindmapNodes() ([]*mindmapNode, error) {
 	var nodes []*mindmapNode
-	lines := c.d.Lines
+	lines := tagQuotesIn(c.d.headed())
 	for i := 0; i < len(lines); i++ {
 		l := lines[i]
 		c.line = l.N

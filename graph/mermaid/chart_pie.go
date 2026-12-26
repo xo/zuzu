@@ -106,14 +106,14 @@ func pieChart(c *chart) (map[string]any, bool, error) {
 			showData = true
 			continue
 		}
-		if !strings.HasPrefix(l.Text, `"`) {
+		if l.Text[0] != '"' && l.Text[0] != '\'' {
 			return nil, false, c.errorf("the line %q of a pie chart", l.Text)
 		}
-		end := strings.Index(l.Text[1:], `"`)
+		end := strings.IndexByte(l.Text[1:], l.Text[0])
 		if end < 0 {
 			return nil, false, c.errorf("a label with no end quote")
 		}
-		label := l.Text[1 : end+1]
+		label := plainMarkdown(l.Text[1 : end+1])
 		rest := strings.TrimSpace(l.Text[end+2:])
 		rest, ok = strings.CutPrefix(rest, ":")
 		if !ok {

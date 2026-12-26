@@ -131,7 +131,7 @@ func TestJourneyErrors(t *testing.T) {
 	tests := []string{
 		"journey\nTask with no score",
 		"journey\nTask: 6: Me",
-		"journey\nTask: 0",
+		"journey\nTask: -1",
 		"journey\n: 3: Me",
 		"journey LR\nTask: 3",
 	}

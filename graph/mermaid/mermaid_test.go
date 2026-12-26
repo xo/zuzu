@@ -139,7 +139,7 @@ func TestHeaderLine(t *testing.T) {
 		fm + "sankey bogus\na,b,1",
 		fm + "treemap bogus\n\"a\": 1",
 		fm + "radar-beta bogus\naxis a",
-		fm + "mindmap bogus\nroot",
+		fm + "mindmap bogus}\nroot",
 		fm + "wardley-beta bogus\ncomponent a [0.5, 0.5]",
 		fm + "architecture-beta bogus\nservice a(server)[A]",
 		fm + "sequenceDiagram bogus\nA->>B: hi",

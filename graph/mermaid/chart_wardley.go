@@ -19,8 +19,8 @@ var (
 	// wardleyLabel matches the offset of a label, label [x, y].
 	wardleyLabel = regexp.MustCompile(`^label\s*\[\s*([-+\d.]+)\s*,\s*([-+\d.]+)\s*\]`)
 	// wardleyLink matches a link: a name, an arrow and a name, with a label
-	// after a semicolon.
-	wardleyLink = regexp.MustCompile(`^(.+?)\s*(-\.->|-->|->|\+<>|\+<|\+'[^']*'>|\+>)\s*(.+?)(?:\s*;\s*(.*))?$`)
+	// after a semicolon. A name in quotes can hold any of these marks.
+	wardleyLink = regexp.MustCompile(`^("[^"]*"|'[^']*'|.+?)\s*(-\.->|-->|->|\+(?:'[^']*')?(?:<>|<|>))\s*("[^"]*"|'[^']*'|.+?)(?:\s*;\s*(.*))?$`)
 	// wardleyAnnotation matches a numbered annotation, N,[v, e] "text".
 	wardleyAnnotation = regexp.MustCompile(`^(\d+)\s*,\s*\[\s*([-+\d.]+)\s*,\s*([-+\d.]+)\s*\]\s*(?:"([^"]*)")?$`)
 	// wardleyText matches a text in quotes and a place, as a note has.
@@ -38,6 +38,9 @@ type wardleyThing struct {
 	dx, dy     float64
 	decorators []string
 	line       int
+	// labeled says that the source gives the offset of the label, and
+	// child that the thing is a component of a pipeline.
+	labeled, child bool
 }
 
 // wardleyLine is a link between two components, or an evolution of a
@@ -74,7 +77,9 @@ type wardleyPipeline struct {
 
 // wardleyMap is a Wardley map while the compiler reads it.
 type wardleyMap struct {
-	things      []*wardleyThing
+	things []*wardleyThing
+	// byName holds each thing by its name, and a component of a pipeline
+	// also by the name of the pipeline, _ and its name.
 	byName      map[string]*wardleyThing
 	links       []*wardleyLine
 	evolves     []*wardleyLine
@@ -97,10 +102,6 @@ func wardleyChart(c *chart) (map[string]any, bool, error) {
 	if _, err := c.settings("wardley", nil); err != nil {
 		return nil, false, err
 	}
-	if c.d.Header != "" {
-		c.line = c.d.N
-		return nil, false, c.errorf("the text %q after %s", c.d.Header, c.d.Kind)
-	}
 	w := &wardleyMap{
 		byName: map[string]*wardleyThing{}, width: 720, height: 440,
 		stages: []string{"Genesis", "Custom Built", "Product", "Commodity"},
@@ -110,8 +111,9 @@ func wardleyChart(c *chart) (map[string]any, bool, error) {
 	var linkLines []Line
 	var evolveLines []Line
 	pipeline := ""
-	for i := 0; i < len(c.d.Lines); i++ {
-		l := c.d.Lines[i]
+	lines := c.d.headed()
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
 		c.line = l.N
 		t := l.Text
 		if pipeline != "" {
@@ -129,7 +131,7 @@ func wardleyChart(c *chart) (map[string]any, bool, error) {
 		var err error
 		switch word {
 		case "title":
-			spec["title"] = map[string]any{"text": rest, "anchor": "start"}
+			spec["title"] = map[string]any{"text": decodeName(rest), "anchor": "start"}
 		case "size":
 			var v []float64
 			if v, err = c.wardleyNumbers(rest, 2); err == nil {
@@ -174,7 +176,7 @@ func wardleyChart(c *chart) (map[string]any, bool, error) {
 		case "annotation":
 			err = c.wardleyAnnotation(w, rest)
 		default:
-			if next, ok, err := c.accessibility(c.d.Lines, i); ok || err != nil {
+			if next, ok, err := c.accessibility(lines, i); ok || err != nil {
 				if err != nil {
 					return nil, false, err
 				}
@@ -217,35 +219,54 @@ func wardleyChart(c *chart) (map[string]any, bool, error) {
 }
 
 // wardleyStages reads the stages of evolution: names between arrows, each
-// with the end of its stage after an at sign.
+// with the end of its stage after an at sign or with none.
 func (c *chart) wardleyStages(w *wardleyMap, s string) error {
 	parts := strings.Split(s, "->")
 	if len(parts) < 2 {
 		return c.errorf("the evolution %q has fewer than two stages", s)
 	}
 	w.stages, w.bounds = nil, nil
-	given := false
-	for i, p := range parts {
+	var given []bool
+	for _, p := range parts {
 		name, at, ok := strings.Cut(strings.TrimSpace(p), "@")
-		name = strings.TrimSpace(name)
+		// A second name of the stage can follow its end: Custom@0.4 / Emerging.
+		if n, second, found := strings.Cut(at, "/"); found {
+			at, name = n, strings.TrimSpace(name)+" / "+strings.TrimSpace(second)
+		}
+		name = decodeName(strings.TrimSpace(name))
 		if name == "" {
 			return c.errorf("a stage of the evolution with no name")
 		}
-		end := float64(i+1) / float64(len(parts))
+		end := 0.0
 		if ok {
 			f, err := strconv.ParseFloat(strings.TrimSpace(at), 64)
 			if err != nil {
 				return c.errorf("the end %q of the stage %s is not a number", at, name)
 			}
-			end, given = f, true
-		} else if given {
-			return c.errorf("the stage %s has no end, and the stages before it have one", name)
-		}
-		if len(w.bounds) > 0 && end <= w.bounds[len(w.bounds)-1] {
-			return c.errorf("the end %v of the stage %s is not after the end of the stage before it", end, name)
+			end = f
 		}
 		w.stages = append(w.stages, name)
 		w.bounds = append(w.bounds, end)
+		given = append(given, ok)
+	}
+	// The last stage ends at 1, and the stages with no end share the space
+	// between the ends around them.
+	last := len(parts) - 1
+	if !given[last] {
+		w.bounds[last], given[last] = 1, true
+	}
+	from, start := 0, 0.0
+	for i, end := range w.bounds {
+		if !given[i] {
+			continue
+		}
+		if end <= start {
+			return c.errorf("the end %v of the stage %s is not after the end of the stage before it", end, w.stages[i])
+		}
+		for k := from; k < i; k++ {
+			w.bounds[k] = start + (end-start)*float64(k-from+1)/float64(i-from+1)
+		}
+		from, start = i+1, end
 	}
 	return nil
 }
@@ -265,7 +286,7 @@ func (c *chart) wardleyThing(w *wardleyMap, anchor bool, s string) error {
 	if err := c.wardleyExtras(t, m[4]); err != nil {
 		return err
 	}
-	return c.wardleyAdd(w, t)
+	return c.wardleyAdd(w, t, t.name)
 }
 
 // wardleyStage reads a component of a pipeline, which has the visibility
@@ -284,7 +305,7 @@ func (c *chart) wardleyStage(w *wardleyMap, pipeline, s string) error {
 	if err != nil {
 		return c.errorf("the evolution %q is not a number", m[2])
 	}
-	t := &wardleyThing{name: unquoteName(m[1]), vis: parent.vis, evo: evo, line: c.line}
+	t := &wardleyThing{name: unquoteName(m[1]), vis: parent.vis, evo: evo, line: c.line, child: true}
 	if err := c.wardleyExtras(t, m[3]); err != nil {
 		return err
 	}
@@ -293,11 +314,11 @@ func (c *chart) wardleyStage(w *wardleyMap, pipeline, s string) error {
 		p.lo, p.hi, p.full = evo, evo, true
 	}
 	p.lo, p.hi, p.vis = math.Min(p.lo, evo), math.Max(p.hi, evo), parent.vis
-	return c.wardleyAdd(w, t)
+	return c.wardleyAdd(w, t, pipeline+"_"+t.name)
 }
 
 // wardleyExtras reads what follows the place of a component: the offset
-// of its label and its decorators in parentheses.
+// of its label, its decorators in parentheses and the word inertia.
 func (c *chart) wardleyExtras(t *wardleyThing, s string) error {
 	t.dx, t.dy = 6, -4
 	s = strings.TrimSpace(s)
@@ -308,7 +329,7 @@ func (c *chart) wardleyExtras(t *wardleyThing, s string) error {
 			if err1 != nil || err2 != nil {
 				return c.errorf("the label offset %q", m[0])
 			}
-			t.dx, t.dy = dx, dy
+			t.dx, t.dy, t.labeled = dx, dy, true
 			s = strings.TrimSpace(s[len(m[0]):])
 			continue
 		}
@@ -327,20 +348,36 @@ func (c *chart) wardleyExtras(t *wardleyThing, s string) error {
 			s = strings.TrimSpace(s[end+1:])
 			continue
 		}
+		if rest, ok := keyword(s, "inertia"); ok {
+			t.decorators = append(t.decorators, "inertia")
+			s = rest
+			continue
+		}
 		return c.errorf("the text %q after a component", s)
 	}
 	return nil
 }
 
-// wardleyAdd adds a component or an anchor to a map.
-func (c *chart) wardleyAdd(w *wardleyMap, t *wardleyThing) error {
+// wardleyAdd adds a component or an anchor to a map by its id. A second
+// one with the id of the first takes its place in the map, and keeps the
+// offset of the label of the first when it gives none.
+func (c *chart) wardleyAdd(w *wardleyMap, t *wardleyThing, id string) error {
 	if t.name == "" {
 		return c.errorf("a component with no name")
 	}
-	if _, ok := w.byName[t.name]; ok {
-		return c.errorf("the component %s is defined twice", t.name)
+	if old, ok := w.byName[id]; ok && old.child == t.child {
+		if !t.labeled {
+			t.dx, t.dy, t.labeled = old.dx, old.dy, old.labeled
+		}
+		*old = *t
+		return nil
 	}
-	w.byName[t.name] = t
+	if _, ok := w.byName[id]; !ok || !t.child {
+		w.byName[id] = t
+	}
+	if _, ok := w.byName[t.name]; !ok {
+		w.byName[t.name] = t
+	}
 	w.things = append(w.things, t)
 	return nil
 }
@@ -360,20 +397,16 @@ func (c *chart) wardleyLink(w *wardleyMap, s string) error {
 		kind: "link", source: from.name, target: to.name, label: m[4],
 		x: from.evo, y: from.vis, x2: to.evo, y2: to.vis, dashed: m[2] == "-.->",
 	}
-	switch op := m[2]; {
-	case op == "+<>":
-		link.head, link.tail = true, true
-	case op == "+<":
-		link.tail = true
-	case strings.HasPrefix(op, "+"):
-		link.head = true
-		if text := strings.Trim(op[1:len(op)-1], "'"); text != "" {
+	if op, ok := strings.CutPrefix(m[2], "+"); ok {
+		link.head, link.tail = strings.HasSuffix(op, ">"), strings.Contains(op[strings.LastIndex(op, "'")+1:], "<")
+		if text := strings.Trim(op, "'<>"); text != "" {
 			if m[4] != "" {
 				return c.errorf("a link with two labels")
 			}
 			link.label = text
 		}
 	}
+	link.label = decodeName(link.label)
 	w.links = append(w.links, link)
 	return nil
 }
@@ -406,7 +439,7 @@ func (c *chart) wardleyNote(w *wardleyMap, s string) error {
 	if err != nil {
 		return err
 	}
-	w.notes = append(w.notes, map[string]any{"kind": "note", "text": m[1], "x": evo, "y": vis})
+	w.notes = append(w.notes, map[string]any{"kind": "note", "text": decodeName(m[1]), "x": evo, "y": vis})
 	return nil
 }
 
@@ -420,7 +453,7 @@ func (c *chart) wardleyAnnotation(w *wardleyMap, s string) error {
 	if err != nil {
 		return err
 	}
-	w.annotations = append(w.annotations, map[string]any{"kind": "annotation", "number": m[1], "text": m[4], "x": evo, "y": vis})
+	w.annotations = append(w.annotations, map[string]any{"kind": "annotation", "number": m[1], "text": decodeName(m[4]), "x": evo, "y": vis})
 	return nil
 }
 
@@ -453,13 +486,14 @@ func (c *chart) wardleyNumbers(s string, n int) ([]float64, error) {
 	return out, nil
 }
 
-// unquoteName removes the double quotes around a name.
+// unquoteName removes the quotes around a name, double or single, and
+// reads its entities.
 func unquoteName(s string) string {
 	s = strings.TrimSpace(s)
-	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
-		return s[1 : len(s)-1]
+	if len(s) >= 2 && (s[0] == '"' || s[0] == '\'') && s[len(s)-1] == s[0] {
+		s = s[1 : len(s)-1]
 	}
-	return s
+	return decodeName(s)
 }
 
 // layers returns the size, the encoding and the layers of the spec of a

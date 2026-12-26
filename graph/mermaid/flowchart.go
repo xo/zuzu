@@ -234,7 +234,7 @@ func (f *flowchart) parse() error {
 	}
 	// Properties in @{ and } can run over more lines, one property on each.
 	lines = joinProps(lines)
-	for _, l := range joinOpen(lines, `"`) {
+	for _, l := range joinPipes(joinOpen(tagQuotesIn(lines), `"`)) {
 		f.line = l.N
 		var sts []string
 		for _, st := range statements(l.Text) {
@@ -258,6 +258,28 @@ func (f *flowchart) parse() error {
 		return fmt.Errorf("a subgraph with no end: %w", ErrSyntax)
 	}
 	return f.finish()
+}
+
+// openPipe matches a line that ends inside the label of a link, after a
+// link and its first |.
+var openPipe = regexp.MustCompile(`(?:-[->xo]|=[=>xo]|~~~)\s*\|[^|]*$`)
+
+// joinPipes joins a line that ends inside the label of a link with the
+// lines after it, up to the | that ends the label.
+func joinPipes(lines []Line) []Line {
+	var out []Line
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		if openPipe.MatchString(l.Text) {
+			n := slices.IndexFunc(lines[i+1:], func(l Line) bool { return strings.Contains(l.Text, "|") })
+			for ; n >= 0; n-- {
+				i++
+				l.Text += "\n" + lines[i].Text
+			}
+		}
+		out = append(out, l)
+	}
+	return out
 }
 
 // accessibility takes the lines of accTitle and accDescr out of the

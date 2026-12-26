@@ -15,8 +15,8 @@ import (
 )
 
 // treemapNode matches a node of a treemap: a name in quotes, a class, a
-// value after a colon, and a class after the value.
-var treemapNode = regexp.MustCompile(`^("(?:[^"]*)"|'(?:[^']*)')\s*(?::::([\w-]+))?\s*(?::\s*([^:]+?))?\s*(?::::([\w-]+))?\s*;?$`)
+// value after a colon or a comma, and a class after the value.
+var treemapNode = regexp.MustCompile(`^("(?:[^"]*)"|'(?:[^']*)')\s*(?::::([\w-]+))?\s*(?:[:,]\s*([^:]+?))?\s*(?::::([\w-]+))?\s*;?$`)
 
 // treemapRow is a node of a treemap while the compiler reads it.
 type treemapRow struct {
@@ -61,7 +61,11 @@ func treemapChart(c *chart) (map[string]any, bool, error) {
 			if err != nil {
 				return nil, false, err
 			}
-			classes[name] = st
+			// The styles of a second classDef of a name add to the first.
+			if classes[name] == nil {
+				classes[name] = map[string]any{}
+			}
+			maps.Copy(classes[name], st)
 			continue
 		}
 		if next, ok, err := c.accessibility(c.d.Lines, i); ok || err != nil {
@@ -75,7 +79,7 @@ func treemapChart(c *chart) (map[string]any, bool, error) {
 		if m == nil {
 			return nil, false, c.errorf("the line %q is not a node of a treemap", l.Text)
 		}
-		r := &treemapRow{id: len(rows), name: m[1][1 : len(m[1])-1], class: m[2], indent: l.Indent, line: l.N}
+		r := &treemapRow{id: len(rows), name: decodeName(m[1][1 : len(m[1])-1]), class: m[2], indent: l.Indent, line: l.N}
 		if m[4] != "" {
 			r.class = m[4]
 		}

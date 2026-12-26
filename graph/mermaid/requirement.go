@@ -336,8 +336,9 @@ func (r *requirementDiagram) define(typ, rest string) error {
 		if classes, rest, err = r.list(cls); err != nil {
 			return err
 		}
+		rest = strings.TrimSpace(rest)
 	}
-	if strings.TrimSpace(rest) != "{" {
+	if rest, ok := strings.CutPrefix(rest, "{"); !ok || !reqComment(rest) {
 		return r.errorf("the definition of %s has no open brace at the end of its line", name)
 	}
 	b := &reqBox{name: name, typ: typ, element: typ == "Element"}
@@ -356,6 +357,13 @@ func (r *requirementDiagram) define(typ, rest string) error {
 		r.nodeClasses[name] = append(r.nodeClasses[name], classes...)
 	}
 	return nil
+}
+
+// reqComment reports whether the rest of a line holds no more than a
+// comment, which starts with # or %.
+func reqComment(s string) bool {
+	s = strings.TrimSpace(s)
+	return s == "" || s[0] == '#' || s[0] == '%'
 }
 
 // bodyLine reads a line of the body of a requirement or of an element, or
@@ -392,7 +400,7 @@ func (r *requirementDiagram) bodyLine(t string) error {
 		}
 		w := strings.ToLower(reqWordRE.FindString(rest))
 		v = words[w]
-		if v == "" || strings.TrimSpace(rest[len(w):]) != "" {
+		if v == "" || !reqComment(rest[len(w):]) {
 			return r.errorf("the %s %q", m[1], rest)
 		}
 	default:
@@ -400,7 +408,7 @@ func (r *requirementDiagram) bodyLine(t string) error {
 		if v, rest, err = r.value(rest); err != nil {
 			return err
 		}
-		if strings.TrimSpace(rest) != "" {
+		if !reqComment(rest) {
 			return r.errorf("%q after the %s of %s", rest, m[1], b.name)
 		}
 	}

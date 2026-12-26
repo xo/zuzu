@@ -129,15 +129,19 @@ func (k *kanban) settings() error {
 // are columns. Each other node is a card of the last column.
 func (k *kanban) parse() error {
 	c := k.c
-	var lines []Line
 	// A node can follow the keyword on its line, as in Mermaid.
-	if h := strings.TrimSpace(c.d.Header); h != "" {
-		lines = append(lines, Line{Text: h, N: c.d.N, Indent: 1})
-	}
-	lines = append(lines, c.d.Lines...)
+	lines := tagQuotesIn(c.d.headed())
 	for i := 0; i < len(lines); i++ {
 		l := lines[i]
 		c.line = l.N
+		next, ok, err := c.accessibility(lines, i)
+		if err != nil {
+			return err
+		}
+		if ok {
+			i = next
+			continue
+		}
 		s := l.Text
 		for {
 			done, err := k.statement(s, l)

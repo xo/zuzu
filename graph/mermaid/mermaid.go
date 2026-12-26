@@ -114,11 +114,16 @@ func Read(src string) (*Diagram, error) {
 	d := &Diagram{Config: map[string]any{}}
 	src = strings.ReplaceAll(src, "\r\n", "\n")
 	lines := strings.Split(src, "\n")
-	i := 0
-	for i < len(lines) && strings.TrimSpace(lines[i]) == "" {
-		i++
-	}
+	i := frontMatter(lines)
 	if i < len(lines) && strings.TrimSpace(lines[i]) == "---" {
+		// The line after the first --- can be the mark --- of a document
+		// of YAML, when a third --- ends the front matter.
+		if i+2 < len(lines) && strings.TrimSpace(lines[i+1]) == "---" && slices.ContainsFunc(lines[i+2:], func(l string) bool {
+			return strings.TrimSpace(l) == "---"
+		}) {
+			lines[i] = ""
+			i++
+		}
 		j := i + 1
 		for j < len(lines) && strings.TrimSpace(lines[j]) != "---" {
 			j++
@@ -162,9 +167,13 @@ func Read(src string) (*Diagram, error) {
 			}
 		}
 		slices.SortStableFunc(d.unread, func(a, b unread) int { return a.n - b.n })
-		i = j + 1
+		// The directives before the front matter stay in the body, so its
+		// lines go and the others keep their numbers.
+		for k := i; k <= j; k++ {
+			lines[k] = ""
+		}
 	}
-	body := strings.Join(lines[i:], "\n")
+	body := strings.Join(lines, "\n")
 	inits := map[string]any{}
 	for _, m := range directive.FindAllStringSubmatch(body, -1) {
 		var v map[string]any
@@ -181,7 +190,6 @@ func Read(src string) (*Diagram, error) {
 		inits["wrap"] = true
 		body = wrapDirective.ReplaceAllString(body, "")
 	}
-	n0 := i
 	split := strings.Split(body, "\n")
 	for k, l := range split {
 		t := strings.TrimSpace(l)
@@ -208,7 +216,11 @@ func Read(src string) (*Diagram, error) {
 			if d.Kind == "cynefin-beta:" {
 				d.Kind = "cynefin-beta"
 			}
-			d.N = n0 + k + 1
+			// Mermaid reads the keyword of an ishikawa in any case.
+			if k := strings.ToLower(d.Kind); k == "ishikawa" || k == "ishikawa-beta" {
+				d.Kind = k
+			}
+			d.N = k + 1
 			d.body = split[k:]
 			continue
 		}
@@ -226,7 +238,7 @@ func Read(src string) (*Diagram, error) {
 				indent += 3
 			}
 		}
-		d.Lines = append(d.Lines, Line{Text: t, N: n0 + k + 1, Indent: indent})
+		d.Lines = append(d.Lines, Line{Text: t, N: k + 1, Indent: indent})
 	}
 	if d.Kind == "" {
 		return nil, fmt.Errorf("no kind of diagram: %w", ErrSyntax)
@@ -240,6 +252,47 @@ func Read(src string) (*Diagram, error) {
 	}
 	merge(d.Config, inits)
 	return d, nil
+}
+
+// frontMatter returns the index of the line that opens the front matter,
+// or of the first line that is not blank when the source has none. Blank
+// lines, comments and directives can go before the front matter.
+func frontMatter(lines []string) int {
+	first := -1
+	for i := 0; i < len(lines); i++ {
+		t := strings.TrimSpace(lines[i])
+		if t != "" && first < 0 {
+			first = i
+		}
+		switch {
+		case t == "":
+		case t == "---":
+			return i
+		case strings.HasPrefix(t, "%%{"):
+			for !strings.Contains(lines[i], "}%%") {
+				if i++; i >= len(lines) {
+					return first
+				}
+			}
+			if !strings.HasSuffix(strings.TrimSpace(lines[i]), "}%%") {
+				return first
+			}
+		case strings.HasPrefix(t, "%%"):
+		default:
+			return first
+		}
+	}
+	return max(first, 0)
+}
+
+// headed returns the lines of the body, with the text after the keyword
+// as the first of them. A statement can follow the keyword on its line in
+// a few kinds of diagrams.
+func (d *Diagram) headed() []Line {
+	if d.Header == "" {
+		return d.Lines
+	}
+	return append([]Line{{Text: d.Header, N: d.N, Indent: 1}}, d.Lines...)
 }
 
 // estimate returns a measurer of text with the font of the look, the

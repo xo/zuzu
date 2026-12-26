@@ -13,13 +13,72 @@ import (
 
 var (
 	// radarAxis matches an axis of a radar: an id and a label in brackets.
-	radarAxis = regexp.MustCompile(`^([\w-]+)\s*(?:\[\s*"([^"]*)"\s*\])?$`)
+	radarAxis = regexp.MustCompile(`^([\w-]+)\s*(?:\[\s*(` + radarString + `)\s*\])?$`)
 	// radarCurve matches a curve of a radar: an id, a label in brackets and
 	// the values in braces.
-	radarCurve = regexp.MustCompile(`^([\w-]+)\s*(?:\[\s*"([^"]*)"\s*\])?\s*\{(.*)\}$`)
+	radarCurve = regexp.MustCompile(`(?s)^([\w-]+)\s*(?:\[\s*(` + radarString + `)\s*\])?\s*\{(.*)\}$`)
 	// cScale matches a color of the scale of the theme of Mermaid.
 	cScale = regexp.MustCompile(`^cScale(\d+)$`)
 )
+
+// radarString matches a string in double or single quotes, with escapes.
+const radarString = `"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'`
+
+// radarOptions are the statements of the options of a radar. One line can
+// hold several of them, with a comma between each two.
+var radarOptions = []string{"showLegend", "min", "max", "ticks", "graticule"}
+
+// radarLines returns the statements of a radar: each option of a line on
+// its own, and each axis or curve with the lines that it runs over.
+func radarLines(lines []Line) []Line {
+	var out []Line
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		word, _, _ := strings.Cut(l.Text, " ")
+		switch {
+		case word == "axis" || word == "curve":
+			for i+1 < len(lines) && (openQuote(l.Text) || strings.Count(l.Text, "{") > strings.Count(l.Text, "}")) {
+				i++
+				l.Text += "\n" + lines[i].Text
+			}
+			out = append(out, l)
+		case slices.Contains(radarOptions, word):
+			for _, part := range splitTop(l.Text) {
+				o := l
+				o.Text = part
+				out = append(out, o)
+			}
+		default:
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// radarLabel reads a label in quotes: its escapes, such as \n for a new
+// line, its entities, and the marks of a string of markdown.
+func radarLabel(s string) string {
+	if s == "" {
+		return ""
+	}
+	var b strings.Builder
+	for i := 1; i < len(s)-1; i++ {
+		if s[i] != '\\' {
+			b.WriteByte(s[i])
+			continue
+		}
+		i++
+		switch s[i] {
+		case 'n':
+			b.WriteByte('\n')
+		case 't', 'r':
+			b.WriteByte(' ')
+		default:
+			b.WriteByte(s[i])
+		}
+	}
+	return labelText(plainMarkdown(strings.TrimSpace(b.String())))
+}
 
 // radarEntry is an axis or a curve of a radar.
 type radarEntry struct {
@@ -57,7 +116,7 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 	minV, maxV := 0.0, math.NaN()
 	ticks := 5
 	polygon, legend := false, true
-	lines := c.d.Lines
+	lines := radarLines(c.d.Lines)
 	for i := 0; i < len(lines); i++ {
 		l := lines[i]
 		c.line = l.N
@@ -72,15 +131,9 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 				if m == nil {
 					return nil, false, c.errorf("the axis %q", part)
 				}
-				axes = append(axes, radarEntry{id: m[1], label: m[2]})
+				axes = append(axes, radarEntry{id: m[1], label: radarLabel(m[2])})
 			}
 		case "curve":
-			// The values of a curve can run over more lines, up to the
-			// brace that ends them.
-			for strings.Count(rest, "{") > strings.Count(rest, "}") && i+1 < len(lines) {
-				i++
-				rest += " " + lines[i].Text
-			}
 			// The curves read after the axes, since a curve can name them.
 			curveLines = append(curveLines, curveLine{rest, l.N})
 		case "showLegend":
@@ -138,7 +191,7 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 			if m == nil {
 				return nil, false, c.errorf("the curve %q", part)
 			}
-			e := radarEntry{id: m[1], label: m[2], values: make([]float64, len(axes))}
+			e := radarEntry{id: m[1], label: radarLabel(m[2]), values: make([]float64, len(axes))}
 			vals := splitTop(m[3])
 			if len(vals) != len(axes) {
 				return nil, false, c.errorf("the curve %s has %d values for %d axes", e.id, len(vals), len(axes))
@@ -228,15 +281,31 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 		if label == "" {
 			label = a.id
 		}
+		// A label of more lines grows down from its first line, so it moves
+		// up by the lines that go above its place.
+		var text any = label
+		if parts := strings.Split(label, "\n"); len(parts) > 1 {
+			rows := make([]any, len(parts))
+			for i, p := range parts {
+				rows[i] = strings.TrimSpace(p)
+			}
+			text = rows
+			switch grow := float64(len(parts)-1) * radarLine; baseline {
+			case "bottom":
+				lab[1] -= grow
+			case "middle":
+				lab[1] -= grow / 2
+			}
+		}
 		spokes = append(spokes, map[string]any{
-			"axis": a.id, "label": label, "x": cx, "y": cy, "x2": end[0], "y2": end[1],
+			"axis": a.id, "label": text, "x": cx, "y": cy, "x2": end[0], "y2": end[1],
 			"lx": lab[0], "ly": lab[1], "align": align, "baseline": baseline,
 		})
 	}
 	var shapes, points []any
 	var names []any
 	for _, e := range curves {
-		name := e.label
+		name := strings.ReplaceAll(e.label, "\n", " ")
 		if name == "" {
 			name = e.id
 		}
@@ -295,7 +364,7 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 		}}},
 		map[string]any{"type": "text", "name": "axisLabels", "from": map[string]any{"data": "axes"}, "style": []any{"zuzu.nodeLabel"}, "encode": map[string]any{"update": map[string]any{
 			"x": field("lx"), "y": field("ly"), "align": field("align"), "baseline": field("baseline"),
-			"fontWeight": map[string]any{"value": 600}, "text": field("label"),
+			"fontWeight": map[string]any{"value": 600}, "text": field("label"), "lineHeight": map[string]any{"value": radarLine},
 		}}},
 		map[string]any{"type": "path", "name": "curves", "from": map[string]any{"data": "curves"}, "encode": map[string]any{"update": map[string]any{
 			"path": field("path"), "fill": color, "stroke": color,
@@ -378,16 +447,29 @@ func radarValue(s string) (string, string, bool) {
 	return "", s, false
 }
 
+// radarLine is the height of a line of the label of an axis.
+const radarLine = 15
+
 // splitTop splits a list at its commas, except the commas inside quotes,
-// brackets and braces, and trims each part.
+// brackets and braces, and trims each part. A backslash in quotes escapes
+// the character after it, and a single quote opens a text only inside
+// brackets.
 func splitTop(s string) []string {
 	var parts []string
-	depth, quoted, start := 0, false, 0
+	var quote byte
+	depth, start, skip := 0, 0, false
 	for i := range len(s) {
 		switch ch := s[i]; {
-		case ch == '"':
-			quoted = !quoted
-		case quoted:
+		case skip:
+			skip = false
+		case quote != 0 && ch == '\\':
+			skip = true
+		case quote != 0:
+			if ch == quote {
+				quote = 0
+			}
+		case ch == '"' || ch == '\'' && depth > 0:
+			quote = ch
 		case ch == '[' || ch == '{':
 			depth++
 		case ch == ']' || ch == '}':

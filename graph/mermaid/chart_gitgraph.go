@@ -219,6 +219,9 @@ func (g *gitGraph) parse() error {
 // header reads the rest of the first line: a colon, a direction and a
 // colon, or a statement, as in gitGraph LR: or gitGraph: commit.
 func (g *gitGraph) header(h string) error {
+	if _, ok, err := g.c.accessibility([]Line{{Text: h, N: g.c.d.N}}, 0); ok || err != nil {
+		return err
+	}
 	if rest, ok := strings.CutPrefix(h, ":"); ok {
 		return g.line(rest)
 	}

@@ -471,7 +471,13 @@ error with its line and column.
 ## Mermaid
 
 zuzu reads Mermaid 12.3.0. The test fixtures compare zuzu with `mmdc` of
-mermaid-cli 12.2.0, which bundles Mermaid 12.3.0.
+mermaid-cli 12.2.0, which bundles Mermaid 12.3.0. zuzu also reads the
+syntax that Mermaid 13.0.0 adds to these kinds, as each section says.
+zuzu does not read the kinds `json`, `yaml` and `c4-beta` of Mermaid 13, or
+a diagram inside a diagram.
+
+Mermaid 13 draws many mistakes with a warning, such as a link to a name
+that nothing defines. zuzu keeps such a mistake as an error or an issue.
 
 ### Every kind
 
@@ -493,6 +499,10 @@ does not read is an issue. `displayMode` of the front matter goes in the
 config too, and the gantt reads it there. Mermaid ignores each other key
 of the front matter, such as `gantt:` or `theme:`, and each one is an
 issue, except a hint of the look or the layout.
+
+Blank lines, comments and directives can go before the front matter, as in
+Mermaid 13. A second `---` right after the first one is the mark of a
+document of YAML when a third `---` ends the front matter.
 
 The front matter is YAML. zuzu reads maps by their indent, a map in
 braces, as `{curve: linear}`, and a value in quotes or plain. A value can
@@ -888,6 +898,11 @@ or `o.-o`. Another mark, as in `<---`, draws no arrow at the start and
 makes a link with no text one rank longer. A link with text whose marks do
 not agree, as in `<-- Text ---`, draws as `-->`, as in Mermaid.
 
+The label of a link between two `|` can run over more lines. A tag in a
+label in double quotes can have attributes in double quotes, as
+`A["<img src="a.png"/> Logo"]`, and it draws as it is written. A mindmap
+and a kanban read such a tag too.
+
 The text of a label can hold `<br>` as a new line, an entity such as
 `#quot;` or `#35;`, and a string of markdown in backquotes, which draws
 without its marks: its text between two stars or two underscores in bold,
@@ -1259,6 +1274,7 @@ line.
 | an alias | `p[Person]`, `p["A person"]`. An entity code, such as `#quot;` or `#35;`, draws as its character, in the alias and in the name |
 | attributes | `CUSTOMER {`, then an attribute on each line, then `}` |
 | an attribute | a type and a name, each one word: `string name`, `string(99) note`, `string[] parts` |
+| a name of an attribute with other characters | the name in backquotes: ``string `check-in date` `` |
 | the keys of an attribute | `PK`, `FK`, `UK` after the name, one or more, as `PK, FK`. Another word after the name is an error, as in Mermaid. So a type with a space, such as `character varying`, is an error |
 | the comment of an attribute | `string name PK "the full name"` |
 | a relationship | `CUSTOMER \|\|--o{ ORDER : places`, with an optional label after the colon |
@@ -1342,7 +1358,7 @@ statement ends at a new line, or at the end brace of a body.
 | the type of a relation | `contains`, `copies`, `derives`, `satisfies`, `verifies`, `refines` or `traces` |
 | a class of style | `classDef hot fill:#f96`, then `class a,b hot`, `a:::hot` or `requirement a:::hot {` |
 | a style of a requirement or an element | `style a fill:#f9f,stroke:#333` |
-| a comment | `%% a comment`, or a line that starts with `#` |
+| a comment | `%% a comment`, a line that starts with `#` or `%`, or a `#` or a `%` after an open brace, a risk, a method or a text in quotes |
 | the text for a screen reader | `accTitle: Reqs`, `accDescr: The requirements`, `accDescr { ... }` |
 
 The keywords, the risks and the methods of verification match in any
@@ -2074,7 +2090,8 @@ the source draws once, with its label.
 #### pie
 
 `showData`, and `title` on the first line or on a line of its own. A slice
-is `"label" : value`. With `showData`, the legend shows each value. zuzu
+is `"label" : value`, with the label in double or single quotes. A string
+of markdown, as ``"`**a**`"``, draws as text with no marks. With `showData`, the legend shows each value. zuzu
 reads `pie.textPosition`, `pie.donutHole`, `pie.legendPosition` and the
 colors `pie1` and on. A negative value is an error. Mermaid drops a
 second slice with the same label, and so does zuzu, with no issue (D32).
@@ -2120,7 +2137,9 @@ box does not fit, the label goes outside the pie:
 `horizontal` or `vertical` after the keyword, `title`, an `x-axis` of
 categories, `[a, b, c]`, or of a range, `"title" 1 --> 10`, a `y-axis` with
 a title and a range, and series of `bar` and `line`, each with a name or
-not. A value of a line can have a label, `[540 "PaLM"]`. Mermaid draws
+not. A title, a name and a category can be words with no quotes, as
+`x-axis Big Months [jan feb, mar]`. They draw with one space between each
+two words, as in Mermaid 13. A value of a line can have a label, `[540 "PaLM"]`. Mermaid draws
 no label of a value of a bar, and zuzu drops it with no issue (D32). zuzu
 reads the
 settings `xyChart.width`, `height`, `chartOrientation`, `showLegend`,
@@ -2295,7 +2314,7 @@ the left, as its look does.
 #### journey
 
 `title`, `section`, and steps, `Name: score: actor, actor`, with a score
-from 1 to 5. A score outside 1 to 5 is an error. A score that is not a
+from 0 to 5. A score outside 0 to 5 is an error. A score that is not a
 number, such as `size: 2rem`, is an issue. The step draws with its name
 and no face, and Mermaid draws its face in no place. A user journey with no
 step draws its title alone, as in Mermaid.
@@ -2314,16 +2333,33 @@ with a hyphen. zuzu measures the text in the bundled font.
 A place is `[visibility, evolution]`, each from 0 to 1. zuzu reads `title`,
 `size`, `evolution` with the names of its stages, `anchor`, `component`
 with `label` offsets and the decorators `build`, `buy`, `outsource`,
-`market` and `inertia`, the links `->`, `-->`, `-.->`, `+>`, `+<`, `+<>`
-and `+'text'>` with `; label`, `evolve`, `pipeline`, `note`,
+`market` and `inertia`, the links `->`, `-->`, `-.->`, `+>`, `+<`, `+<>`,
+`+'text'>`, `+'text'<` and `+'text'<>` with `; label`, `evolve`, `pipeline`, `note`,
 `annotation`, `annotations`, `accelerator` and `deaccelerator`. The name
 of an accelerator or a deaccelerator is in double quotes or not, as
 `deaccelerator License Play [0.13, 0.78]`.
 
+zuzu also reads these forms of Mermaid 13:
+
+1. A statement can follow the keyword on its line.
+2. A name can be in double or single quotes. A name in quotes can hold the
+   marks of a link, such as `->` and `;`. An entity, such as `#amp;` or
+   `&amp;`, reads as its character in a name and in a text.
+3. `inertia` can stand with no parentheses after a component.
+4. A second component with the name of the first takes its place in the
+   map. It keeps the offset of the label of the first when it gives none.
+5. `Kettle_Electric` names the component `Electric` of the pipeline
+   `Kettle`.
+6. A second name of a stage can follow its end, as `Custom@0.4 / Emerging`.
+
+A stage of `evolution` can have no end. Then the last stage ends at 1, and
+the others share the space between the ends around them. Mermaid 13 ignores
+every end when one is not given, and draws stages of one width.
+
 #### sankey
 
-Lines of CSV, `source,target,value`, with quotes as RFC 4180 says. zuzu
-reads `sankey.width`, `height`, `nodeAlignment`, `nodeWidth`,
+Lines of CSV, `source,target,value`, with quotes as RFC 4180 says. A name
+in quotes can run over more lines, and draws on one line. zuzu reads `sankey.width`, `height`, `nodeAlignment`, `nodeWidth`,
 `nodePadding`, `showValues`, `prefix`, `suffix`, `nodeColors`, `linkColor`
 and `labelStyle`.
 
@@ -2349,7 +2385,8 @@ rule.
 
 #### radar-beta
 
-`title`, `axis` with ids and labels, `a["Label"]`, on one line or more,
+`title`, `axis` with ids and labels, `a["Label"]` or `a['Label']`, on one
+line or more,
 `curve` with values by place, `{1, 2, 3}`, or by axis, `{a: 1, b: 2}` or
 `{a 1, b 2}`, on one line or more up to the closing brace,
 `min`, `max`, `ticks`, `showLegend`, and `graticule` `circle` or
@@ -2359,10 +2396,18 @@ rule.
 axes, as in Mermaid. With two axes, a curve is a line, and with one or
 none, it is a point or nothing.
 
+A line can hold more than one option, as `ticks 3, max 4`. The last value of
+an option wins. In a label, `\n`, a new line and `<br>` start a new line on
+an axis, and draw as a space in the legend. A backslash before a quote
+keeps the quote in the label. A string of markdown draws as text with no
+marks.
+
 #### treemap
 
-Names in quotes, nested by their indent with spaces or tabs, and a value
-on a leaf, `"Leaf": 12`. `classDef` and `:::class` style a node with
+Names in double or single quotes, nested by their indent with spaces or
+tabs, and a value on a leaf after a colon or a comma, `"Leaf": 12` or
+`"Leaf", 12`. An entity in a name reads as its character. The styles of a
+second `classDef` of a name add to the first. `classDef` and `:::class` style a node with
 `fill`, `stroke`, `stroke-width`, `stroke-dasharray` and `color`. Mermaid
 splits a style at commas, so the lengths of `stroke-dasharray` have spaces
 between them, as `stroke-dasharray:5 3`. A comma after a backslash is a
@@ -2506,7 +2551,8 @@ it is opaque, so that the text on it reads in both modes.
 The indent of each line makes the tree. The first node is the root. Each
 other node is a child of the last node above it with a smaller indent. A
 node with no such node above it is a second root, which is an error. A tab
-counts as 4 spaces.
+counts as 4 spaces. The root can follow the keyword on its line, as
+`mindmap Project`.
 
 | Source | Shape |
 | --- | --- |
@@ -2595,7 +2641,7 @@ a curve in the color of its branch, and it gets thinner at each depth.
 | an alignment | `align row a b c`, `align column a b` |
 | a title | `title Services` |
 
-A side is `L`, `R`, `T` or `B`. A title in brackets can be in quotes. An
+A statement can follow the keyword on its line, as in Mermaid 13. A side is `L`, `R`, `T` or `B`. A title in brackets can be in quotes. An
 edge joins two services or junctions. These are errors, as in Mermaid: a
 second item with an id, a parent that is not a group, a parent that no
 group statement declares, a group in a group that comes after it, an edge
@@ -2765,10 +2811,11 @@ line is a statement too, so `block-beta bogus` is a block named `bogus`.
 | the number of columns of a grid | `columns 3`, `columns auto` |
 | one cell of space, or more | `space`, `space:3` |
 | a composite block with an id, a label and a width | `block:group1["Group"]:2 ... end` |
+| a link after a composite block, before its statements | `block:a --> b ... end` |
 | a composite block with no id | `block ... end` |
 | a block arrow, with its directions | `arrow<["Label"]>(right)`, `arrow<["Label"]>(x, down)` |
 | an edge, with or without a label | `a --> b`, `a -- "label" --> b` |
-| a class of style, its use, and a style of a block | `classDef blue fill:#66f`, `class a,b blue`, `style a fill:#f9f` |
+| a class of style, its use, and a style of a block | `classDef blue fill:#66f`, `class a,b blue`, `style a,b fill:#f9f` |
 
 The shapes are those of the flowchart: `["…"]` a rectangle, `("…")` round
 corners, `(("…"))` a circle, `((("…")))` a double circle, `{"…"}` a
@@ -2779,7 +2826,7 @@ trapezoid. Another pair of delimiters draws a rectangle, as in Mermaid. A
 block arrow points `right`, `left`, `up` or `down`, `x` is right and left,
 and `y` is up and down. A link is `---`, `-->`, `<-->`, `--o` or `--x`,
 thick with `=` in place of `-`, and dotted as `-.-` or `-.->`. A label is
-plain text. `<br>` breaks it, and an entity of HTML, such as `&lt;`, reads
+plain text, and a string of markdown draws with no marks. `<br>` breaks it, and an entity of HTML, such as `&lt;`, reads
 as its character.
 
 zuzu places the blocks as Mermaid 12.3.0 does:
@@ -2789,7 +2836,9 @@ zuzu places the blocks as Mermaid 12.3.0 does:
 2. A block with no label shows its id. A block that a link names and no
    statement declares joins the grid where the link is.
 3. A second statement of a block sets its shape and its label, and the
-   block stays in its first cell. Its width does not change.
+   block stays in its first cell. Its width does not change. A second
+   composite block with an id adds its blocks to the first. A block with
+   the id of a later composite block becomes that composite block.
 4. The width of a block with a link after it, as in `a:2 --> b`, does not
    count, as in Mermaid.
 5. A block that is wider than the columns left in its row takes the rest
@@ -2826,12 +2875,11 @@ an issue, and so is a class of an id that is not a block. zuzu reads
 default.
 
 These are errors, as in Mermaid: a diagram with no statement, a label that
-is not in double quotes, an empty label, a label of markdown, a block arrow
-with no direction, `accTitle`, `accDescr` and `linkStyle`, a composite
-block with no statement or no `end`, an `end` with no block, a second
-composite block with an id that is taken, a style of more than one block,
-as `style a,b fill:#f00`, and a style of an id that is not a block. A shape
-on a composite block is an issue, and so is an edge from a block to
+is not in double quotes, an empty label, a block arrow with no direction,
+`accTitle`, `accDescr` and `linkStyle`, a composite block with no statement
+or no `end`, and an `end` with no block. zuzu also keeps `columns 0` and the
+width `:0` as errors, and Mermaid 13 reads them as `auto` and 1. A style of
+an id that is not a block is an issue. A shape on a composite block is an issue, and so is an edge from a block to
 itself.
 
 The look is the look of zuzu. A block is a shape with a tint of the first
@@ -2953,12 +3001,14 @@ of its own.
 | `UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")` | the number of elements and of boundaries in a row |
 | `title Text`, `accTitle: Text` | the title. The last of the two wins, as in Mermaid 12.3 |
 | `accDescr: Text`, `accDescr { ... }`, `accDescription Text` | the description of the Vega spec |
+| `direction LR` | the order in which the diagram, or the boundary that holds the statement, fills. The direction is `TB`, `BT`, `LR` or `RL` |
 
 The arguments of a statement are in parentheses right after its keyword,
 with commas between them. An argument is a text in double quotes or a text
-with no quotes. A text with no quotes runs to the next comma, as in
-Mermaid. So `Person(a)` takes the `)` and the lines after it, up to the
-next comma, and it is an error when no comma comes. Two commas, or `""`,
+with no quotes. A text with no quotes runs to the next comma, to the `)`
+that ends the statement, or to the end of its line, as in Mermaid 13. A pair
+of parentheses in it is a part of the text. A string of markdown, as
+``"`**a**`"``, draws as text with no marks. Two commas, or `""`,
 give an empty argument. Each argument has a place, as the table shows.
 Mermaid ignores an argument after the last place, and so does zuzu, with
 no issue (D32).
@@ -2995,6 +3045,12 @@ zuzu places the elements and the boundaries as Mermaid 12.3 does:
    count of elements of the boundary before it, as in Mermaid.
 3. Boundaries fill a row up to `c4BoundaryInRow`, 2 by default. The width
    of 800 pixels splits between the boundaries of a row.
+   `direction` changes the lines, as in Mermaid 13. With `TB`, the default,
+   the lines are rows from the top. With `BT`, the rows go from the bottom.
+   With `LR`, the lines are columns from the left, and with `RL`, columns
+   from the right. The boundaries come after the elements in the same order.
+   A boundary with no direction takes the direction of the boundary around
+   it, and the last `direction` in a boundary wins.
 4. An element is `c4.width` wide at least, 216 by default, with
    `c4.c4ShapePadding` around its texts, 20 by default. The first element
    of a row is `c4.c4ShapeMargin` from the edge of its boundary, 50 by
@@ -3021,9 +3077,8 @@ issue.
 These are errors, as in Mermaid: a diagram with no statement, a text after
 the keyword, a statement with no `(` right after its keyword or with no
 arguments, a text with no end quote, a named argument with an empty value,
-two statements on a line, a word that is not a keyword, a line with
-`direction` and `TB`, `BT`, `LR` or `RL`, a boundary with no `{`, a
-statement on the line of a `{`, an empty boundary, a boundary that starts
+two statements on a line, a word that is not a keyword, a boundary with no
+`{`, a statement on the line of a `{`, an empty boundary, a boundary that starts
 with a title, a `}` with no boundary, a boundary with no `}`, and a
 relationship to an alias that is not an element or a boundary. zuzu also
 makes these errors, which draw wrong in Mermaid: a named argument in the
@@ -3045,9 +3100,7 @@ an element or of a relationship that does not exist yet.
 Mermaid 12.3 does not draw the `title` of the front matter in a C4
 diagram, and neither does zuzu. The `title` of the diagram draws.
 
-zuzu draws a C4 diagram in other ways than Mermaid in three places. A
-comment after a statement on its line is a comment, and Mermaid reads it
-as an error. A boundary with a fill draws under
+zuzu draws a C4 diagram in other ways than Mermaid in two places. A boundary with a fill draws under
 its elements, and Mermaid draws it over them. The texts are in the sizes
 of zuzu, so the boxes are smaller than in Mermaid.
 
@@ -3066,7 +3119,7 @@ element, a boundary or a relationship a link (D32).
 
 #### ishikawa
 
-The keywords are `ishikawa` and `ishikawa-beta`. An ishikawa diagram, or
+The keywords are `ishikawa` and `ishikawa-beta`, in any case. An ishikawa diagram, or
 fishbone, draws a problem at the head of a spine. The causes of the
 problem are bones off the spine, and the causes of a cause are smaller
 bones off its bone.
@@ -3291,8 +3344,9 @@ zuzu reads the statements as the grammar of Mermaid 12.3 reads them:
    node. `ticket`, `assigned` and `priority` draw on a card. Mermaid draws
    nothing for `icon` and for each other key, and zuzu reads them with no
    issue (D32).
-5. `accTitle`, `accDescr` and `title` are not statements of a kanban.
-   Mermaid reads each as the text of a node, and so does zuzu.
+5. `accTitle: Text`, `accDescr: Text` and `accDescr { ... }` give the
+   description of the Vega spec and draw no card, as in Mermaid 13. `title`
+   is not a statement of a kanban, and it reads as the text of a node.
 
 These are errors, as in Mermaid: two nodes on a line, a text after a node,
 a shape with no text or with no end, a space between a string and the end

@@ -209,16 +209,11 @@ func (p *c4Diagram) inside(parent *c4Bounds, list []*c4Boundary) {
 			}
 			cur.set(x, cur.starty)
 		}
-		n := 0
+		var elems []*c4Elem
 		for _, e := range p.elems {
 			if e.parent == bd.alias {
-				p.insert(cur, e)
-				n++
+				elems = append(elems, e)
 			}
-		}
-		if n > 0 {
-			cur.stopx += p.margin
-			cur.stopy += p.margin
 		}
 		var kids []*c4Boundary
 		for _, k := range p.bounds[1:] {
@@ -226,12 +221,121 @@ func (p *c4Diagram) inside(parent *c4Bounds, list []*c4Boundary) {
 				kids = append(kids, k)
 			}
 		}
-		if len(kids) > 0 {
-			p.inside(cur, kids)
+		dir := p.direction(bd)
+		if dir == "LR" || dir == "RL" {
+			p.columns(cur, elems, kids)
+		} else {
+			for _, e := range elems {
+				p.insert(cur, e)
+			}
+			if len(elems) > 0 {
+				cur.stopx += p.margin
+				cur.stopy += p.margin
+			}
+			if len(kids) > 0 {
+				p.inside(cur, kids)
+			}
+		}
+		if dir == "BT" || dir == "RL" {
+			p.mirror(elems, kids, dir == "RL")
 		}
 		bd.x, bd.y, bd.w, bd.h = cur.startx, cur.starty, cur.stopx-cur.startx, cur.stopy-cur.starty
 		parent.stopy = max(cur.stopy+p.margin, parent.stopy)
 		parent.stopx = max(cur.stopx+p.margin, parent.stopx)
+	}
+}
+
+// direction returns the direction of a boundary: its own, or that of the
+// boundary around it.
+func (p *c4Diagram) direction(b *c4Boundary) string {
+	for b.direction == "" && b.alias != c4Global {
+		b = p.boundBy[b.parent]
+	}
+	return b.direction
+}
+
+// columns places the elements and the boundaries of a boundary with the
+// direction LR: in columns of c4ShapeInRow elements from left to right, and
+// then in columns of c4BoundaryInRow boundaries.
+func (p *c4Diagram) columns(cur *c4Bounds, elems []*c4Elem, kids []*c4Boundary) {
+	m := p.margin
+	top := cur.starty + 2*m
+	x, y, right := cur.startx+m, top, cur.startx
+	for i, e := range elems {
+		if i > 0 && i%p.shapeInRow == 0 {
+			x, y = right+2*m, top
+		}
+		e.x, e.y = x, y
+		y += e.h + 2*m
+		right = max(right, e.x+e.w)
+		cur.stopy = max(cur.stopy, e.y+e.h+m)
+	}
+	x, y = right+m, top
+	for i, k := range kids {
+		// The box of a boundary depends on its texts and on what it holds,
+		// so it goes to a place of its own first.
+		at := &c4Bounds{limit: cur.limit}
+		at.set(cur.startx, cur.starty)
+		p.inside(at, kids[i:i+1])
+		if i > 0 && i%p.boundaryInRow == 0 {
+			x, y = right+m, top
+		}
+		p.shift(k, x-k.x, y-k.y)
+		y += k.h + m
+		right = max(right, k.x+k.w)
+		cur.stopy = max(cur.stopy, k.y+k.h+m)
+	}
+	cur.stopx = max(cur.stopx, right+m)
+}
+
+// shift moves a boundary and all that it holds.
+func (p *c4Diagram) shift(b *c4Boundary, dx, dy float64) {
+	b.x, b.y = b.x+dx, b.y+dy
+	for _, e := range p.elems {
+		if e.parent == b.alias {
+			e.x, e.y = e.x+dx, e.y+dy
+		}
+	}
+	for _, k := range p.bounds[1:] {
+		if k.parent == b.alias {
+			p.shift(k, dx, dy)
+		}
+	}
+}
+
+// mirror turns the order of the lines of a boundary around: its columns for
+// the direction RL, or its rows for BT. What a boundary in it holds keeps
+// its own order.
+func (p *c4Diagram) mirror(elems []*c4Elem, kids []*c4Boundary, across bool) {
+	lo, hi := math.Inf(1), math.Inf(-1)
+	span := func(at, size float64) { lo, hi = min(lo, at), max(hi, at+size) }
+	for _, e := range elems {
+		if across {
+			span(e.x, e.w)
+		} else {
+			span(e.y, e.h)
+		}
+	}
+	for _, k := range kids {
+		if across {
+			span(k.x, k.w)
+		} else {
+			span(k.y, k.h)
+		}
+	}
+	for _, e := range elems {
+		if across {
+			e.x = lo + hi - e.x - e.w
+		} else {
+			e.y = lo + hi - e.y - e.h
+		}
+	}
+	for _, k := range kids {
+		if across {
+			p.shift(k, lo+hi-2*k.x-k.w, 0)
+		} else {
+			p.shift(k, 0, lo+hi-2*k.y-k.h)
+		}
 	}
 }
 

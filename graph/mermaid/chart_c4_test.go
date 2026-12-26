@@ -335,16 +335,13 @@ func TestC4Errors(t *testing.T) {
 		"C4Context",
 		"C4Context foo\nPerson(a, \"A\")",
 		"C4Context\nPerson (a, \"A\")",
-		"C4Context\nPerson(a)\n",
 		"C4Context\nPerson()\n",
-		"C4Context\nPerson(a, \"A\" )\n",
 		"C4Context\nPerson(a, \"A)\n",
 		"C4Context\nPerson(a, $descr=)\n",
 		"C4Context\nPerson(a, $descr=\"\")\n",
 		"C4Context\nPerson(a, \"A\"); Person(b, \"B\")\n",
 		"C4Context\nPerson(a, \"A\") Person(b, \"B\")\n",
 		"C4Context\nfoo\n",
-		"C4Context\nPerson(a, \"direction LR\")\n",
 		"C4Context\nPerson(a, \"A\")\nRel(a, z, \"uses\")\n",
 		"C4Context\nPerson(a, \"A\")\nRel(a, global, \"uses\")\n",
 		"C4Context\nSystem_Boundary(b, \"B\") {\n}\n",
@@ -357,7 +354,6 @@ func TestC4Errors(t *testing.T) {
 		"C4Context\nBoundary(global, \"G\") {\nPerson(a, \"A\")\n}\n",
 		"C4Context\nPerson($alias=\"a\", \"A\")\n",
 		"C4Context\nC4Container\n",
-		"C4Context\ntitle T; x\n",
 	}
 	for _, src := range tests {
 		if _, err := chartOf(src, false); !errors.Is(err, mermaid.ErrSyntax) {

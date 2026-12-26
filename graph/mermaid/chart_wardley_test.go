@@ -187,7 +187,6 @@ func TestWardleyErrors(t *testing.T) {
 		"wardley-beta\ncomponent A [0.5, x]\n",
 		"wardley-beta\ncomponent A [0.5, 0.5] (rent)\n",
 		"wardley-beta\ncomponent A [0.5, 0.5] extra\n",
-		"wardley-beta\ncomponent A [0.5, 0.5]\ncomponent A [0.6, 0.6]\n",
 		"wardley-beta\ncomponent A [0.5, 0.5]\nA -> B\n",
 		"wardley-beta\ncomponent A [0.5, 0.5]\nevolve B 0.8\n",
 		"wardley-beta\ncomponent A [0.5, 0.5]\nA -.- (0.7, 0.6)\n",

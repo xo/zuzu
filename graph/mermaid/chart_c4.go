@@ -57,7 +57,10 @@ type c4Boundary struct {
 
 	// The layout: the label, the type and the description, each at its
 	// offset from the top of the box, and the box.
-	texts      []*c4Text
+	texts []*c4Text
+	// direction is TB, BT, LR or RL, or "" for the direction of the boundary
+	// around it.
+	direction  string
 	x, y, w, h float64
 }
 
@@ -114,6 +117,7 @@ const (
 	c4Title
 	c4AccTitle
 	c4AccDescr
+	c4Direction
 	c4Call
 )
 
@@ -171,9 +175,9 @@ var c4Words = map[string]string{
 // The tokens of a C4 diagram, in the order in which Mermaid 12.3 tries
 // them.
 var (
-	c4DirectionRE = regexp.MustCompile(`^[^\n]*direction\s+(?:TB|BT|RL|LR)`)
-	c4TitleRE     = regexp.MustCompile(`^title\s[^#\n;]+`)
-	c4AccDescRE   = regexp.MustCompile(`^accDescription\s[^#\n;]+`)
+	c4DirectionRE = regexp.MustCompile(`^direction\s+(TB|BT|RL|LR)\b`)
+	c4TitleRE     = regexp.MustCompile(`^title\b[^\n]*`)
+	c4AccDescRE   = regexp.MustCompile(`^accDescription\b[^\n]*`)
 	c4AccTitleRE  = regexp.MustCompile(`^accTitle\s*:\s*`)
 	c4AccDescrRE  = regexp.MustCompile(`^accDescr\s*:\s*`)
 	c4AccBlockRE  = regexp.MustCompile(`^accDescr\s*\{\s*`)
@@ -342,16 +346,19 @@ func (p *c4Diagram) lex() (c4Token, error) {
 		}
 		switch {
 		case c4DirectionRE.MatchString(rest):
-			return t, p.errorAt(t.pos, "a direction, which a C4 diagram does not read, as in Mermaid")
+			m := c4DirectionRE.FindStringSubmatch(rest)
+			p.pos += len(m[0])
+			t.kind, t.text = c4Direction, m[1]
+			return t, nil
 		case c4TitleRE.MatchString(rest):
 			m := c4TitleRE.FindString(rest)
 			p.pos += len(m)
-			t.kind, t.text = c4Title, m[len("title "):]
+			t.kind, t.text = c4Title, c4String(m[len("title"):])
 			return t, nil
 		case c4AccDescRE.MatchString(rest):
 			m := c4AccDescRE.FindString(rest)
 			p.pos += len(m)
-			t.kind, t.text = c4AccDescr, m[len("accDescription "):]
+			t.kind, t.text = c4AccDescr, m[len("accDescription"):]
 			return t, nil
 		case c4AccTitleRE.MatchString(rest):
 			p.pos += len(c4AccTitleRE.FindString(rest))
@@ -403,6 +410,37 @@ func (p *c4Diagram) lex() (c4Token, error) {
 	}
 }
 
+// c4String returns a text, with no quotes and no marks when it is a string
+// of markdown, "`text`".
+func c4String(s string) string {
+	t := strings.TrimSpace(s)
+	if len(t) >= 4 && strings.HasPrefix(t, "\"`") && strings.HasSuffix(t, "`\"") {
+		return plainMarkdown(t[1 : len(t)-1])
+	}
+	return s
+}
+
+// c4ValueEnd returns the end of a value with no quotes: the next comma, the
+// parenthesis that closes the statement, or the end of the line. A pair of
+// parentheses in the value is a part of it.
+func c4ValueEnd(s string) int {
+	depth := 0
+	for i := range len(s) {
+		switch s[i] {
+		case '(':
+			depth++
+		case ')':
+			if depth == 0 {
+				return i
+			}
+			depth--
+		case ',', '\n':
+			return i
+		}
+	}
+	return len(s)
+}
+
 // firstWord returns the text up to the first white space.
 func firstWord(s string) string {
 	if i := strings.IndexAny(s, " \t\n"); i >= 0 {
@@ -412,9 +450,8 @@ func firstWord(s string) string {
 }
 
 // arguments reads the arguments of a statement in parentheses, right
-// after its keyword, as Mermaid 12.3 reads them. A value in double quotes
-// or a named value runs to its end quote, and any other value runs to the
-// next comma, even past the closing parenthesis and the end of its line.
+// after its keyword. A value in double quotes or a named value runs to its
+// end quote, and any other value as c4ValueEnd says.
 func (p *c4Diagram) arguments(t c4Token) ([]c4Attr, error) {
 	rest := p.src[p.pos:]
 	if !strings.HasPrefix(rest, "(") {
@@ -452,7 +489,7 @@ func (p *c4Diagram) arguments(t c4Token) ([]c4Attr, error) {
 			if end < 0 {
 				return nil, p.errorAt(t.pos, "a text of %s with no end quote", t.word)
 			}
-			attrs = append(attrs, c4Attr{value: strings.TrimSpace(p.src[p.pos : p.pos+end])})
+			attrs = append(attrs, c4Attr{value: plainMarkdown(strings.TrimSpace(p.src[p.pos : p.pos+end]))})
 			p.pos += end + 1
 		case c4NamedRE.MatchString(rest):
 			p.pos += len(c4NamedRE.FindString(rest))
@@ -472,15 +509,27 @@ func (p *c4Diagram) arguments(t c4Token) ([]c4Attr, error) {
 			if end <= 0 {
 				return nil, p.errorAt(t.pos, "the named argument $%s of %s with an empty value or no end quote", key, t.word)
 			}
-			attrs = append(attrs, c4Attr{key: key, value: strings.TrimSpace(p.src[p.pos : p.pos+end]), named: true})
+			attrs = append(attrs, c4Attr{key: key, value: plainMarkdown(strings.TrimSpace(p.src[p.pos : p.pos+end])), named: true})
 			p.pos += end + 1
 		default:
-			end := strings.IndexByte(rest, ',')
-			if end < 0 {
-				return nil, p.errorAt(t.pos, "%s with no closing parenthesis: a text not in quotes runs to the next comma", t.word)
+			// White space and new lines can go before a value and before the
+			// closing parenthesis.
+			if at := len(rest) - len(strings.TrimLeft(rest, " \t\n")); at > 0 && (at == len(rest) || strings.IndexByte(`)"$`, rest[at]) >= 0) {
+				p.pos += at
+				continue
+			} else if at > 0 && strings.Contains(rest[:at], "\n") {
+				p.pos += at
+				rest = rest[at:]
 			}
+			end := c4ValueEnd(rest)
 			attrs = append(attrs, c4Attr{value: strings.TrimSpace(rest[:end])})
 			p.pos += end
+			if strings.HasPrefix(rest[end:], "\n") {
+				if next := strings.TrimLeft(rest[end:], " \t\n"); next == "" || next[0] != ',' && next[0] != ')' {
+					return nil, p.errorAt(t.pos, "%s with no closing parenthesis", t.word)
+				}
+				p.pos += len(rest[end:]) - len(strings.TrimLeft(rest[end:], " \t\n"))
+			}
 		}
 	}
 }
@@ -573,6 +622,10 @@ func (p *c4Diagram) statement() error {
 		return nil
 	case c4AccDescr:
 		p.c.acc = append(p.c.acc, strings.TrimSpace(t.text))
+		return nil
+	case c4Direction:
+		// The last direction in a boundary wins.
+		p.boundBy[p.current].direction = t.text
 		return nil
 	case c4Call:
 	case c4Kind:

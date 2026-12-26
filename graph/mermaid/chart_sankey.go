@@ -25,11 +25,16 @@ func sankeyChart(c *chart) (map[string]any, bool, error) {
 	var links []any
 	var names []string
 	seen := map[string]bool{}
-	for _, l := range c.d.Lines {
+	// A field in quotes can run over more lines.
+	for _, l := range joinOpen(c.d.Lines, `"`) {
 		c.line = l.N
 		f, err := c.csv(l.Text)
 		if err != nil {
 			return nil, false, err
+		}
+		// A name over more lines draws on one line.
+		for i := range f {
+			f[i] = strings.ReplaceAll(f[i], "\n", " ")
 		}
 		if len(f) != 3 {
 			return nil, false, c.errorf("%d fields, and a link has 3: source, target and value", len(f))

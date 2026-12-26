@@ -138,10 +138,6 @@ func architectureChart(c *chart) (map[string]any, bool, error) {
 			*s.v = v
 		}
 	}
-	if c.d.Header != "" {
-		c.line = c.d.N
-		return nil, false, c.errorf("the text %q after %s", c.d.Header, c.d.Kind)
-	}
 	spec := map[string]any{}
 	if err := a.parse(spec); err != nil {
 		return nil, false, err
@@ -158,7 +154,7 @@ func architectureChart(c *chart) (map[string]any, bool, error) {
 // parse reads the statements of the diagram.
 func (a *arch) parse(spec map[string]any) error {
 	c := a.c
-	lines := c.d.Lines
+	lines := c.d.headed()
 	for i := 0; i < len(lines); i++ {
 		l := lines[i]
 		c.line = l.N

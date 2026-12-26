@@ -334,7 +334,6 @@ func TestMindmapErrors(t *testing.T) {
 		"mindmap\n  a{b}\n",
 		"mindmap\n  ::icon(fa fa-book)\n  a\n",
 		"mindmap\n  :::big\n  a\n",
-		"mindmap extra\n  a\n",
 		"mindmap\n  a[\"`b\n",
 	}
 	for _, src := range tests {

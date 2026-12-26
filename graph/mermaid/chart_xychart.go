@@ -3,6 +3,7 @@ package mermaid
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -435,15 +436,24 @@ func (c *chart) xyAxis(s string, x bool) (*xyAxis, error) {
 		return nil, err
 	}
 	a := &xyAxis{}
-	if len(toks) > 0 && !strings.HasPrefix(toks[0], "[") && toks[0] != "-->" &&
-		(len(toks) < 2 || toks[1] != "-->") {
-		a.title, toks = unquote(toks[0]), toks[1:]
+	at := len(toks)
+	if i := slices.Index(toks, "-->"); i >= 0 {
+		at = max(i-1, 0)
+	} else if at > 0 && strings.HasPrefix(toks[at-1], "[") {
+		at--
 	}
+	if a.title, err = c.xyName(toks[:at]); err != nil {
+		return nil, err
+	}
+	toks = toks[at:]
 	switch {
 	case len(toks) == 0:
 	case len(toks) == 1 && strings.HasPrefix(toks[0], "[") && x:
 		a.cats = []string{}
 		for _, item := range splitList(toks[0]) {
+			if !strings.HasPrefix(item, `"`) {
+				item = strings.Join(strings.Fields(item), " ")
+			}
 			a.cats = append(a.cats, unquote(item))
 		}
 	case len(toks) == 3 && toks[1] == "-->":
@@ -467,8 +477,11 @@ func (c *chart) xyPlot(kind, s string) (*xyPlot, error) {
 		return nil, err
 	}
 	p := &xyPlot{kind: kind}
-	if len(toks) == 2 && !strings.HasPrefix(toks[0], "[") {
-		p.name, toks = unquote(toks[0]), toks[1:]
+	if len(toks) > 1 {
+		if p.name, err = c.xyName(toks[:len(toks)-1]); err != nil {
+			return nil, err
+		}
+		toks = toks[len(toks)-1:]
 	}
 	if len(toks) != 1 || !strings.HasPrefix(toks[0], "[") {
 		return nil, c.errorf("the %s %q", kind, s)
@@ -491,6 +504,20 @@ func (c *chart) xyPlot(kind, s string) (*xyPlot, error) {
 		p.labels = append(p.labels, label)
 	}
 	return p, nil
+}
+
+// xyName reads the title of an axis or the name of a plot: one string in
+// quotes, or words, with one space between each two.
+func (c *chart) xyName(toks []string) (string, error) {
+	if len(toks) == 1 && !strings.HasPrefix(toks[0], "[") {
+		return unquote(toks[0]), nil
+	}
+	for _, t := range toks {
+		if t[0] == '"' || t[0] == '[' {
+			return "", c.errorf("the name %q", strings.Join(toks, " "))
+		}
+	}
+	return strings.Join(toks, " "), nil
 }
 
 // xyTokens splits the rest of a line of an xychart into strings in quotes,

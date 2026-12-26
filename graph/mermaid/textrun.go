@@ -1,7 +1,9 @@
 package mermaid
 
 import (
+	"html"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -88,6 +90,65 @@ func decodeEntities(s string) string {
 		}
 		return m
 	})
+}
+
+// plainMarkdown returns the text of a string of markdown in backquotes
+// with no marks, and any other text as it is. The kinds of charts whose
+// labels have one style read a string of markdown with it.
+func plainMarkdown(s string) string {
+	t := strings.TrimSpace(s)
+	if len(t) < 2 || t[0] != '`' || t[len(t)-1] != '`' {
+		return s
+	}
+	var b strings.Builder
+	for _, r := range markdownRuns(t[1 : len(t)-1]) {
+		b.WriteString(r.text)
+	}
+	return b.String()
+}
+
+// quotedTag matches a tag of HTML with an attribute.
+var quotedTag = regexp.MustCompile(`^<[A-Za-z][\w-]*(?:\s+[\w:-]+\s*=\s*(?:"[^"<>]*"|'[^'<>]*'|[^\s"'<>]+))+\s*/?>`)
+
+// tagQuotes writes each double quote around an attribute of a tag inside
+// a text in double quotes as the entity `#quot;`, so that it does not end the
+// text: A["<b class="k">x</b>"]. Mermaid reads such a text to its own end.
+func tagQuotes(s string) string {
+	if !strings.Contains(s, `="`) {
+		return s
+	}
+	var b strings.Builder
+	quoted := false
+	for i := 0; i < len(s); {
+		if s[i] == '"' {
+			quoted = !quoted
+		}
+		if quoted && s[i] == '<' {
+			if m := quotedTag.FindString(s[i:]); m != "" {
+				b.WriteString(strings.ReplaceAll(m, `"`, "#quot;"))
+				i += len(m)
+				continue
+			}
+		}
+		b.WriteByte(s[i])
+		i++
+	}
+	return b.String()
+}
+
+// decodeName reads the entities of a name of one line, both `#amp;` and
+// `&amp;`, and the marks of a string of markdown.
+func decodeName(s string) string {
+	return html.UnescapeString(decodeEntities(plainMarkdown(s)))
+}
+
+// tagQuotesIn applies tagQuotes to each line.
+func tagQuotesIn(lines []Line) []Line {
+	out := slices.Clone(lines)
+	for i := range out {
+		out[i].Text = tagQuotes(out[i].Text)
+	}
+	return out
 }
 
 // markdownRuns splits a label at the marks of markdown: two stars or two

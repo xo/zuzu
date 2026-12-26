@@ -408,12 +408,17 @@ func wordEnd(s string, i int) bool {
 	return c != '_' && (c < '0' || c > '9') && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z')
 }
 
-// quoted reads a label in double quotes at the offset of the body. Mermaid
-// 12.3 reads no string of markdown in a block diagram, and no empty label.
+// quoted reads a label in double quotes at the offset of the body, or the
+// text of a string of markdown. Mermaid reads no empty label.
 func (b *blockDiagram) quoted(at int) (string, error) {
 	rest := b.src[b.pos:]
 	if strings.HasPrefix(rest, "\"`") {
-		return "", b.errorAt(at, "a label of markdown, which Mermaid does not read in a block diagram")
+		end := strings.Index(rest[2:], "`\"")
+		if end < 0 {
+			return "", b.errorAt(at, "a string of markdown with no end")
+		}
+		b.pos += end + 4
+		return plainMarkdown(rest[1 : end+3]), nil
 	}
 	if !strings.HasPrefix(rest, `"`) {
 		return "", b.errorAt(at, "a label that is not in double quotes")
@@ -630,7 +635,15 @@ func (b *blockDiagram) statement(parent *blockNode, t blockToken) error {
 	if err := b.use(parent, r, false); err != nil {
 		return err
 	}
-	from := r.id
+	return b.links(parent, r.id)
+}
+
+// links reads the links after a block, and the block that each names.
+func (b *blockDiagram) links(parent *blockNode, from string) error {
+	nt, err := b.peek()
+	if err != nil {
+		return err
+	}
 	for nt.kind == btLink {
 		_, _ = b.next()
 		line := b.lineOf(nt.pos)
@@ -737,7 +750,9 @@ func dirSet(dirs []string) map[string]bool {
 }
 
 // composite reads a composite block with an id, block:id, block:id:3 or
-// block:id["Label"], and the statements of its grid up to end.
+// block:id["Label"], the links after it, and the statements of its grid up
+// to end. A second composite with an id adds its statements to the grid of
+// the first, and a block with the id becomes the composite in its place.
 func (b *blockDiagram) composite(parent *blockNode, t blockToken) error {
 	it, err := b.next()
 	if err != nil {
@@ -755,17 +770,26 @@ func (b *blockDiagram) composite(parent *blockNode, t blockToken) error {
 			return err
 		}
 	}
-	if nt, err := b.peek(); err != nil {
+	blk, ok := b.byID[r.id]
+	switch {
+	case !ok:
+		blk = &blockNode{id: r.id, label: r.label, kind: blockComposite, columns: -1, span: r.span, line: b.lineOf(t.pos)}
+		b.byID[r.id] = blk
+		parent.kids = append(parent.kids, blk)
+	case blk.kind == blockLeaf:
+		// The label of a block with none is its id, which a composite does
+		// not draw.
+		if blk.label == blk.id {
+			blk.label = ""
+		}
+		blk.kind, blk.columns, blk.shape, blk.dirs = blockComposite, -1, "", nil
+	}
+	if ok && r.labeled {
+		blk.label = r.label
+	}
+	if err := b.links(parent, r.id); err != nil {
 		return err
-	} else if nt.kind == btLink {
-		return b.errorAt(nt.pos, "a link after block:%s", r.id)
 	}
-	if _, ok := b.byID[r.id]; ok {
-		return b.errorAt(t.pos, "a second block with the id %s", r.id)
-	}
-	blk := &blockNode{id: r.id, label: r.label, kind: blockComposite, columns: -1, span: r.span, line: b.lineOf(t.pos)}
-	b.byID[r.id] = blk
-	parent.kids = append(parent.kids, blk)
 	_, err = b.document(blk, true)
 	return err
 }
@@ -801,18 +825,20 @@ func (b *blockDiagram) check() error {
 	}
 	for _, st := range b.styles {
 		c.line = st.line
-		if len(st.ids) > 1 {
-			return c.errorf("a style of more than one block, %s", strings.Join(st.ids, ","))
-		}
-		n, ok := b.byID[st.ids[0]]
-		if !ok {
-			return c.errorf("the style of %s, which is not a block", st.ids[0])
-		}
 		own, err := b.css(st.text)
 		if err != nil {
 			return err
 		}
-		n.own = own
+		for _, id := range st.ids {
+			n, ok := b.byID[id]
+			if !ok {
+				if err := c.add("the style of %s, which is not a block", id); err != nil {
+					return err
+				}
+				continue
+			}
+			n.own = own
+		}
 	}
 	for _, e := range b.edges {
 		c.line = e.line

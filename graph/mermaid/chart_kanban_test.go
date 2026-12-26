@@ -56,7 +56,7 @@ func TestKanbanFixtures(t *testing.T) {
 		"04-grammar.mmd": {
 			{"Todo", []kbWantCard{
 				{label: "A card with no id"}, {label: "A string"}, {label: "A bold card"}, {label: "A text over two lines"},
-				{label: "A label from the data"}, {label: "A card", ticket: "12", assigned: "me"}, {label: "accTitle: a card too"},
+				{label: "A label from the data"}, {label: "A card", ticket: "12", assigned: "me"},
 			}},
 			{"Empty", nil},
 			{"Last", []kbWantCard{{label: "A deeper card"}}},

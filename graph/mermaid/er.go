@@ -342,6 +342,12 @@ func (e *erDiagram) attribute(ent *entity, t string) error {
 		}
 	}
 	f := strings.Fields(t)
+	// A name in backquotes can hold a space and other characters.
+	if typ, rest, _ := strings.Cut(t, " "); strings.HasPrefix(strings.TrimSpace(rest), "`") {
+		if name, keys, ok := strings.Cut(strings.TrimSpace(rest)[1:], "`"); ok && name != "" {
+			f = append([]string{typ, name}, strings.Fields(keys)...)
+		}
+	}
 	if len(f) < 2 {
 		return e.errorf("the attribute %q", t)
 	}
