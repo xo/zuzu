@@ -6,6 +6,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 
 	dagro "github.com/xo/zuzu/internal/dagre"
 )
@@ -113,11 +114,13 @@ type dagreRun struct {
 // dagreScope is the layout of one graph in dagre: the graph of the whole
 // layout, or of a boxed cluster.
 type dagreScope struct {
-	nodes    map[int]dagro.Attrs
-	clusters map[int]dagro.Attrs
-	edges    map[int]dagro.Attrs
-	// loops holds the two nodes of each loop.
-	loops map[int][2]dagro.Attrs
+	// out is what dagre gives. nodes, clusters and edges hold the index in
+	// it of each node, cluster and edge.
+	out                    dagro.LayoutOutput
+	nodes, clusters, edges map[int]int
+	// loops holds the index of the first of the two nodes of each loop. The
+	// second node follows it.
+	loops map[int]int
 	// x, y, width and height are the box of the boxed cluster in its own
 	// graph, its center and its size, with room for its title.
 	x, y, width, height float64
@@ -252,9 +255,13 @@ func (r *dagreRun) read() error {
 		}
 	}
 	r.ids = make([]string, len(in.Nodes))
-	for i, n := range in.Nodes {
-		r.ids[i] = n.ID
+	for _, n := range in.Nodes {
 		r.used[n.ID] = true
+	}
+	for i, n := range in.Nodes {
+		if r.ids[i] = n.ID; !validID(n.ID) {
+			r.ids[i] = r.newID(n.ID)
+		}
 	}
 	r.cids = make([]string, nc)
 	for c, cl := range in.Clusters {
@@ -286,10 +293,18 @@ func (r *dagreRun) reversedOrder() []int {
 	return out
 }
 
+// validID says whether dagre takes an id as it is. The copy of dagro takes
+// no empty id, and no id with a byte 1.
+func validID(id string) bool {
+	return id != "" && !strings.Contains(id, "\x01")
+}
+
 // newID returns an id for dagre that no other node has: the id itself, or
-// the id with bytes 0 after it. No id of a source holds a byte 0.
+// the id with bytes 0 after it. A byte 0 takes the place of each byte 1. No
+// id of a source holds a byte 0.
 func (r *dagreRun) newID(id string) string {
-	for r.used[id] {
+	id = strings.ReplaceAll(id, "\x01", "\x00")
+	for id == "" || r.used[id] {
 		id += "\x00"
 	}
 	r.used[id] = true
@@ -558,51 +573,50 @@ func (r *dagreRun) rep(end, s int) (string, bool) {
 // for -1, with dagre.
 func (r *dagreRun) layScope(s int) error {
 	in := r.in
-	sc := &dagreScope{
-		nodes: map[int]dagro.Attrs{}, clusters: map[int]dagro.Attrs{}, edges: map[int]dagro.Attrs{}, loops: map[int][2]dagro.Attrs{},
-	}
+	sc := &dagreScope{nodes: map[int]int{}, clusters: map[int]int{}, edges: map[int]int{}, loops: map[int]int{}}
 	r.scopes[s+1] = sc
-	g := dagro.NewGraph(dagro.GraphOptions{Compound: true, Multigraph: true}).SetGraph(dagro.Attrs{
-		"rankdir": r.dirs[s+1], "nodesep": r.seps[s+1][0], "ranksep": r.seps[s+1][1], "edgesep": dagreEdgeSep,
-	})
-	// parentID returns the id of the cluster that holds a node or a
-	// cluster in the graph, or empty for none.
-	parentID := func(c int) string {
-		if c < 0 {
-			return ""
+	g := dagro.LayoutInput{
+		RankDir: r.dirs[s+1], NodeSep: r.seps[s+1][0], RankSep: r.seps[s+1][1], EdgeSep: dagreEdgeSep,
+		Dagre08: true, NodesFirst: true,
+	}
+	// index holds the index of each id, and parents the cluster of each
+	// node of dagre, or -1. A cluster can come after what it holds, so the
+	// parents get their index when every node is set.
+	index := map[string]int{}
+	var parents []int
+	set := func(id string, parent int, w, h float64) int {
+		i := len(g.Nodes)
+		index[id] = i
+		g.Nodes = append(g.Nodes, dagro.LayoutNode{ID: id, Parent: -1, Width: w, Height: h})
+		parents = append(parents, parent)
+		return i
+	}
+	// setCluster sets a cluster with the size of its own graph, or with none
+	// if it does not lay out on its own.
+	setCluster := func(c, parent int) {
+		var w, h float64
+		if r.boxed[c] && c != s {
+			w, h = r.scopes[c+1].width, r.scopes[c+1].height
 		}
-		return r.cids[c]
+		sc.clusters[c] = set(r.cids[c], parent, w, h)
 	}
-	type member struct {
-		id, parent string
+	setNode := func(i, parent int) {
+		sc.nodes[i] = set(r.ids[i], parent, in.Nodes[i].Width, in.Nodes[i].Height)
 	}
-	var members []member
 	// add adds what a boxed cluster holds, as the copy of Mermaid sets it,
 	// each cluster after what it holds.
 	var add func(c int)
 	add = func(c int) {
 		for _, k := range r.children(c) {
 			if k >= 0 {
-				a := dagro.Attrs{"width": in.Nodes[k].Width, "height": in.Nodes[k].Height}
-				g.SetNode(r.ids[k], a)
-				sc.nodes[k] = a
-				members = append(members, member{r.ids[k], parentID(c)})
+				setNode(k, c)
 				continue
 			}
 			d := -1 - k
-			if r.boxed[d] {
-				inner := r.scopes[d+1]
-				a := dagro.Attrs{"width": inner.width, "height": inner.height}
-				g.SetNode(r.cids[d], a)
-				sc.clusters[d] = a
-				members = append(members, member{r.cids[d], parentID(c)})
-				continue
+			if !r.boxed[d] {
+				add(d)
 			}
-			add(d)
-			a := dagro.Attrs{}
-			g.SetNode(r.cids[d], a)
-			sc.clusters[d] = a
-			members = append(members, member{r.cids[d], parentID(c)})
+			setCluster(d, c)
 		}
 	}
 	if s < 0 {
@@ -610,36 +624,17 @@ func (r *dagreRun) layScope(s int) error {
 		// each node.
 		for _, c := range r.order {
 			if !r.empty[c] && r.home[c] == -1 {
-				a := dagro.Attrs{}
-				if r.boxed[c] {
-					inner := r.scopes[c+1]
-					a = dagro.Attrs{"width": inner.width, "height": inner.height}
-				}
-				g.SetNode(r.cids[c], a)
-				sc.clusters[c] = a
-				members = append(members, member{r.cids[c], parentID(r.parent[c])})
+				setCluster(c, r.parent[c])
 			}
 		}
 		for i := range in.Nodes {
 			if r.boxedAt(r.ncl[i]) == -1 {
-				a := dagro.Attrs{"width": in.Nodes[i].Width, "height": in.Nodes[i].Height}
-				g.SetNode(r.ids[i], a)
-				sc.nodes[i] = a
-				members = append(members, member{r.ids[i], parentID(r.ncl[i])})
+				setNode(i, r.ncl[i])
 			}
 		}
 	} else {
 		add(s)
-		a := dagro.Attrs{}
-		g.SetNode(r.cids[s], a)
-		sc.clusters[s] = a
-	}
-	for _, m := range members {
-		if m.parent != "" {
-			if err := g.SetParent(m.id, m.parent); err != nil {
-				return fmt.Errorf("laying out with dagre: %w: %w", ErrGraph, err)
-			}
-		}
+		setCluster(s, -1)
 	}
 	for _, i := range r.edgeOrder {
 		e := in.Edges[i]
@@ -648,59 +643,54 @@ func (r *dagreRun) layScope(s int) error {
 		if !aok || !bok || r.ends[i][0] < 0 && r.ends[i][0] == r.ends[i][1] {
 			continue
 		}
-		if a == b && r.ends[i][0] != r.ends[i][1] {
+		if a == b && (r.ends[i][0] != r.ends[i][1] || r.boxedAt(r.ncl[r.ends[i][0]]) != s) {
 			// Both ends lie in one box, and the graph of the box holds
-			// the edge.
+			// the edge. A loop on a node in the box is such an edge too.
 			continue
 		}
-		attrs := func(label bool) dagro.Attrs {
-			at := dagro.Attrs{"minlen": float64(max(e.MinLen, 1)), "labelpos": "c"}
+		setEdge := func(v, w int, name string, label bool) int {
+			le := dagro.NewLayoutEdge(v, w)
+			le.Name, le.HasName, le.Minlen, le.LabelPos = name, true, float64(max(e.MinLen, 1)), "c"
 			if e.Weight != nil {
-				at["weight"] = *e.Weight
+				le.Weight = *e.Weight
 			}
 			if label && e.LabelWidth > 0 {
-				at["width"], at["height"] = e.LabelWidth, e.LabelHeight
+				le.Width, le.Height = e.LabelWidth, e.LabelHeight
 			}
-			return at
+			g.Edges = append(g.Edges, le)
+			return len(g.Edges) - 1
 		}
 		name := strconv.Itoa(i)
 		if a != b {
-			at := attrs(true)
-			g.SetEdge(a, b, at, name)
-			sc.edges[i] = at
+			sc.edges[i] = setEdge(index[a], index[b], name, true)
 			continue
 		}
 		// A loop goes through two small nodes in the cluster of its node,
 		// and its label sits on the edge between them.
-		n := r.ends[i][0]
-		var dummies [2]dagro.Attrs
-		var dids [2]string
-		for k := range 2 {
-			dids[k] = r.newID(a + "---" + a + "---" + strconv.Itoa(k+1))
-			dummies[k] = dagro.Attrs{"width": dagreLoopNode, "height": dagreLoopNode}
-			g.SetNode(dids[k], dummies[k])
-			if p := r.ncl[n]; p >= 0 {
-				if err := g.SetParent(dids[k], r.cids[p]); err != nil {
-					return fmt.Errorf("laying out with dagre: %w: %w", ErrGraph, err)
-				}
-			}
-		}
-		g.SetEdge(a, dids[0], attrs(false), name+"-0")
-		mid := attrs(true)
-		g.SetEdge(dids[0], dids[1], mid, name+"-1")
-		g.SetEdge(dids[1], a, attrs(false), name+"-2")
-		sc.edges[i] = mid
-		sc.loops[i] = dummies
+		n, c := index[a], r.ncl[r.ends[i][0]]
+		d := set(r.newID(a+"---"+a+"---1"), c, dagreLoopNode, dagreLoopNode)
+		set(r.newID(a+"---"+a+"---2"), c, dagreLoopNode, dagreLoopNode)
+		setEdge(n, d, name+"-0", false)
+		sc.edges[i] = setEdge(d, d+1, name+"-1", true)
+		setEdge(d+1, n, name+"-2", false)
+		sc.loops[i] = d
 	}
-	if err := dagro.Layout(g); err != nil {
+	if len(g.Nodes) == 0 {
+		return nil
+	}
+	for i, c := range parents {
+		if c >= 0 {
+			g.Nodes[i].Parent = index[r.cids[c]]
+		}
+	}
+	if err := dagro.LayoutTyped(&g, &sc.out); err != nil {
 		return fmt.Errorf("laying out with dagre: %w: %w", ErrGraph, err)
 	}
 	if s >= 0 {
-		box := sc.clusters[s]
-		pad := r.pad()
-		sc.x, sc.y = attrNum(box, "x"), attrNum(box, "y")
-		sc.width = math.Max(attrNum(box, "width"), in.Clusters[s].TitleWidth+2*pad)
-		sc.height = attrNum(box, "height")
+		box := sc.out.Nodes[sc.clusters[s]]
+		sc.x, sc.y = box.X, box.Y
+		sc.width = math.Max(box.Width, in.Clusters[s].TitleWidth+2*r.pad())
+		sc.height = box.Height
 	}
 	return nil
 }
@@ -713,27 +703,23 @@ func (r *dagreRun) pad() float64 {
 	return r.in.ClusterPadding
 }
 
-// attrNum returns a number of the attributes of dagre, or 0.
-func attrNum(a dagro.Attrs, key string) float64 {
-	v, _ := a[key].(float64)
-	return v
-}
-
 // place moves the places of the graph of s by dx and dy into out, and the
 // graphs of its boxed clusters into their boxes.
 func (r *dagreRun) place(s int, dx, dy float64, out *Layout) {
 	in := r.in
 	sc := r.scopes[s+1]
-	for i, a := range sc.nodes {
-		out.Nodes[i] = NodePlace{X: attrNum(a, "x") + dx, Y: attrNum(a, "y") + dy, Width: in.Nodes[i].Width, Height: in.Nodes[i].Height}
+	for i, k := range sc.nodes {
+		n := sc.out.Nodes[k]
+		out.Nodes[i] = NodePlace{X: n.X + dx, Y: n.Y + dy, Width: in.Nodes[i].Width, Height: in.Nodes[i].Height}
 	}
 	pad := r.pad()
-	for c, a := range sc.clusters {
+	for c, k := range sc.clusters {
 		if c == s {
 			continue
 		}
-		x, y := attrNum(a, "x")+dx, attrNum(a, "y")+dy
-		w, h := attrNum(a, "width"), attrNum(a, "height")
+		n := sc.out.Nodes[k]
+		x, y := n.X+dx, n.Y+dy
+		w, h := n.Width, n.Height
 		if r.boxed[c] {
 			inner := r.scopes[c+1]
 			w, h = inner.width, inner.height
@@ -743,18 +729,18 @@ func (r *dagreRun) place(s int, dx, dy float64, out *Layout) {
 		x1, y1 := x-w/2, y-h/2
 		out.Clusters[c] = ClusterPlace{X: x1, Y: y1, Width: w, Height: h, Depth: r.depth[c], TitleX: x1 + pad, TitleY: y1 + pad/2 + in.Clusters[c].TitleTop}
 	}
-	for i, a := range sc.edges {
-		ep := &out.Edges[i]
-		pts, _ := a["points"].([]dagro.Point)
-		ep.Points = make([][2]float64, len(pts))
-		for j, p := range pts {
+	for i, k := range sc.edges {
+		ep, e := &out.Edges[i], sc.out.Edges[k]
+		ep.Points = make([][2]float64, len(e.Points))
+		for j, p := range e.Points {
 			ep.Points[j] = [2]float64{p.X + dx, p.Y + dy}
 		}
-		if _, ok := a["x"]; ok {
-			ep.LabelX, ep.LabelY = attrNum(a, "x")+dx, attrNum(a, "y")+dy
+		if e.HasXY {
+			ep.LabelX, ep.LabelY = e.X+dx, e.Y+dy
 		}
 		if d, ok := sc.loops[i]; ok {
-			ep.Points = [][2]float64{{attrNum(d[0], "x") + dx, attrNum(d[0], "y") + dy}, {attrNum(d[1], "x") + dx, attrNum(d[1], "y") + dy}}
+			a, b := sc.out.Nodes[d], sc.out.Nodes[d+1]
+			ep.Points = [][2]float64{{a.X + dx, a.Y + dy}, {b.X + dx, b.Y + dy}}
 		}
 	}
 }

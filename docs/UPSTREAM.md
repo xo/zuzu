@@ -68,7 +68,7 @@ git clone https://github.com/d2lang/dagro.git upstream/dagro
 ```
 
 ```bash
-git -C upstream/dagro checkout 30476a97eb110dfc64e32a5691e37a2e6f2dc175
+git -C upstream/dagro checkout da9ba3e7cd6a0275caf861e6d230eb80ef98a68b
 ```
 
 A checkout of Go code holds a `go.mod` of its own, so `go build ./...` in

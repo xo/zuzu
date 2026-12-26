@@ -1,10 +1,11 @@
 package dagro
 
-// This file is a file of zuzu, not of dagro. It holds the test of change 4
+// This file is a file of zuzu, not of dagro. It holds the test of change 2
 // of README.md: the crossing sweep of dagre 0.8, which Mermaid 12.3 bundles
 // as dagre-d3-es 7.0.14.
 
 import (
+	"math"
 	"strconv"
 	"testing"
 )
@@ -48,18 +49,26 @@ func TestOrderOfDagre08(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			g := NewGraph(GraphOptions{Compound: true, Multigraph: true}).SetGraph(Attrs{
-				"nodesep": 50.0, "ranksep": 50.0, "rankdir": "TB",
-			})
-			for _, p := range test.want {
-				g.SetNode(p.v, Attrs{"width": 40.0, "height": 20.0})
+			in := DefaultLayoutInput()
+			in.Dagre08 = true
+			index := map[string]int{}
+			for i, p := range test.want {
+				index[p.v] = i
+				in.Nodes = append(in.Nodes, LayoutNode{ID: p.v, Parent: -1, Width: 40, Height: 20})
 			}
 			for i, e := range test.edges {
-				g.SetEdge(e[0], e[1], Attrs{}, strconv.Itoa(i))
+				le := NewLayoutEdge(index[e[0]], index[e[1]])
+				le.Name, le.HasName = strconv.Itoa(i), true
+				in.Edges = append(in.Edges, le)
 			}
-			layoutMustSucceed(t, g)
-			for _, p := range test.want {
-				assertLayoutPoint(t, asAttrs(g.Node(p.v)), p.x, p.y)
+			var out LayoutOutput
+			if err := LayoutTyped(&in, &out); err != nil {
+				t.Fatal(err)
+			}
+			for i, p := range test.want {
+				if got := out.Nodes[i]; math.Abs(got.X-p.x) > 1e-9 || math.Abs(got.Y-p.y) > 1e-9 {
+					t.Errorf("%s is at %v, %v, want %v, %v", p.v, got.X, got.Y, p.x, p.y)
+				}
 			}
 		})
 	}

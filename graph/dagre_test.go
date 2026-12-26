@@ -303,3 +303,58 @@ func TestDagreErrors(t *testing.T) {
 		}
 	}
 }
+
+// TestDagreLoopInBoxedCluster checks a loop on a node inside a cluster that
+// lays out on its own. The graph of that cluster holds the loop, and the
+// graph around it does not.
+func TestDagreLoopInBoxedCluster(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name     string
+		clusters []LayoutCluster
+	}{
+		{"one cluster", []LayoutCluster{{ID: "c"}}},
+		{"nested clusters", []LayoutCluster{{ID: "o"}, {ID: "c", Parent: "o"}}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			ns := nodes("a", "b")
+			ns[0].Cluster = "c"
+			in := LayoutInput{Nodes: ns, Clusters: test.clusters}
+			plain := layDagre(t, in)
+			in.Edges = []LayoutEdge{{Source: "a", Target: "a"}}
+			got := layDagre(t, in)
+			if len(got.Edges[0].Points) != 4 {
+				t.Errorf("the loop has the points %v, want 4", got.Edges[0].Points)
+			}
+			// The two small nodes of the loop take room in the cluster of
+			// the node, and in no graph around it.
+			if n := len(test.clusters); n > 1 {
+				a := got.Clusters[0].Height - got.Clusters[n-1].Height
+				b := plain.Clusters[0].Height - plain.Clusters[n-1].Height
+				if math.Abs(a-b) > 1e-9 {
+					t.Errorf("the outer cluster is %v taller than the inner one, want %v", a, b)
+				}
+			}
+		})
+	}
+}
+
+// TestDagreOddIDs checks the ids that the copy of dagro does not take: an
+// empty id, and an id with a byte 1.
+func TestDagreOddIDs(t *testing.T) {
+	t.Parallel()
+	lay := func(a, b, c string) *Layout {
+		ns := nodes(a, b)
+		ns[0].Cluster = c
+		return layDagre(t, LayoutInput{
+			Nodes: ns, Clusters: []LayoutCluster{{ID: c}}, Edges: []LayoutEdge{{Source: a, Target: b}},
+		})
+	}
+	want := lay("a", "b", "c")
+	for _, ids := range [][3]string{{"", "b", "c"}, {"a\x01", "a", "c"}, {"\x01", "", "\x01c"}} {
+		if got := lay(ids[0], ids[1], ids[2]); !reflect.DeepEqual(got, want) {
+			t.Errorf("the ids %q give %+v, want %+v", ids, got, want)
+		}
+	}
+}

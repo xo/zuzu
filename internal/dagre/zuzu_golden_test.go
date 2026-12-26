@@ -21,67 +21,91 @@ import (
 
 var update = flag.Bool("update", false, "write the golden files again")
 
-// goldenGraph builds one graph of the test.
+// goldenGraph is one graph of the test. Its nodes and its edges name each
+// other by id.
 type goldenGraph struct {
 	name  string
-	build func() *Graph
+	in    LayoutInput
+	edges []goldenEdge
 }
 
-// newGoldenGraph returns a compound multigraph with the attributes of a
-// graph, as the engine of zuzu.dagre makes it.
-func newGoldenGraph(attrs Attrs) *Graph {
-	return NewGraph(GraphOptions{Compound: true, Multigraph: true}).SetGraph(attrs)
+// goldenEdge is an edge of a goldenGraph, with the sizes and the place of its
+// label.
+type goldenEdge struct {
+	v, w           string
+	minlen, weight float64
+	width, height  float64
+	labelPos       string
+}
+
+// input returns the input of the graph, with its edges by index.
+func (g goldenGraph) input() LayoutInput {
+	in := g.in
+	in.Dagre08, in.NodesFirst = true, true
+	index := map[string]int{}
+	for i, n := range in.Nodes {
+		index[n.ID] = i
+	}
+	for i, e := range g.edges {
+		le := NewLayoutEdge(index[e.v], index[e.w])
+		le.Name, le.HasName = strconv.Itoa(i), true
+		le.Width, le.Height = e.width, e.height
+		if e.minlen != 0 {
+			le.Minlen = e.minlen
+		}
+		if e.weight != 0 {
+			le.Weight = e.weight
+		}
+		if e.labelPos != "" {
+			le.LabelPos = e.labelPos
+		}
+		in.Edges = append(in.Edges, le)
+	}
+	return in
 }
 
 var goldenGraphs = []goldenGraph{{
 	name: "chain",
-	build: func() *Graph {
-		g := newGoldenGraph(Attrs{"rankdir": "TB"})
-		for _, v := range []string{"a", "b", "c", "d"} {
-			g.SetNode(v, Attrs{"width": 60.0, "height": 30.0})
-		}
-		g.SetEdge("a", "b", Attrs{}, "0")
-		g.SetEdge("b", "c", Attrs{}, "1")
-		g.SetEdge("a", "c", Attrs{"minlen": 2.0}, "2")
-		g.SetEdge("c", "d", Attrs{}, "3")
-		g.SetEdge("d", "a", Attrs{}, "4")
-		return g
-	},
+	in: LayoutInput{RankDir: "TB", RankSep: 50, EdgeSep: 20, NodeSep: 50, Nodes: []LayoutNode{
+		{ID: "a", Parent: -1, Width: 60, Height: 30},
+		{ID: "b", Parent: -1, Width: 60, Height: 30},
+		{ID: "c", Parent: -1, Width: 60, Height: 30},
+		{ID: "d", Parent: -1, Width: 60, Height: 30},
+	}},
+	edges: []goldenEdge{{v: "a", w: "b"}, {v: "b", w: "c"}, {v: "a", w: "c", minlen: 2}, {v: "c", w: "d"}, {v: "d", w: "a"}},
 }, {
 	name: "labels",
-	build: func() *Graph {
-		g := newGoldenGraph(Attrs{"rankdir": "LR", "nodesep": 34.375, "ranksep": 34.375, "edgesep": 13.75})
-		for i, v := range []string{"start", "left", "right", "end"} {
-			g.SetNode(v, Attrs{"width": 40.0 + 10*float64(i), "height": 24.0})
-		}
-		g.SetEdge("start", "left", Attrs{"width": 30.0, "height": 14.0, "labelpos": "c"}, "0")
-		g.SetEdge("start", "right", Attrs{"width": 50.0, "height": 14.0, "labelpos": "c"}, "1")
-		g.SetEdge("left", "end", Attrs{"weight": 2.0}, "2")
-		g.SetEdge("right", "end", Attrs{"width": 20.0, "height": 28.0, "labelpos": "r"}, "3")
-		g.SetEdge("start", "end", Attrs{}, "4")
-		return g
+	in: LayoutInput{RankDir: "LR", RankSep: 34.375, EdgeSep: 13.75, NodeSep: 34.375, Nodes: []LayoutNode{
+		{ID: "start", Parent: -1, Width: 40, Height: 24},
+		{ID: "left", Parent: -1, Width: 50, Height: 24},
+		{ID: "right", Parent: -1, Width: 60, Height: 24},
+		{ID: "end", Parent: -1, Width: 70, Height: 24},
+	}},
+	edges: []goldenEdge{
+		{v: "start", w: "left", width: 30, height: 14, labelPos: "c"},
+		{v: "start", w: "right", width: 50, height: 14, labelPos: "c"},
+		{v: "left", w: "end", weight: 2},
+		{v: "right", w: "end", width: 20, height: 28, labelPos: "r"},
+		{v: "start", w: "end"},
 	},
 }, {
 	name: "clusters",
-	build: func() *Graph {
-		g := newGoldenGraph(Attrs{"rankdir": "BT", "nodesep": 20.0, "ranksep": 30.0})
-		for _, v := range []string{"x", "y", "z", "w", "v"} {
-			g.SetNode(v, Attrs{"width": 50.0, "height": 20.0})
-		}
-		g.SetNode("outer", Attrs{})
-		g.SetNode("inner", Attrs{})
-		for _, p := range [][2]string{{"inner", "outer"}, {"x", "outer"}, {"y", "inner"}, {"z", "inner"}} {
-			if err := g.SetParent(p[0], p[1]); err != nil {
-				panic(err)
-			}
-		}
-		g.SetEdge("x", "y", Attrs{}, "0")
-		g.SetEdge("y", "z", Attrs{"width": 24.0, "height": 12.0, "labelpos": "c"}, "1")
-		g.SetEdge("z", "w", Attrs{}, "2")
-		g.SetEdge("w", "v", Attrs{}, "3")
-		g.SetEdge("v", "x", Attrs{}, "4")
-		g.SetEdge("w", "w", Attrs{"width": 10.0, "height": 10.0}, "5")
-		return g
+	in: LayoutInput{RankDir: "BT", RankSep: 30, EdgeSep: 20, NodeSep: 20, Nodes: []LayoutNode{
+		{ID: "x", Parent: 5, Width: 50, Height: 20},
+		{ID: "y", Parent: 6, Width: 50, Height: 20},
+		{ID: "z", Parent: 6, Width: 50, Height: 20},
+		{ID: "w", Parent: -1, Width: 50, Height: 20},
+		{ID: "v", Parent: -1, Width: 50, Height: 20},
+		{ID: "outer", Parent: -1},
+		{ID: "inner", Parent: 5},
+	}},
+	edges: []goldenEdge{
+		{v: "x", w: "y"},
+		{v: "y", w: "z", width: 24, height: 12, labelPos: "c"},
+		{v: "z", w: "w"},
+		{v: "w", w: "v"},
+		{v: "v", w: "x"},
+		{v: "w", w: "w", width: 10, height: 10},
 	},
 }}
 
@@ -91,22 +115,21 @@ func TestGoldenLayouts(t *testing.T) {
 	var b strings.Builder
 	f := func(v float64) string { return strconv.FormatFloat(v, 'g', -1, 64) }
 	for _, gg := range goldenGraphs {
-		g := gg.build()
-		if err := Layout(g); err != nil {
+		in := gg.input()
+		var out LayoutOutput
+		if err := LayoutTyped(&in, &out); err != nil {
 			t.Fatalf("%s: %v", gg.name, err)
 		}
-		fmt.Fprintf(&b, "graph %s %s %s\n", gg.name, f(num(asAttrs(g.Graph()), "width")), f(num(asAttrs(g.Graph()), "height")))
-		for _, v := range g.Nodes() {
-			n := asAttrs(g.Node(v))
-			fmt.Fprintf(&b, "node %s %s %s %s %s\n", v, f(num(n, "x")), f(num(n, "y")), f(num(n, "width")), f(num(n, "height")))
+		fmt.Fprintf(&b, "graph %s %s %s\n", gg.name, f(out.Width), f(out.Height))
+		for i, n := range out.Nodes {
+			fmt.Fprintf(&b, "node %s %s %s %s %s\n", in.Nodes[i].ID, f(n.X), f(n.Y), f(n.Width), f(n.Height))
 		}
-		for _, e := range g.Edges() {
-			a := asAttrs(g.Edge(e))
-			fmt.Fprintf(&b, "edge %s %s %s", e.V, e.W, e.Name)
-			if has(a, "x") {
-				fmt.Fprintf(&b, " label %s %s", f(num(a, "x")), f(num(a, "y")))
+		for i, e := range out.Edges {
+			fmt.Fprintf(&b, "edge %s %s %s", gg.edges[i].v, gg.edges[i].w, in.Edges[i].Name)
+			if e.HasXY {
+				fmt.Fprintf(&b, " label %s %s", f(e.X), f(e.Y))
 			}
-			for _, p := range a["points"].([]Point) {
+			for _, p := range e.Points {
 				fmt.Fprintf(&b, " %s,%s", f(p.X), f(p.Y))
 			}
 			b.WriteString("\n")
