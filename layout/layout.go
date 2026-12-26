@@ -38,6 +38,9 @@ type Style struct {
 	Theme   theme.Theme
 	Font    string
 	Measure text.Measurer
+	// Markup says that the text of the guides is text with markup, whose
+	// tags style its parts (D67).
+	Markup bool
 }
 
 // itoa writes a small integer.
@@ -122,7 +125,16 @@ func (s Style) font(size float64, weight int) text.Font {
 
 // width measures a label.
 func (s Style) width(size float64, weight int, str string) float64 {
-	return s.measureIn(s.font(size, weight), str)
+	f := s.font(size, weight)
+	if s.Markup {
+		plain, runs := shape.ReadMarkup(str)
+		if runs != nil && s.Measure != nil {
+			line := [][]scene.Run{runs}
+			return shape.RunsWidth(runs, f, shape.HasBold(line), s.Measure)
+		}
+		str = plain
+	}
+	return s.measureIn(f, str)
 }
 
 // measureIn measures a string in a font. A text that names a family measures
@@ -143,6 +155,9 @@ func (s Style) label(x, y float64, str string, size float64, weight int, color, 
 	}
 	if weight != 400 {
 		it.FontWeight = scene.Weight(itoa(weight))
+	}
+	if s.Markup {
+		shape.SetMarkup(&it)
 	}
 	return it
 }
@@ -313,8 +328,16 @@ func (s Style) textBounds(it *scene.Item) Bounds {
 		size = LabelSize
 	}
 	w := 0.0
-	for _, l := range it.Text {
-		w = math.Max(w, s.measureIn(text.Font{Family: cmp.Or(it.Font, text.Family), Size: size, Weight: text.Weight(string(it.FontWeight))}, l))
+	f := text.Font{Family: cmp.Or(it.Font, text.Family), Size: size, Weight: text.Weight(string(it.FontWeight))}
+	if it.Runs != nil && s.Measure != nil {
+		bold := shape.HasBold(it.Runs)
+		for _, l := range it.Runs {
+			w = math.Max(w, shape.RunsWidth(l, f, bold, s.Measure))
+		}
+	} else {
+		for _, l := range it.Text {
+			w = math.Max(w, s.measureIn(f, l))
+		}
 	}
 	if it.Limit > 0 {
 		// A line longer than its limit is cut to it.

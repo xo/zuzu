@@ -332,9 +332,9 @@ func (s *sequence) text(t string) seqText {
 // before the entity codes are read, so that `#lt;br#gt;` draws as the text
 // <br>, as in Mermaid.
 func (s *sequence) lines(t string) []string {
-	out := strings.Split(plainLabel(t), "\n")
+	out := splitMarked(styledLabel(t))
 	for i, l := range out {
-		out[i] = strings.TrimSpace(s.decode(l))
+		out[i] = trimMarked(s.decode(l))
 	}
 	return out
 }

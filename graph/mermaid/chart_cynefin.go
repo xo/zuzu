@@ -280,7 +280,7 @@ func cyQuoted(s string) (string, int, bool) {
 	for i := 1; i < len(s); i++ {
 		switch ch := s[i]; {
 		case ch == q:
-			return plainLine(b.String()), i + 1, true
+			return styledLine(b.String()), i + 1, true
 		case ch == '\\' && i+1 < len(s):
 			i++
 			switch s[i] {

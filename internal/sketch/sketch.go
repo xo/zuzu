@@ -200,9 +200,8 @@ func (p *pass) text(it *scene.Item, f frame) scene.Item {
 		return t
 	}
 	t.Font = p.o.Font
-	if p.o.Measure != nil && t.Limit > 0 {
-		t.Text = shape.TextOf(&t, p.o.Measure).Lines
-		t.Limit = 0
+	if p.o.Measure != nil {
+		shape.Cut(&t, p.o.Measure)
 	}
 	return t
 }

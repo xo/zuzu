@@ -79,7 +79,7 @@ func rrText(n *rrNode) string {
 	if n.kind == rrSpecial {
 		// The other boxes hold the characters of a grammar, which draw as
 		// they are written.
-		s = "? " + plainLine(s) + " ?"
+		s = "? " + styledLine(s) + " ?"
 		return strings.Join(strings.Fields(s), " ")
 	}
 	return strings.Join(strings.Fields(decodeEntities(s)), " ")

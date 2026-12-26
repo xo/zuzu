@@ -77,10 +77,7 @@ func useFont(mk *scene.Mark, family string, m text.Measurer) {
 		it := &mk.Items[i]
 		if mk.Type == scene.Text {
 			it.Font = family
-			if it.Limit > 0 {
-				it.Text = shape.TextOf(it, m).Lines
-				it.Limit = 0
-			}
+			shape.Cut(it, m)
 		}
 		for j := range it.Items {
 			useFont(&it.Items[j], family, m)
@@ -209,22 +206,40 @@ func (rt *runtime) textFonts(it *scene.Item) {
 	if family == nil && len(covers) == 0 {
 		return
 	}
-	if it.Limit > 0 {
-		it.Text = shape.TextOf(it, rt.measure).Lines
-		it.Limit = 0
-	}
-	weight, italic := text.Weight(string(it.FontWeight)), it.FontStyle == "italic"
+	shape.Cut(it, rt.measure)
+	styles := textStyles(it, rt.measure)
 	list := cmp.Or(it.Font, shape.DefaultFont)
 	if family != nil {
 		list = "'" + family.Family() + "', " + shape.DefaultFont
-		rt.familyFonts = rt.useSetFont(rt.familyFonts, family, weight, italic)
+		for _, f := range styles {
+			rt.familyFonts = rt.useSetFont(rt.familyFonts, family, f.Weight, f.Italic)
+		}
 	}
 	names := make([]string, 0, len(covers))
 	for _, f := range covers {
 		names = append(names, "'"+f.Family()+"'")
-		rt.coverFonts = rt.useSetFont(rt.coverFonts, f, weight, italic)
+		for _, st := range styles {
+			rt.coverFonts = rt.useSetFont(rt.coverFonts, f, st.Weight, st.Italic)
+		}
 	}
 	it.Font = withFamilies(list, names)
+}
+
+// textStyles returns a font for each weight and style that a text item draws
+// in: that of the item, or those of its runs.
+func textStyles(it *scene.Item, m text.Measurer) []text.Font {
+	var out []text.Font
+	for _, l := range shape.TextOf(it, m).Pieces {
+		for _, p := range l {
+			if !slices.ContainsFunc(out, func(f text.Font) bool { return f.Weight == p.Font.Weight && f.Italic == p.Font.Italic }) {
+				out = append(out, p.Font)
+			}
+		}
+	}
+	if out == nil {
+		out = []text.Font{{Weight: text.Weight(string(it.FontWeight)), Italic: it.FontStyle == "italic"}}
+	}
+	return out
 }
 
 // useSetFont adds a font of the set that a text draws in to a list of

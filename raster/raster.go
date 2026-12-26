@@ -767,57 +767,165 @@ func (d *drawer) text(it *scene.Item, ts okage.Transform) error {
 	case "oblique":
 		style.Style = okagesvg.FontStyleOblique
 	}
-	font := text.Font{Family: text.Family, Size: t.Size, Weight: int(style.Weight), Italic: it.FontStyle != ""}
-	pb := okage.NewPathBuilder()
-	var colors []placed
-	for i, line := range t.Lines {
-		// Each piece of a line shapes on its own, so that a sequence of
-		// emoji, such as a flag, draws as one glyph, and the pieces follow
-		// one another. A piece of spaces alone draws no glyph, and okage
-		// gives no run for it, so it takes its measured width.
-		var runs []*okagesvg.TextRun
-		var widths []float64
-		width := 0.0
-		pieces := d.measure.Split(d.drawable(shape.Collapse(line)))
-		for _, piece := range pieces {
-			run, err := d.fonts.ShapeText(piece, style)
-			w := 0.0
-			switch {
-			case errors.Is(err, okage.ErrSVGTextNoFont):
-				run = nil
-				if len(pieces) > 1 && strings.TrimSpace(piece) == "" {
-					w = d.measure.Width(font, piece)
-				}
-			case err != nil:
-				return fmt.Errorf("drawing the text %q: %w", line, err)
-			default:
-				w = float64(run.Width())
-			}
-			runs, widths = append(runs, run), append(widths, w)
-			width += w
-		}
-		x := 0.0
-		switch t.Anchor {
-		case "middle":
-			x = -width / 2
-		case "end":
-			x = -width
-		}
-		y := float64(i) * t.LineHeight
-		for j, run := range runs {
-			if run != nil {
-				run.AppendPath(pb, float32(x), float32(y))
-				if run.HasColorGlyphs() {
-					colors = append(colors, placed{run, x, y})
-				}
-			}
-			x += widths[j]
-		}
-	}
+	l := lineSet{pb: okage.NewPathBuilder(), under: okage.NewPathBuilder(), through: okage.NewPathBuilder()}
 	at := place(ts, t.X, t.Y, t.Angle)
-	d.paintPath(pb, it, "#000", at, true)
-	d.colorGlyphs(colors, it, at)
+	if t.Pieces != nil {
+		if !it.Stroke.IsZero() {
+			l.halo = okage.NewPathBuilder()
+		}
+		for i, line := range t.Pieces {
+			if err := d.runLine(&l, line, style, t.Anchor, float64(i)*t.LineHeight); err != nil {
+				return err
+			}
+		}
+		d.runPaint(&l, it, at)
+		d.colorGlyphs(l.colors, it, at)
+		return nil
+	}
+	for i, line := range t.Lines {
+		runs, width, err := d.shapeLine(shape.Collapse(line), style)
+		if err != nil {
+			return err
+		}
+		l.append(runs, anchorX(t.Anchor, width), float64(i)*t.LineHeight)
+	}
+	d.paintPath(l.pb, it, "#000", at, true)
+	d.colorGlyphs(l.colors, it, at)
 	return nil
+}
+
+// lineSet holds what the lines of a text item draw: the outlines of the
+// glyphs, the lines under and through the runs, and the glyphs in color.
+type lineSet struct {
+	pb, under, through *okage.PathBuilder
+	// halo holds the outlines again, because a path builder paints once. It
+	// is nil for a text that needs no halo of its own.
+	halo   *okage.PathBuilder
+	colors []placed
+}
+
+// shaped is a piece of a line that okage shaped, or nil for a piece that
+// draws nothing, and its width.
+type shaped struct {
+	run *okagesvg.TextRun
+	w   float64
+}
+
+// append adds the pieces of a line that starts at x, on its baseline y.
+func (l *lineSet) append(runs []shaped, x, y float64) {
+	for _, r := range runs {
+		if r.run != nil {
+			r.run.AppendPath(l.pb, float32(x), float32(y))
+			if l.halo != nil {
+				r.run.AppendPath(l.halo, float32(x), float32(y))
+			}
+			if r.run.HasColorGlyphs() {
+				l.colors = append(l.colors, placed{r.run, x, y})
+			}
+		}
+		x += r.w
+	}
+}
+
+// anchorX returns the start of a line of a width at an anchor of SVG.
+func anchorX(anchor string, width float64) float64 {
+	switch anchor {
+	case "middle":
+		return -width / 2
+	case "end":
+		return -width
+	}
+	return 0
+}
+
+// shapeLine shapes a line in one style. Each piece of the line shapes on its
+// own, so that a sequence of emoji, such as a flag, draws as one glyph, and
+// the pieces follow one another. A piece of spaces alone draws no glyph, and
+// okage gives no run for it, so it takes its measured width.
+func (d *drawer) shapeLine(line string, style okagesvg.TextStyle) ([]shaped, float64, error) {
+	font := text.Font{Family: text.Family, Size: float64(style.Size), Weight: int(style.Weight), Italic: style.Style != okagesvg.FontStyleNormal}
+	var out []shaped
+	width := 0.0
+	pieces := d.measure.Split(d.drawable(line))
+	for _, piece := range pieces {
+		run, err := d.fonts.ShapeText(piece, style)
+		w := 0.0
+		switch {
+		case errors.Is(err, okage.ErrSVGTextNoFont):
+			run = nil
+			if len(pieces) > 1 && strings.TrimSpace(piece) == "" {
+				w = d.measure.Width(font, piece)
+			}
+		case err != nil:
+			return nil, 0, fmt.Errorf("drawing the text %q: %w", line, err)
+		default:
+			w = float64(run.Width())
+		}
+		out = append(out, shaped{run, w})
+		width += w
+	}
+	return out, width, nil
+}
+
+// The lines under and through a run, as fractions of its size: their
+// middles, down from the baseline, and their thickness. They are those of
+// IBM Plex Sans, which okage draws for the text-decoration of the SVG.
+const (
+	underAt   = 0.095
+	throughAt = -0.309
+	decoSize  = 0.06
+)
+
+// runLine adds a line of a text with runs, one after the other, with its
+// baseline at y (D67).
+func (d *drawer) runLine(l *lineSet, line []shape.Piece, style okagesvg.TextStyle, anchor string, y float64) error {
+	runs, widths, width := make([][]shaped, len(line)), make([]float64, len(line)), 0.0
+	for i, p := range line {
+		st := style
+		st.Size, st.Weight = float32(p.Font.Size), uint16(min(1000, max(1, p.Font.Weight)))
+		if p.Font.Italic && st.Style == okagesvg.FontStyleNormal {
+			st.Style = okagesvg.FontStyleItalic
+		}
+		var err error
+		if runs[i], widths[i], err = d.shapeLine(p.Text, st); err != nil {
+			return err
+		}
+		if strings.TrimSpace(p.Text) == "" {
+			widths[i] = p.W
+		}
+		width += widths[i]
+	}
+	x := anchorX(anchor, width)
+	for i, p := range line {
+		l.append(runs[i], x, y+p.Y)
+		for _, deco := range []struct {
+			on bool
+			pb *okage.PathBuilder
+			at float64
+		}{{p.Underline, l.under, underAt}, {p.Strike, l.through, throughAt}} {
+			if !deco.on {
+				continue
+			}
+			if r, ok := okage.RectFromXYWH(float32(x), float32(y+p.Y+(deco.at-decoSize/2)*p.Font.Size), float32(widths[i]), float32(decoSize*p.Font.Size)); ok {
+				deco.pb.PushRect(r)
+			}
+		}
+		x += widths[i]
+	}
+	return nil
+}
+
+// runPaint paints the lines of a text with runs: the halo of everything,
+// the lines under the text, the glyphs, and the lines through them.
+func (d *drawer) runPaint(l *lineSet, it *scene.Item, at okage.Transform) {
+	halo, fill := *it, *it
+	halo.Fill, fill.Stroke = scene.Paint{Color: "none"}, scene.Paint{}
+	if l.halo != nil {
+		d.paintPath(l.halo, &halo, "none", at, true)
+	}
+	for _, pb := range []*okage.PathBuilder{l.under, l.pb, l.through} {
+		d.paintPath(pb, &fill, "#000", at, true)
+	}
 }
 
 // drawable returns a line without the characters that no font has, which

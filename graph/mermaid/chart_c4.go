@@ -1102,7 +1102,7 @@ func c4Stereotype(e *c4Elem) string {
 	base = strings.TrimSuffix(strings.TrimSuffix(base, "_db"), "_queue")
 	name := map[string]string{"person": "Person", "system": "Software System", "container": "Container", "component": "Component"}[base]
 	if t := e.fields["techn"]; t != "" {
-		return "[" + name + ": " + plainLabel(t) + "]"
+		return "[" + name + ": " + styledLabel(t) + "]"
 	}
 	return "[" + name + "]"
 }

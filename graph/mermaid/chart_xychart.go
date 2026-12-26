@@ -454,7 +454,7 @@ func (c *chart) xyAxis(s string, x bool) (*xyAxis, error) {
 			if !strings.HasPrefix(item, `"`) {
 				item = strings.Join(strings.Fields(item), " ")
 			}
-			a.cats = append(a.cats, plainLine(unquote(item)))
+			a.cats = append(a.cats, styledLine(unquote(item)))
 		}
 	case len(toks) == 3 && toks[1] == "-->":
 		lo, err1 := strconv.ParseFloat(toks[0], 64)
@@ -489,7 +489,7 @@ func (c *chart) xyPlot(kind, s string) (*xyPlot, error) {
 	for _, item := range splitList(toks[0]) {
 		num, label := item, ""
 		if q := strings.IndexByte(item, '"'); q > 0 {
-			num, label = strings.TrimSpace(item[:q]), plainLine(unquote(item[q:]))
+			num, label = strings.TrimSpace(item[:q]), styledLine(unquote(item[q:]))
 		}
 		v, err := strconv.ParseFloat(num, 64)
 		if err != nil {
@@ -510,14 +510,14 @@ func (c *chart) xyPlot(kind, s string) (*xyPlot, error) {
 // quotes, or words, with one space between each two.
 func (c *chart) xyName(toks []string) (string, error) {
 	if len(toks) == 1 && !strings.HasPrefix(toks[0], "[") {
-		return plainLine(unquote(toks[0])), nil
+		return styledLine(unquote(toks[0])), nil
 	}
 	for _, t := range toks {
 		if t[0] == '"' || t[0] == '[' {
 			return "", c.errorf("the name %q", strings.Join(toks, " "))
 		}
 	}
-	return plainLine(strings.Join(toks, " ")), nil
+	return styledLine(strings.Join(toks, " ")), nil
 }
 
 // xyTokens splits the rest of a line of an xychart into strings in quotes,

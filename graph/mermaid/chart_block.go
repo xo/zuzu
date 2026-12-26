@@ -593,7 +593,7 @@ func (b *blockDiagram) ref(t blockToken) (blockRef, error) {
 	}
 	if nt.kind == btShape {
 		_, _ = b.next()
-		r.label, r.labeled = plainLabel(nt.label), true
+		r.label, r.labeled = styledLabel(nt.label), true
 		r.dirs = nt.dirs
 		if nt.open == "<[" {
 			r.shape = blockArrow
@@ -676,7 +676,7 @@ func (b *blockDiagram) links(parent *blockNode, from string) error {
 // for an arrow, o for a circle and x for a cross. == draws it thick, and a
 // dot dotted.
 func blockLink(a, b, link, label string, line int) *blockEdge {
-	e := &blockEdge{a: a, b: b, label: plainLabel(label), head: "none", tail: "none", line: line}
+	e := &blockEdge{a: a, b: b, label: styledLabel(label), head: "none", tail: "none", line: line}
 	end := func(c byte) string {
 		switch c {
 		case '>', '<':

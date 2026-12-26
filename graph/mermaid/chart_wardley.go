@@ -406,7 +406,7 @@ func (c *chart) wardleyLink(w *wardleyMap, s string) error {
 			link.label = text
 		}
 	}
-	link.label = plainLine(link.label)
+	link.label = styledLine(link.label)
 	w.links = append(w.links, link)
 	return nil
 }
@@ -439,7 +439,7 @@ func (c *chart) wardleyNote(w *wardleyMap, s string) error {
 	if err != nil {
 		return err
 	}
-	w.notes = append(w.notes, map[string]any{"kind": "note", "text": plainLine(m[1]), "x": evo, "y": vis})
+	w.notes = append(w.notes, map[string]any{"kind": "note", "text": styledLine(m[1]), "x": evo, "y": vis})
 	return nil
 }
 
@@ -453,7 +453,7 @@ func (c *chart) wardleyAnnotation(w *wardleyMap, s string) error {
 	if err != nil {
 		return err
 	}
-	w.annotations = append(w.annotations, map[string]any{"kind": "annotation", "number": m[1], "text": plainLine(m[4]), "x": evo, "y": vis})
+	w.annotations = append(w.annotations, map[string]any{"kind": "annotation", "number": m[1], "text": styledLine(m[4]), "x": evo, "y": vis})
 	return nil
 }
 
@@ -493,7 +493,7 @@ func unquoteName(s string) string {
 	if len(s) >= 2 && (s[0] == '"' || s[0] == '\'') && s[len(s)-1] == s[0] {
 		s = s[1 : len(s)-1]
 	}
-	return plainLine(s)
+	return styledLine(s)
 }
 
 // layers returns the size, the encoding and the layers of the spec of a

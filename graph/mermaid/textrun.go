@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/xo/zuzu/internal/shape"
 	"github.com/xo/zuzu/text"
 )
 
@@ -39,6 +40,38 @@ func (l textLine) String() string {
 		b.WriteString(r.text)
 	}
 	return b.String()
+}
+
+// marked returns the text of a line with the marks of its styles.
+func (l textLine) marked() string {
+	if !slices.ContainsFunc(l.runs, textRun.styled) {
+		return l.String()
+	}
+	var b strings.Builder
+	for _, r := range l.runs {
+		if r.space {
+			b.WriteString(string(markBase) + " ")
+		}
+		b.WriteRune(markBase + rune(r.styles()))
+		b.WriteString(r.text)
+	}
+	return b.String() + string(markBase)
+}
+
+// styles returns the set of the styles of a run.
+func (r textRun) styles() runStyle {
+	var st runStyle
+	for i, on := range []bool{r.bold, r.italic, r.under, r.strike, r.sub, r.sup} {
+		if on {
+			st |= 1 << i
+		}
+	}
+	return st
+}
+
+// styled reports whether a run has a style.
+func (r textRun) styled() bool {
+	return r.styles() != 0
 }
 
 // boldWeight is the weight of a bold run. The bundled IBM Plex Sans has no
@@ -131,6 +164,9 @@ func textFont(size float64, weight int, r textRun) text.Font {
 	if r.bold {
 		weight = max(weight, boldWeight)
 	}
+	if r.sub || r.sup {
+		size *= shape.ScriptSize
+	}
 	return text.Font{Family: text.Family, Size: size, Weight: weight, Italic: r.italic}
 }
 
@@ -139,6 +175,11 @@ func textFont(size float64, weight int, r textRun) text.Font {
 // limit has a line of its own. Each run of a line has its offset and its
 // width, measured with the bundled font, as the render measures text.
 func wrapRuns(runs []textRun, size float64, weight int, limit float64, m text.Measurer) []textLine {
+	if weight >= boldWeight && slices.ContainsFunc(runs, func(r textRun) bool { return r.bold }) {
+		// The render draws the runs that are not bold light, so that the
+		// bold ones show.
+		weight = 400
+	}
 	// piece is a part of a word in one font, and whether a space comes
 	// before it.
 	type piece struct {
@@ -161,7 +202,8 @@ func wrapRuns(runs []textRun, size float64, weight int, limit float64, m text.Me
 			if p == "" {
 				continue
 			}
-			pc := textRun{text: p, bold: r.bold, italic: r.italic}
+			pc := r
+			pc.text, pc.space = p, false
 			pc.w = m.Width(textFont(size, weight, pc), p)
 			if space || br || len(words) == 0 {
 				words = append(words, []piece{{pc, space}})
@@ -195,7 +237,7 @@ func wrapRuns(runs []textRun, size float64, weight int, limit float64, m text.Me
 			r := p.run
 			r.x = x
 			x += r.w
-			if n := len(cur.runs); n > 0 && cur.runs[n-1].bold == r.bold && cur.runs[n-1].italic == r.italic {
+			if n := len(cur.runs); n > 0 && cur.runs[n-1].styles() == r.styles() {
 				last := &cur.runs[n-1]
 				if j == 0 {
 					last.text += " "
@@ -245,26 +287,32 @@ func breakRuns(runs []textRun, size float64, weight int, limit float64, m text.M
 			if i > 0 {
 				out = append(out, textRun{text: "\n"})
 			}
-			out = append(out, textRun{text: l, bold: r.bold, italic: r.italic})
+			part := r
+			part.text = l
+			out = append(out, part)
 		}
 	}
 	return out
 }
 
-// plainLines lays a label of plain text out in lines no wider than limit,
-// and returns the lines and the width of the widest.
+// plainLines lays a label out in lines no wider than limit,
+// and returns the lines, with their marks, and the width of the widest.
 func plainLines(s string, size float64, weight int, limit float64, m text.Measurer) ([]string, float64) {
 	var runs []textRun
-	for i, l := range strings.Split(s, "\n") {
-		if i > 0 {
-			runs = append(runs, textRun{text: "\n"})
+	if strings.IndexFunc(s, isMark) >= 0 {
+		runs = markedRuns(s)
+	} else {
+		for i, l := range strings.Split(s, "\n") {
+			if i > 0 {
+				runs = append(runs, textRun{text: "\n"})
+			}
+			runs = append(runs, textRun{text: l})
 		}
-		runs = append(runs, textRun{text: l})
 	}
 	var out []string
 	w := 0.0
 	for _, l := range wrapRuns(runs, size, weight, limit, m) {
-		out = append(out, l.String())
+		out = append(out, l.marked())
 		w = max(w, l.w)
 	}
 	return out, w

@@ -80,7 +80,7 @@ func TestMermaid13Forms(t *testing.T) {
 			"block\n  style a,b fill:#f96\n  a b\n",
 			"block\n  a b\n  style a fill:#f96\n  style b fill:#f96\n",
 		},
-		{"block, a string of markdown", "block\n  a[\"`x **y** _z_`\"]\n", "block\n  a[\"x y z\"]\n"},
+		{"block, a string of markdown", "block\n  a[\"`x **y** _z_`\"]\n", "block\n  a[\"x <b>y</b> <i>z</i>\"]\n"},
 		{
 			"C4, values with no quotes",
 			"C4Context\nPerson(a, An (old) user) %% a comment\nSystem(b, Shop)\nRel(a, b, Buys)\n",
@@ -109,7 +109,7 @@ func TestMermaid13Forms(t *testing.T) {
 			"kanban\n  accTitle: T\n  a[A]\n    b[B]\n    accDescr {\n      x\n    }\n",
 			"kanban\n  a[A]\n    b[B]\n",
 		},
-		{"pie, single quotes and markdown", "pie\n'`**a**`': 1\n\"b\": 2\n", "pie\n\"a\": 1\n\"b\": 2\n"},
+		{"pie, single quotes and markdown", "pie\n'`**a**`': 1\n\"b\": 2\n", "pie\n\"<b>a</b>\": 1\n\"b\": 2\n"},
 		{
 			"radar, options on one line",
 			"radar-beta\naxis a, b, c\ncurve x{1, 2,\n3}, y{3, 2, 1}\nticks 3, max 4\nticks 2\n",
@@ -253,7 +253,8 @@ func TestC4Direction(t *testing.T) {
 }
 
 // TestNoRawMarks checks that no kind of diagram draws a tag of a style, a
-// break or the marks of a string of markdown as text.
+// break or the marks of a string of markdown as text, and that each draws a
+// bold part.
 func TestNoRawMarks(t *testing.T) {
 	t.Parallel()
 	const l = "`x **b**`"
@@ -282,6 +283,9 @@ func TestNoRawMarks(t *testing.T) {
 			if strings.Contains(svg, raw) {
 				t.Errorf("%q: the drawing holds %q", src, raw)
 			}
+		}
+		if !strings.Contains(svg, `>b</tspan>`) && !strings.Contains(svg, `>b </tspan>`) && !strings.Contains(svg, `font-weight="bold"`) {
+			t.Errorf("%q: the drawing has no bold part", src)
 		}
 	}
 }

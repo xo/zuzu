@@ -75,7 +75,7 @@ func newKanbanLayout(k *kanban) *kbLayout {
 	heads := make([][]string, len(k.columns))
 	head := 0.0
 	for i, col := range k.columns {
-		heads[i], _ = plainLines(plain(col.label), kbHeadFont.Size, kbHeadFont.Weight, colW, l.m)
+		heads[i], _ = plainLines(col.label, kbHeadFont.Size, kbHeadFont.Weight, colW, l.m)
 		head = max(head, float64(len(heads[i]))*lh(kbHeadFont))
 	}
 	head += 2 * kbHeadPad
@@ -121,22 +121,11 @@ func (l *kbLayout) card(n *kbNode, id, key string, x, y, w float64) float64 {
 	})
 	ly := y + kbCardPadY + lh(kbCardFont)/2
 	for i, line := range lines {
-		for _, r := range line.runs {
-			weight := kbCardFont.Weight
-			if r.bold {
-				weight = boldWeight
-			}
-			// An upright run has no style, so that it takes the style of
-			// fontFamily (D58).
-			row := map[string]any{
-				"id": id, "line": i, "x": x + kbCardPadX + r.x, "y": ly, "text": r.text,
-				"fontWeight": weight,
-			}
-			if r.italic {
-				row["fontStyle"] = "italic"
-			}
-			l.rows["cardLabels"] = append(l.rows["cardLabels"], row)
-		}
+		// A line has no style of its own, so that it takes the style of
+		// fontFamily (D58).
+		l.rows["cardLabels"] = append(l.rows["cardLabels"], map[string]any{
+			"id": id, "line": i, "x": x + kbCardPadX, "y": ly, "text": line.marked(), "fontWeight": kbCardFont.Weight,
+		})
 		ly += lh(kbCardFont)
 	}
 	my := y + kbCardPadY + th + lh(kbMetaFont)/2
@@ -227,7 +216,7 @@ func (l *kbLayout) spec() map[string]any {
 	})
 	mark("text", "cardLabels", graph.StyleNodeLabel, map[string]any{
 		"x": field("x"), "y": field("y"), "text": field("text"),
-		"fontSize": value(kbCardFont.Size), "fontWeight": field("fontWeight"), "fontStyle": field("fontStyle"),
+		"fontSize": value(kbCardFont.Size), "fontWeight": field("fontWeight"),
 		"align": value("left"), "baseline": value("middle"),
 	})
 	ticket := map[string]any{

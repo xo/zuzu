@@ -88,7 +88,9 @@ type runtime struct {
 	lookSeed int64
 	// zeroLabel is whether each axis that crosses zero labels it (D66).
 	zeroLabel bool
-	font      *text.Fallback
+	// markup says that each text of the chart is text with markup (D67).
+	markup bool
+	font   *text.Fallback
 	// schemeFont is the kind of font that the scheme of the render names,
 	// and fonts is the set of WithFonts, or nil. familyFonts holds the
 	// fonts of the set that a text of the scene draws in as its family, and
@@ -154,6 +156,9 @@ func newRuntime(ctx context.Context, c *Chart, opts []RenderOption) (*runtime, e
 	if err := rt.readZeroLabel(); err != nil {
 		return nil, err
 	}
+	if err := rt.markupConfig(); err != nil {
+		return nil, err
+	}
 	if err := rt.relayout(); err != nil {
 		return nil, err
 	}
@@ -168,7 +173,7 @@ func newRuntime(ctx context.Context, c *Chart, opts []RenderOption) (*runtime, e
 	rt.flipGrays = rt.flipsGrays()
 	for k, raw := range rt.chart.spec.Config {
 		switch k {
-		case theme.ConfigMode, theme.ConfigScheme, theme.ConfigBackground, theme.ConfigLook, theme.ConfigLookSeed, theme.ZeroLabel, graph.ConfigLayout:
+		case theme.ConfigMode, theme.ConfigScheme, theme.ConfigBackground, theme.ConfigLook, theme.ConfigLookSeed, theme.ZeroLabel, theme.Markup, graph.ConfigLayout:
 			continue
 		}
 		var v any
@@ -885,6 +890,7 @@ func (e *dataEnv) Projection(name string) (*geo.Projection, error) {
 func (e *dataEnv) TextSize(txt any, font string, size float64, weight string) (float64, float64) {
 	it := &scene.Item{Font: font, FontSize: size, FontWeight: scene.Weight(weight)}
 	it.Text = textOf(txt)
+	e.s.rt.readMarkup(it)
 	return e.s.rt.style().TextSize(it)
 }
 

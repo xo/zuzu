@@ -197,6 +197,9 @@ func (s *scope) styleGuide(m *scene.Mark, props map[string]any, parts []guidePar
 						v = x
 					}
 					setProp(st, k, v)
+					if k == "text" {
+						s.rt.readMarkup(it)
+					}
 				}
 			}
 			for j := range it.Items {

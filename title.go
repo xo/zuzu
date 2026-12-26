@@ -182,10 +182,22 @@ func joinTitleLines(m *scene.Mark) {
 			near = tm.Items[0]
 		}
 		var lines scene.Lines
+		var runs [][]scene.Run
+		styled := false
 		for _, it := range tm.Items {
 			lines = append(lines, it.Text...)
+			if it.Runs != nil {
+				runs, styled = append(runs, it.Runs...), true
+				continue
+			}
+			for _, l := range it.Text {
+				runs = append(runs, []scene.Run{{Text: l}})
+			}
 		}
 		near.Text = lines
+		if styled {
+			near.Runs = runs
+		}
 		near.LineHeight = near.FontSize * titleLineHeight
 		tm.Items = []scene.Item{near}
 	}

@@ -198,10 +198,9 @@ func TestZenUMLCommentMarkdown(t *testing.T) {
 			got = append(got, fmt.Sprintf("%v %v %v", v["text"], v["fontWeight"], style))
 		}
 	}
-	// Each run draws in its font, and the second line under the first.
-	// Code draws as plain text, with no backticks, as in ZenUML. An upright
-	// run has no style.
-	want := "a 400 upright|bold 600 upright|and 400 upright|italic 400 italic|line 400 upright"
+	// Each line draws with its markup, and the second line under the first.
+	// Code draws as plain text, with no backticks, as in ZenUML.
+	want := "a <b>bold</b> and <i>italic</i> 400 upright|line 400 upright"
 	if s := strings.Join(got, "|"); s != want {
 		t.Errorf("got  %s\nwant %s", s, want)
 	}

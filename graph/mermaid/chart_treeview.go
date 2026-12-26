@@ -713,7 +713,7 @@ func (t *treeView) parse(toks []tvTok) error {
 		}
 		n := &tvNode{name: name, level: level}
 		n.name, n.dir = strings.CutSuffix(name, "/")
-		n.name = plainLine(n.name)
+		n.name = styledLine(n.name)
 		for i++; i < len(toks); i++ {
 			text := strings.TrimSpace(toks[i].text)
 			switch toks[i].kind {
@@ -727,7 +727,7 @@ func (t *treeView) parse(toks []tvTok) error {
 				}
 				continue
 			case tvDesc:
-				n.desc = plainLine(text[2:])
+				n.desc = styledLine(text[2:])
 				continue
 			}
 			break

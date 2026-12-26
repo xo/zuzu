@@ -364,7 +364,7 @@ func zLines(s string) []string {
 	if s = strings.TrimSpace(s); s == "" {
 		return nil
 	}
-	return strings.Split(plainLabel(s), "\n")
+	return splitMarked(styledLabel(s))
 }
 
 var (
@@ -418,7 +418,7 @@ func (z *zenuml) comment(raw []string) (zComment, error) {
 			continue
 		}
 		b.WriteString(r.text)
-		if r.bold || r.italic {
+		if r.styled() {
 			c.runs = runs
 		}
 	}

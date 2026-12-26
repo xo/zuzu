@@ -348,11 +348,12 @@ func spacing(s *Spec, config any) any {
 // the ranges and the background, which the runtime applies, as
 // vega-lite.js passes them on, the mode, the scheme and the background of
 // the theme that a spec asks for, its look and the seed of the look (D32,
-// D37, D40), and the label at zero of its axes (D66).
+// D37, D40), the label at zero of its axes (D66), and the markup of its
+// text (D67).
 var passedConfig = []string{
 	"style", "axis", "axisX", "axisY", "axisTop", "axisBottom", "axisLeft", "axisRight", "axisBand",
 	"legend", "title", "range", "background", theme.ConfigMode, theme.ConfigScheme, theme.ConfigBackground,
-	theme.ConfigLook, theme.ConfigLookSeed, theme.ZeroLabel,
+	theme.ConfigLook, theme.ConfigLookSeed, theme.ZeroLabel, theme.Markup,
 }
 
 // viewProps are the properties of the view of Vega-Lite that paint the

@@ -504,13 +504,11 @@ markdown in every label. In each other kind, `**text**` in a plain label
 draws with its stars. More than three marks side by side, marks beside a
 space, and an underscore inside a word are text.
 
-The styles draw in the nodes, the edges and the titles of the subgraphs of a
-flowchart, a swimlane diagram, a state diagram, a class diagram, an entity
-relationship diagram, a requirement diagram, an agentflow diagram and a use
-case diagram. The cards of a kanban, the nodes of a mindmap and the comments
-of ZenUML draw bold and italic text. Every other label draws the text with no
-styles and no marks: the title of a diagram, a label beside an icon or a
-figure, and the labels of the other charts. D67 adds styles there.
+The styles draw in the labels of every kind of diagram: the titles, the
+nodes, the edges and their ends, the names under an icon or an actor, the
+axes, the legends and the labels of the charts. In a label that is bold, such
+as a title, a bold part makes the other parts light, so that it shows. A
+label with math of KaTeX and a tooltip draw no styles.
 
 A new line is a space in a label that has room for one line: a legend, an
 axis, a task, a slice, the name of a set, a field of a packet, an item of a
@@ -1652,8 +1650,7 @@ path in the first row only. An empty array is `[]`, and an empty object is
 
 A label in quotes or in brackets is plain text, so zuzu draws `**text**`
 with its stars, as Mermaid does. A string of markdown, in "\` and \`",
-draws each part in its style, but the label of an actor draws under its
-figure in one style. An entity, such as `#quot;`, reads as its character.
+draws each part in its style. An entity, such as `#quot;`, reads as its character.
 
 `classDef`, `class`, `:::` and `style` read the styles of a flowchart. The
 class `default` styles each actor, use case, system boundary, block of

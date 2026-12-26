@@ -113,7 +113,7 @@ func pieChart(c *chart) (map[string]any, bool, error) {
 		if end < 0 {
 			return nil, false, c.errorf("a label with no end quote")
 		}
-		label := plainLine(l.Text[1 : end+1])
+		label := styledLine(l.Text[1 : end+1])
 		rest := strings.TrimSpace(l.Text[end+2:])
 		rest, ok = strings.CutPrefix(rest, ":")
 		if !ok {

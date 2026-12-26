@@ -204,7 +204,7 @@ func packetParse(c *chart) (string, []pkField, error) {
 		if m == nil {
 			return "", nil, c.errorf("the statement %q", s)
 		}
-		f := pkField{start: last + 1, label: plainLine(pkString(m[4]))}
+		f := pkField{start: last + 1, label: styledLine(pkString(m[4]))}
 		switch {
 		case m[3] != "":
 			bits, err := pkInt(c, m[3])

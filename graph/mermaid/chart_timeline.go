@@ -261,5 +261,5 @@ func tlUnmask(s string) string {
 // tlText returns the text of a label of a timeline: br as a new line, and
 // the entities read.
 func tlText(s string) string {
-	return plainLabel(tlUnmask(s))
+	return styledLabel(tlUnmask(s))
 }

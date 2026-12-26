@@ -267,7 +267,7 @@ func (l *seqLayout) lines(t seqText, f text.Font, width float64) []string {
 		}
 		cur += word
 	}
-	return append(out, cur)
+	return carryMarks(append(out, cur))
 }
 
 // size returns the width and the height of lines of a label. A line with
@@ -1084,24 +1084,20 @@ func (l *seqLayout) comment(e seqEvent, y float64) float64 {
 	f := l.cfg.noteFont
 	top := y + l.gap()*0.6
 	if e.commentRuns != nil {
-		// The Markdown of the comment draws each run in its font, at its
-		// offset in its line.
+		// The comment draws each line of its Markdown with its styles.
 		lines := wrapRuns(e.commentRuns, f.Size, f.Weight, 0, l.m)
 		for i, line := range lines {
+			// A comment has no style of its own, so that a diagram of ZenUML
+			// gives it the style of fontFamily (D58).
 			ly := top + float64(i)*lh(f)
-			for _, r := range line.runs {
-				// An upright run has no style, so that a diagram of ZenUML
-				// gives it the style of fontFamily (D58).
-				row := map[string]any{
-					"kind": "comment", "x": x + 4 + r.x, "y": ly, "lines": lineRows([]string{r.text}),
-					"align": "left", "baseline": "top", "text": r.text,
-					"fontWeight": textFont(f.Size, f.Weight, r).Weight,
-				}
-				if r.italic || f.Italic {
-					row["fontStyle"] = "italic"
-				}
-				l.add("commentRuns", row, x+4+r.x, x+4+r.x+r.w, ly+lh(f))
+			row := map[string]any{
+				"kind": "comment", "x": x + 4, "y": ly, "lines": lineRows([]string{line.marked()}),
+				"align": "left", "baseline": "top", "text": line.marked(), "fontWeight": f.Weight,
 			}
+			if f.Italic {
+				row["fontStyle"] = "italic"
+			}
+			l.add("commentRuns", row, x+4, x+4+line.w, ly+lh(f))
 		}
 		return top + float64(len(lines))*lh(f) + 4 - l.gap()
 	}

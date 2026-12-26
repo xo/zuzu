@@ -124,6 +124,9 @@ func Chart(d *Diagram, strict bool) ([]byte, bool, vega.Report, error) {
 	if err != nil {
 		return nil, false, c.issues.Report, fmt.Errorf("writing the spec of a chart: %w", err)
 	}
+	if b, err = styleSpec(spec, b); err != nil {
+		return nil, false, c.issues.Report, fmt.Errorf("writing the labels of a chart: %w", err)
+	}
 	return b, lite, c.issues.Report, nil
 }
 

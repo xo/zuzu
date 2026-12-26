@@ -89,12 +89,18 @@ func (rt *runtime) missingGlyphs(m *scene.Mark, seen map[rune]bool) error {
 					return err
 				}
 			}
-			it.Text[j] = strings.Map(func(r rune) rune {
+			drop := func(r rune) rune {
 				if slices.Contains(miss, r) {
 					return -1
 				}
 				return r
-			}, line)
+			}
+			it.Text[j] = strings.Map(drop, line)
+			if it.Runs != nil {
+				for k := range it.Runs[j] {
+					it.Runs[j][k].Text = strings.Map(drop, it.Runs[j][k].Text)
+				}
+			}
 		}
 	}
 	return nil

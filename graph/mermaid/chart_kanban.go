@@ -297,10 +297,10 @@ func (k *kanban) data(n *kbNode, body string) error {
 		n.label = v
 	}
 	if v := m["assigned"]; v != "" {
-		n.assigned = plainLine(v)
+		n.assigned = styledLine(v)
 	}
 	if v := m["ticket"]; v != "" {
-		n.ticket = plainLine(v)
+		n.ticket = styledLine(v)
 	}
 	n.priority = m["priority"]
 	return nil
@@ -376,9 +376,9 @@ func kbDataEnd(s string) int {
 // entities read, and each line of a text over more lines trimmed, as in
 // Mermaid.
 func kbLabel(s string) string {
-	parts := strings.Split(markup(s, true), "\n")
+	parts := splitMarked(markup(s, true))
 	for i, p := range parts {
-		parts[i] = strings.TrimSpace(p)
+		parts[i] = trimMarked(p)
 	}
 	return strings.Join(parts, "\n")
 }

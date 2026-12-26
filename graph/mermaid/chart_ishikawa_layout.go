@@ -5,7 +5,6 @@ import (
 	"math"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/xo/zuzu/graph"
 	"github.com/xo/zuzu/text"
@@ -171,19 +170,20 @@ func ishStats(nodes []*ishNode) (int, int) {
 // A limit of 0 does not wrap.
 func ishLines(s string, limit int) []string {
 	var lines []string
-	for l := range strings.SplitSeq(s, "\n") {
-		if limit <= 0 || utf8.RuneCountInString(l) <= limit {
-			lines = append(lines, strings.TrimSpace(l))
+	for l := range slices.Values(splitMarked(s)) {
+		if limit <= 0 || labelCount(l) <= limit {
+			lines = append(lines, trimMarked(l))
 			continue
 		}
 		start := len(lines)
 		for w := range strings.FieldsSeq(l) {
-			if n := len(lines) - 1; n >= start && utf8.RuneCountInString(lines[n])+1+utf8.RuneCountInString(w) <= limit {
+			if n := len(lines) - 1; n >= start && labelCount(lines[n])+1+labelCount(w) <= limit {
 				lines[n] += " " + w
 			} else {
 				lines = append(lines, w)
 			}
 		}
+		carryMarks(lines[start:])
 	}
 	return lines
 }

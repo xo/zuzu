@@ -269,6 +269,18 @@ names the key.
 {"axis": {"zuzu.zeroLabel": true}}
 ```
 
+A fifth key, `zuzu.markup`, is `true` or `false`. If it is `true`, each text
+of the chart reads tags that style its parts (D67): `<b>`, `<i>`, `<u>`,
+`<s>`, `<sub>` and `<sup>`, with no attributes. A tag holds to its end tag, or
+to the end of its line. `&lt;`, `&gt;` and `&amp;` write the characters `<`,
+`>` and `&`, and every other tag draws as it is written. It is a key of the
+`config`, and of a title of Vega, where it wins over the config. Another value
+is an issue. `theme.Markup` names the key.
+
+```json
+{"config": {"zuzu.markup": true}, "title": {"text": "H<sub>2</sub>O"}}
+```
+
 ### Looks
 
 A look changes the shapes and the font of a chart, and keeps the colors

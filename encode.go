@@ -128,8 +128,11 @@ func (s *scope) applyEncode(sets []encodeSet, st *itemState, datum any, path str
 				v = s.rt.specColor(v)
 			}
 			setProp(st, p.name, v)
-			if p.name == "tooltip" && !st.tipItem {
-				st.it.Tooltip = scene.Tooltip(tooltipText(v, s.rt.tooltipKeys(r, v), s.rt.loc))
+			switch {
+			case p.name == "text":
+				s.rt.readMarkup(st.it)
+			case p.name == "tooltip" && !st.tipItem:
+				st.it.Tooltip = scene.Tooltip(s.rt.plainText(tooltipText(v, s.rt.tooltipKeys(r, v), s.rt.loc)))
 			}
 		}
 		if st.mark != nil {
@@ -599,7 +602,7 @@ func setProp(st *itemState, name string, v any) {
 		b := expr.Truthy(v)
 		it.Defined = &b
 	case "text":
-		it.Text = textOf(v)
+		it.Text, it.Runs = textOf(v), nil
 	case "font":
 		it.Font = str()
 	case "fontSize":

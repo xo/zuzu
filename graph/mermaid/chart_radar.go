@@ -77,7 +77,7 @@ func radarLabel(s string) string {
 			b.WriteByte(s[i])
 		}
 	}
-	return plainLabel(b.String())
+	return styledLabel(b.String())
 }
 
 // radarEntry is an axis or a curve of a radar.
@@ -284,10 +284,10 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 		// A label of more lines grows down from its first line, so it moves
 		// up by the lines that go above its place.
 		var text any = label
-		if parts := strings.Split(label, "\n"); len(parts) > 1 {
+		if parts := splitMarked(label); len(parts) > 1 {
 			rows := make([]any, len(parts))
 			for i, p := range parts {
-				rows[i] = strings.TrimSpace(p)
+				rows[i] = trimMarked(p)
 			}
 			text = rows
 			switch grow := float64(len(parts)-1) * radarLine; baseline {
@@ -305,7 +305,7 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 	var shapes, points []any
 	var names []any
 	for _, e := range curves {
-		name := strings.ReplaceAll(e.label, "\n", " ")
+		name := oneLine(e.label)
 		if name == "" {
 			name = e.id
 		}

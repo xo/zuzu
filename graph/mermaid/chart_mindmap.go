@@ -396,6 +396,11 @@ func (c *chart) mindmapHTML() (bool, error) {
 func mindmapMeasure(n *mindmapNode, pad, maxWidth float64, breakWords bool, m text.Measurer) {
 	limit := mindmapFontOf(n, maxWidth, pad)
 	label := n.label
+	if boldPart(label) {
+		// The other parts of a label with a bold part are light, so that
+		// the bold part shows.
+		n.weight = 400
+	}
 	if n.soft {
 		// Mermaid draws the text on one line, with no break, when it fits.
 		one := strings.ReplaceAll(label, "\n", " ")
@@ -671,22 +676,12 @@ func mindmapSpec(nodes []*mindmapNode, m text.Measurer) map[string]any {
 				y += ml.Height
 				continue
 			}
-			for _, r := range l.runs {
-				weight := n.weight
-				if r.bold {
-					weight = max(weight, boldWeight)
-				}
-				// An upright run has no style, so that it takes the style
-				// of fontFamily (D58).
-				row := map[string]any{
-					"node": n.id, "line": i, "x": x + r.x, "y": y, "text": r.text,
-					"fontWeight": weight, "fontSize": n.size,
-				}
-				if r.italic {
-					row["fontStyle"] = "italic"
-				}
-				runs = append(runs, row)
-			}
+			// A line has no style of its own, so that it takes the style of
+			// fontFamily (D58).
+			runs = append(runs, map[string]any{
+				"node": n.id, "line": i, "x": x, "y": y, "text": l.marked(),
+				"fontWeight": n.weight, "fontSize": n.size,
+			})
 			y += lh
 		}
 	}

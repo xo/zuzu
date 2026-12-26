@@ -277,7 +277,11 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 	// name+"Label". It returns the size of the label, and its layout for
 	// HTML or for math.
 	other := func(r Row, name string, size float64) (float64, float64, *htmlLabel, *mathLabel, error) {
-		if src, ok := r[name+"HTML"].(string); ok && src != "" {
+		src, _ := r[name+"HTML"].(string)
+		if runs, ok := r[name+"Runs"].([]any); ok && src == "" {
+			src = runsHTML(runs, 0, func(string, string) float64 { return 0 })
+		}
+		if src != "" {
 			h, err := layHTML(src, sizeAt, size)
 			if err != nil {
 				return 0, 0, nil, nil, err
@@ -343,8 +347,11 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 		if runs, ok := r["runs"].([]any); ok && len(runs) > 0 && r["html"] == nil {
 			// A label in more than one font, such as markdown with bold
 			// and italic, wraps here and draws as a label of HTML.
-			size := sizeOf(r, "fontSize")
-			r["html"] = runsHTML(runs, expr.Number(r["wrap"]), func(t, weight string) float64 {
+			size, limit := sizeOf(r, "fontSize"), expr.Number(r["wrap"])
+			if m, ok := mediaOf(r, padding); ok && m.inline && limit > 0 {
+				limit = math.Max(limit-m.w-4, 1)
+			}
+			r["html"] = runsHTML(runs, limit, func(t, weight string) float64 {
 				w, _ := sizeAt(t, "", size, weight)
 				return w
 			})
@@ -419,6 +426,9 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 		measureLabel := func() (float64, float64) {
 			if nm != nil {
 				return nm.w, nm.h
+			}
+			if h := htmls[i]; h != nil && r["runs"] != nil {
+				return h.lay.Width, h.lay.Height
 			}
 			return measureRow(r, label)
 		}
@@ -713,7 +723,12 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 		}
 		out = append(out, o)
 		if h, ok := htmls[i]; ok {
-			out = append(out, h.rows(r, np.X, np.Y, in.Nodes[i].Shape)...)
+			x, y := np.X, np.Y
+			if medias[i] != nil && r["runs"] != nil {
+				// The label sits beside its icon or under its figure.
+				x, y = expr.Number(o["textX"]), expr.Number(o["textY"])
+			}
+			out = append(out, h.rows(r, x, y, in.Nodes[i].Shape)...)
 		}
 		if h, ok := xhtmls[i]; ok {
 			out = append(out, h.rows(linkRow(Row{"key": r["key"], "textColor": r["textColor"]}, r), np.XLabelX, np.XLabelY, "")...)
@@ -780,7 +795,7 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 		} {
 			if h, ok := hs[l.name]; ok {
 				hr := h.rows(linkRow(Row{"key": r["key"], "stroke": r["stroke"], "textColor": l.color}, r), l.x, l.y, "")
-				if l.name == "label" && r["runs"] != nil {
+				if l.name == "label" && r["runs"] != nil || r[l.name+"Runs"] != nil {
 					runPart(hr, "edge")
 				}
 				out = append(out, hr...)

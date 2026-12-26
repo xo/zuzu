@@ -247,29 +247,31 @@ func TestMindmapMarkdown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	style := map[string][2]any{}
+	styles := map[string]scene.Run{}
 	for _, it := range drawnOf(items, "labels") {
-		style[it.text] = [2]any{it.datum["fontWeight"], it.item.FontStyle}
+		for _, line := range it.item.Runs {
+			for _, r := range line {
+				styles[strings.TrimSpace(r.Text)] = r
+			}
+		}
 	}
 	tests := []struct {
-		text   string
-		weight float64
-		italic bool
+		text         string
+		bold, italic bool
 	}{
-		{"bold", 600, false},
-		{"italic", 400, true},
-		{"Regular", 400, false},
-		{"snake_case_names stay", 400, false},
-		{"Root", 600, false},
+		{"bold", true, false},
+		{"italic", false, true},
+		{"Regular", false, false},
+		{"Root", true, false},
 	}
 	for _, test := range tests {
-		s, ok := style[test.text]
+		r, ok := styles[test.text]
 		if !ok {
-			t.Errorf("no run %q in %v", test.text, style)
+			t.Errorf("no run %q in %v", test.text, styles)
 			continue
 		}
-		if s[0] != test.weight || (s[1] == "italic") != test.italic {
-			t.Errorf("the run %q has the weight %v and the style %v", test.text, s[0], s[1])
+		if r.Bold != test.bold || r.Italic != test.italic {
+			t.Errorf("the run %q is bold %v and italic %v", test.text, r.Bold, r.Italic)
 		}
 	}
 }

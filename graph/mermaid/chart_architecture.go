@@ -229,7 +229,7 @@ func archTitleText(s string) string {
 	if len(s) >= 2 && (s[0] == '"' && s[len(s)-1] == '"' || s[0] == '\'' && s[len(s)-1] == '\'') {
 		s = s[1 : len(s)-1]
 	}
-	return plain(markup(s, true))
+	return mathless(markup(s, true))
 }
 
 // check checks the ids, the parents, the edges and the alignments, in the

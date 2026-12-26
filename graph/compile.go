@@ -93,6 +93,19 @@ func signature(r map[string]any, keys []string, field string) string {
 	return s
 }
 
+// markupLines writes the runs of a title as lines of text with markup.
+func markupLines(runs []Run) []any {
+	out, line := []any{}, []scene.Run(nil)
+	for _, r := range runs {
+		if r.Text == "\n" {
+			out, line = append(out, shape.WriteMarkup(line)), nil
+			continue
+		}
+		line = append(line, scene.Run(r))
+	}
+	return append(out, shape.WriteMarkup(line))
+}
+
 // runRows returns the runs of a label as the values of a row.
 func runRows(runs []Run) []any {
 	out := make([]any, len(runs))
@@ -344,10 +357,17 @@ func Compile(g *Graph) (*vega.Spec, error) {
 		if e.Wrap > 0 && e.Label != "" && e.HTML == "" {
 			r["wrap"] = e.Wrap
 		}
-		for _, l := range []struct{ name, text, src string }{
-			{"head", e.HeadLabel, e.HeadHTML}, {"tail", e.TailLabel, e.TailHTML}, {"x", e.XLabel, e.XHTML},
+		for _, l := range []struct {
+			name, text, src string
+			runs            []Run
+		}{
+			{"head", e.HeadLabel, e.HeadHTML, e.HeadRuns}, {"tail", e.TailLabel, e.TailHTML, e.TailRuns}, {"x", e.XLabel, e.XHTML, nil},
 		} {
 			if labelRow(r, l.name, l.text, l.src) {
+				html = true
+			}
+			if len(l.runs) > 0 && l.src == "" {
+				r[l.name+"Runs"], r[l.name+"Lines"] = runRows(l.runs), []any{}
 				html = true
 			}
 		}
@@ -829,6 +849,10 @@ func Compile(g *Graph) (*vega.Spec, error) {
 		if strings.Contains(g.Title, "\n") {
 			title["text"] = lines(g.Title)
 		}
+		if len(g.TitleRuns) > 0 {
+			// The title is text with markup (D67).
+			title["text"], title[theme.Markup] = markupLines(g.TitleRuns), true
+		}
 		for _, k := range []string{"fontWeight", "fontStyle"} {
 			if v := g.TitleStyle[k]; v != "" {
 				title[k] = v
@@ -944,7 +968,7 @@ var runStyles = map[string]string{"edge": StyleEdgeLabel, "cluster": StyleCluste
 // runs: edge, cluster or both.
 func runParts(g *Graph) []string {
 	var parts []string
-	if slices.ContainsFunc(g.Edges, func(e *Edge) bool { return len(e.Runs) > 0 }) {
+	if slices.ContainsFunc(g.Edges, func(e *Edge) bool { return len(e.Runs)+len(e.HeadRuns)+len(e.TailRuns) > 0 }) {
 		parts = append(parts, "edge")
 	}
 	if slices.ContainsFunc(g.Clusters, func(c *Cluster) bool { return len(c.Runs) > 0 }) {

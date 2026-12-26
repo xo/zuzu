@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"github.com/xo/zuzu/graph"
+	"github.com/xo/zuzu/internal/shape"
+	"github.com/xo/zuzu/scene"
 	"github.com/xo/zuzu/text"
 )
 
@@ -63,8 +65,27 @@ type faceMeasurer struct {
 	face fontFace
 }
 
-// Width satisfies the interface text.Measurer.
+// Width satisfies the interface text.Measurer. A line with marks is as wide
+// as its runs, as the render draws them.
 func (m faceMeasurer) Width(f text.Font, s string) float64 {
+	if runs := markRuns(s); runs != nil {
+		return shape.RunsWidth(runs, f, shape.HasBold([][]scene.Run{runs}), lineMeasurer{m})
+	}
+	return m.lineWidth(f, s)
+}
+
+// lineMeasurer measures the runs of a line, which hold no marks.
+type lineMeasurer struct {
+	m faceMeasurer
+}
+
+// Width satisfies the interface text.Measurer.
+func (l lineMeasurer) Width(f text.Font, s string) float64 {
+	return l.m.lineWidth(f, s)
+}
+
+// lineWidth measures a line with no marks in the face of the diagram.
+func (m faceMeasurer) lineWidth(f text.Font, s string) float64 {
 	return m.Estimate.Width(m.face.font(f), s)
 }
 

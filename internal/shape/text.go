@@ -1,6 +1,7 @@
 package shape
 
 import (
+	"cmp"
 	"math"
 	"strings"
 
@@ -38,6 +39,9 @@ type Text struct {
 	// Anchor is the text-anchor of SVG: start, middle or end.
 	Anchor string
 	Lines  []string
+	// Pieces holds the pieces of each line of a text with runs, and is empty
+	// for a text in one style.
+	Pieces [][]Piece
 }
 
 // TextOf lays out a text item: its size, 11 by default, its place from its
@@ -79,15 +83,36 @@ func TextOf(it *scene.Item, m text.Measurer) Text {
 	case "right":
 		anchor = "end"
 	}
-	return Text{X: x, Y: y, Angle: it.Angle, Size: size, LineHeight: lh, Anchor: anchor, Lines: limit(it, size, m)}
+	f := itemFont(it)
+	lines, runs := limit(it, f, m)
+	t := Text{X: x, Y: y, Angle: it.Angle, Size: size, LineHeight: lh, Anchor: anchor, Lines: lines}
+	if runs != nil {
+		bold := HasBold(it.Runs)
+		t.Pieces = make([][]Piece, len(runs))
+		for i, l := range runs {
+			t.Pieces[i] = LayRuns(l, f, bold, m)
+		}
+	}
+	return t
 }
 
-// limit cuts each line of a text item to its limit, in pixels.
-func limit(it *scene.Item, size float64, m text.Measurer) []string {
+// limit cuts each line of a text item to its limit, in pixels, in the font
+// of the item. It returns the lines, and their runs when the item has runs.
+func limit(it *scene.Item, f text.Font, m text.Measurer) ([]string, [][]scene.Run) {
 	if it.Limit <= 0 {
-		return it.Text
+		return it.Text, it.Runs
 	}
-	f := text.Font{Family: it.Font, Size: size, Weight: text.Weight(string(it.FontWeight)), Italic: it.FontStyle == "italic"}
+	if it.Runs != nil {
+		bold, ellipsis := HasBold(it.Runs), cmp.Or(it.Ellipsis, text.Ellipsis)
+		lines, runs := make([]string, len(it.Runs)), make([][]scene.Run, len(it.Runs))
+		for i, l := range it.Runs {
+			runs[i] = cutRuns(l, f, bold, it.Dir == "rtl", it.Limit, ellipsis, m)
+			for _, r := range runs[i] {
+				lines[i] += r.Text
+			}
+		}
+		return lines, runs
+	}
 	out := make([]string, len(it.Text))
 	for i, line := range it.Text {
 		if it.Dir == "rtl" {
@@ -101,7 +126,7 @@ func limit(it *scene.Item, size float64, m text.Measurer) []string {
 			}
 		}
 	}
-	return out
+	return out, nil
 }
 
 // reverse reverses the runes of a string.

@@ -152,7 +152,10 @@ type Item struct {
 	Defined     *bool   `json:"defined,omitzero"`
 
 	// Text.
-	Text       Lines   `json:"text,omitzero"`
+	Text Lines `json:"text,omitzero"`
+	// Runs holds the lines of Text as runs in more than one style, or
+	// nothing for a text in one style (D67). Text stays the plain text.
+	Runs       [][]Run `json:"zuzu.runs,omitzero"` //nolint:tagliatelle // A name that Vega does not have starts with zuzu. (D6).
 	Font       string  `json:"font,omitzero"`
 	FontSize   float64 `json:"fontSize,omitzero"`
 	FontWeight Weight  `json:"fontWeight,omitzero"`
@@ -215,6 +218,18 @@ func Encode(w io.Writer, s *Scene) error {
 		return fmt.Errorf("encoding scene: %w", err)
 	}
 	return nil
+}
+
+// Run is a part of a line of a text item in one style: bold, italic, with a
+// line under it or through it, or below or above the line (D67).
+type Run struct {
+	Text      string `json:"text"`
+	Bold      bool   `json:"bold,omitzero"`
+	Italic    bool   `json:"italic,omitzero"`
+	Underline bool   `json:"underline,omitzero"`
+	Strike    bool   `json:"strike,omitzero"`
+	Sub       bool   `json:"sub,omitzero"`
+	Sup       bool   `json:"sup,omitzero"`
 }
 
 // Lines is the text of a text item: one line, or several lines, which Vega

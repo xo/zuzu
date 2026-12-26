@@ -58,6 +58,10 @@ const (
 	// label at zero, true or false (D66). It wins over the option of the
 	// caller.
 	ZeroLabel = "zuzu.zeroLabel"
+	// Markup is the key of the config of a spec that makes each text of the
+	// chart text with markup, true or false. The tags b, i, u, s, sub and
+	// sup then style the parts of the text (D67).
+	Markup = "zuzu.markup"
 	// EndLabel is the property of the config of a line that names its
 	// series at its last point, with a dot.
 	EndLabel = "zuzu.endLabel"

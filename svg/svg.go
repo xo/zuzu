@@ -563,6 +563,22 @@ func (w *writer) text(it *scene.Item) {
 	}
 	t := shape.TextOf(it, w.measure)
 	w.open(it)
+	if t.Pieces != nil && !it.Stroke.IsZero() {
+		// The halo of a run covers the end of the run before it, so
+		// the halos of all the runs draw first, and then their fills.
+		halo, fill := *it, *it
+		halo.Fill, halo.Tooltip = scene.Paint{Color: "none"}, ""
+		fill.Stroke = scene.Paint{}
+		w.textElement(&halo, &t)
+		w.textElement(&fill, &t)
+	} else {
+		w.textElement(it, &t)
+	}
+	w.closeLink(it)
+}
+
+// textElement writes the element of a text item with its layout.
+func (w *writer) textElement(it *scene.Item, t *shape.Text) {
 	fmt.Fprintf(w.out, `<text transform="%s"`, transform(t.X, t.Y, t.Angle))
 	if t.Anchor != "start" {
 		fmt.Fprintf(w.out, ` text-anchor="%s"`, t.Anchor)
@@ -572,10 +588,9 @@ func (w *writer) text(it *scene.Item) {
 		family = emojiFont(cmp.Or(family, DefaultFont))
 	}
 	if family != "" {
-		if w.families[family] == nil {
-			w.families[family] = map[faceStyle]bool{}
+		if t.Pieces == nil {
+			w.useFace(family, faceStyle{text.Weight(string(it.FontWeight)), it.FontStyle == "italic" || it.FontStyle == "oblique"})
 		}
-		w.families[family][faceStyle{text.Weight(string(it.FontWeight)), it.FontStyle == "italic" || it.FontStyle == "oblique"}] = true
 		fmt.Fprintf(w.out, ` font-family="%s"`, esc(family))
 	}
 	fmt.Fprintf(w.out, ` font-size="%s"`, num(t.Size))
@@ -588,12 +603,20 @@ func (w *writer) text(it *scene.Item) {
 	if !it.Stroke.IsZero() {
 		w.out.WriteString(` paint-order="stroke"`)
 	}
+	if t.Pieces != nil {
+		// The layout collapsed the spaces, and a viewer can drop the space
+		// at the end of a tspan.
+		w.out.WriteString(` xml:space="preserve"`)
+	}
 	w.style(it, "#000")
 	w.out.WriteString(">")
 	w.title(it)
-	if len(t.Lines) == 1 {
+	switch {
+	case t.Pieces != nil:
+		w.pieces(it, t, family)
+	case len(t.Lines) == 1:
 		w.out.WriteString(esc(t.Lines[0]))
-	} else {
+	default:
 		for i, line := range t.Lines {
 			dy := "0"
 			if i > 0 {
@@ -603,7 +626,58 @@ func (w *writer) text(it *scene.Item) {
 		}
 	}
 	w.out.WriteString("</text>")
-	w.closeLink(it)
+}
+
+// pieces writes the lines of a text with runs, with a tspan for each run.
+// The runs of a line follow one another, so that a viewer that has not the
+// font of the text still joins them, and it draws the lines under and
+// through them in its own font (D67).
+func (w *writer) pieces(it *scene.Item, t *shape.Text, family string) {
+	weight := text.Weight(string(it.FontWeight))
+	italic := it.FontStyle == "italic" || it.FontStyle == "oblique"
+	y := 0.0
+	for i, line := range t.Pieces {
+		for j, p := range line {
+			w.out.WriteString("<tspan")
+			at := float64(i)*t.LineHeight + p.Y
+			if j == 0 {
+				w.out.WriteString(` x="0"`)
+			}
+			if at != y {
+				fmt.Fprintf(w.out, ` dy="%s"`, num(at-y))
+				y = at
+			}
+			if p.Font.Size != t.Size {
+				fmt.Fprintf(w.out, ` font-size="%s"`, num(p.Font.Size))
+			}
+			if p.Font.Weight != weight {
+				fmt.Fprintf(w.out, ` font-weight="%d"`, p.Font.Weight)
+			}
+			if p.Font.Italic && !italic {
+				w.out.WriteString(` font-style="italic"`)
+			}
+			switch {
+			case p.Underline && p.Strike:
+				w.out.WriteString(` text-decoration="underline line-through"`)
+			case p.Underline:
+				w.out.WriteString(` text-decoration="underline"`)
+			case p.Strike:
+				w.out.WriteString(` text-decoration="line-through"`)
+			}
+			if family != "" {
+				w.useFace(family, faceStyle{p.Font.Weight, p.Font.Italic || italic})
+			}
+			fmt.Fprintf(w.out, ">%s</tspan>", esc(p.Text))
+		}
+	}
+}
+
+// useFace notes that a text draws in a weight and a style of a family.
+func (w *writer) useFace(family string, style faceStyle) {
+	if w.families[family] == nil {
+		w.families[family] = map[faceStyle]bool{}
+	}
+	w.families[family][style] = true
 }
 
 // open writes the start of the link of an item, if it has a link that

@@ -27,7 +27,7 @@ const guideGap = 16
 
 // style returns the style that the guides draw with.
 func (rt *runtime) style() layout.Style {
-	return layout.Style{Theme: rt.theme, Font: svg.DefaultFont, Measure: rt.measure}
+	return layout.Style{Theme: rt.theme, Font: svg.DefaultFont, Measure: rt.measure, Markup: rt.markup}
 }
 
 // isIssue reports whether an error is an issue of an unsupported feature,
@@ -1279,7 +1279,16 @@ func (s *scope) buildTitle(path string, drawn []scene.Mark) ([]scene.Mark, error
 			}
 		}
 	}
-	m := s.rt.style().Title(lt)
+	st := s.rt.style()
+	if raw, ok := t.Extra[theme.Markup]; ok {
+		// The key on the title wins over the key of the config (D67).
+		if err := json.Unmarshal(raw, &st.Markup); err != nil {
+			if err := s.rt.issue(vega.ErrUnsupported, path+"/title", "the value %s of %s, which is not true or false", raw, theme.Markup); err != nil {
+				return nil, err
+			}
+		}
+	}
+	m := st.Title(lt)
 	moveTitle(&m, lt.Orient, shift)
 	if s.parent != nil {
 		if err := s.styleGroupTitle(&m, t, cfg); err != nil {

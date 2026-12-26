@@ -416,7 +416,7 @@ func (p *vennParser) area(kw vennToken) error {
 	}
 	if t.kind == vennBracket {
 		_, _ = p.next()
-		a.label, a.hasLabel = plainLine(vennNormalize(t.text)), true
+		a.label, a.hasLabel = styledLine(vennNormalize(t.text)), true
 		if t, err = p.peek(); err != nil {
 			return err
 		}
@@ -500,7 +500,7 @@ func (p *vennParser) text(sets []string) error {
 	}
 	if t.kind == vennBracket {
 		_, _ = p.next()
-		x.label, x.hasLabel = plainLine(vennNormalize(t.text)), true
+		x.label, x.hasLabel = styledLine(vennNormalize(t.text)), true
 	}
 	p.v.texts = append(p.v.texts, x)
 	return nil

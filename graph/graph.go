@@ -37,6 +37,8 @@ type Graph struct {
 	// Title is the title of the diagram, or empty. A new line in it starts a
 	// line.
 	Title string
+	// TitleRuns holds the title in runs of more than one style, or nothing.
+	TitleRuns []Run
 	// TitleHTML is the source of a label of HTML of DOT for the title, with
 	// no < and > around it, or empty. It draws in the place of Title, at
 	// the top left of the diagram.
@@ -288,6 +290,9 @@ type Edge struct {
 	// sits beside the edge, near its end. XLabel is a label beside the
 	// middle of the edge. These three take no space in the ranks.
 	HeadLabel, TailLabel, XLabel string
+	// HeadRuns and TailRuns are the parts of HeadLabel and TailLabel in one
+	// style each, or nothing for a label in one style.
+	HeadRuns, TailRuns []Run
 	// HeadHTML, TailHTML and XHTML are the sources of labels of HTML that
 	// draw in the place of HeadLabel, TailLabel and XLabel, or empty.
 	HeadHTML, TailHTML, XHTML string

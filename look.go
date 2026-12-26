@@ -170,6 +170,7 @@ func (s *scope) endLabel(m *vega.Mark, sm *scene.Mark) []scene.Mark {
 		Stroke: scene.Paint{Color: s.rt.theme.Background}, StrokeWidth: new(3.0),
 		Datum: map[string]any{"label": name},
 	}
+	s.rt.readMarkup(&label)
 	return []scene.Mark{
 		{Type: scene.Symbol, Role: "zuzu-end-dot", Items: []scene.Item{dot}},
 		{Type: scene.Text, Role: "zuzu-end-label", Items: []scene.Item{label}},
@@ -868,6 +869,7 @@ func (s *scope) hierarchyLook(m *vega.Mark, sm *scene.Mark) []scene.Mark {
 			x, y, w, h := shape.Box(it)
 			name := nodeName(it)
 			lab := scene.Item{X: x + 6, Y: y + 13, Text: scene.Lines{name}, FontSize: 11, FontWeight: "600", Fill: scene.Paint{Color: s.rt.theme.Text}}
+			s.rt.readMarkup(&lab)
 			if group {
 				if w <= 40 {
 					continue
@@ -907,11 +909,13 @@ func (s *scope) hierarchyLook(m *vega.Mark, sm *scene.Mark) []scene.Mark {
 			}
 			if depth == 1 && group && r > 24 {
 				name := nodeName(it)
-				names.Items = append(names.Items, scene.Item{
+				lab := scene.Item{
 					X: it.X, Y: it.Y - r + 14, Text: scene.Lines{name}, FontSize: 11, FontWeight: "600",
 					Align: "center", Fill: scene.Paint{Color: s.rt.theme.Text}, Stroke: halo, StrokeWidth: new(3.0),
 					Datum: map[string]any{"name": name},
-				})
+				}
+				s.rt.readMarkup(&lab)
+				names.Items = append(names.Items, lab)
 			}
 		case scene.Arc:
 			if setOpacity && depth >= 1 {

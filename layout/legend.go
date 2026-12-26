@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/xo/zuzu/expr"
+	"github.com/xo/zuzu/internal/shape"
 	"github.com/xo/zuzu/scale"
 	"github.com/xo/zuzu/scene"
 )
@@ -1336,6 +1337,17 @@ type Title struct {
 	Align, Baseline string
 }
 
+// lightenTitle makes the lines of a title light when a part of one of them
+// is bold, so that the bold part shows. The lines are items of their own,
+// so that no line knows the runs of the others (D67).
+func lightenTitle(items []scene.Item) {
+	if slices.ContainsFunc(items, func(it scene.Item) bool { return shape.HasBold(it.Runs) }) {
+		for i := range items {
+			items[i].FontWeight = ""
+		}
+	}
+}
+
 // Title draws a title as a group of the role title, with the title and the
 // subtitle. The title of a chart is at the top left, above the plot area.
 func (s Style) Title(t *Title) scene.Mark {
@@ -1404,6 +1416,7 @@ func (s Style) Title(t *Title) scene.Mark {
 			group.Items = append(group.Items, sub)
 		}
 	}
+	lightenTitle(lines.Items)
 	for i := range lines.Items {
 		it := &lines.Items[i]
 		if t.Angle != nil {

@@ -1,7 +1,13 @@
 package mermaid
 
 import (
+	"bytes"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
 	"html"
+	"io"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -9,7 +15,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/xo/zuzu/graph"
+	"github.com/xo/zuzu/internal/shape"
+	"github.com/xo/zuzu/scene"
 	"github.com/xo/zuzu/text"
+	"github.com/xo/zuzu/theme"
 )
 
 // runStyle is a set of the styles that a part of a label can have.
@@ -271,16 +280,136 @@ func plain(s string) string {
 	}, s)
 }
 
-// plainLabel reads the source of a label that draws in one style, such as
-// the entry of a legend: its text, with none of its styles.
-func plainLabel(src string) string {
-	return plain(markup(src, false))
+// styledLabel reads the source of a label of a chart. The label keeps the
+// marks of its styles, which styleSpec writes as the markup of the spec. A
+// label with math has none, because the math lays it out.
+func styledLabel(src string) string {
+	return mathless(trimMarked(markup(src, false)))
 }
 
-// plainLine reads the source of a label of one line, as plainLabel does. A
+// styledLine reads the source of a label of one line, as styledLabel does. A
 // new line in it is a space.
-func plainLine(src string) string {
-	return oneLine(plainLabel(src))
+func styledLine(src string) string {
+	return oneLine(styledLabel(src))
+}
+
+// mathless takes the marks out of a label with math.
+func mathless(s string) string {
+	if t := plain(s); t != s && text.HasMath(t) {
+		return t
+	}
+	return s
+}
+
+// splitMarked splits a label into its lines, each with its own marks.
+func splitMarked(s string) []string {
+	return carryMarks(strings.Split(s, "\n"))
+}
+
+// carryMarks gives each line of a wrapped label the mark that the line
+// before it ends in, and ends each line with a style in the plain mark, so
+// that each line reads on its own. It changes the lines in place and
+// returns them.
+func carryMarks(lines []string) []string {
+	last := markBase
+	for i, l := range lines {
+		start := last
+		for _, r := range l {
+			if isMark(r) {
+				last = r
+			}
+		}
+		if start != markBase {
+			l = string(start) + l
+		}
+		if last != markBase {
+			l += string(markBase)
+		}
+		lines[i] = l
+	}
+	return lines
+}
+
+// labelCount returns the count of the characters of a label that draw.
+func labelCount(s string) int {
+	return utf8.RuneCountInString(plain(s))
+}
+
+// markRuns returns the runs of a line with marks as the scene holds them, or
+// nil for a line with no mark.
+func markRuns(s string) []scene.Run {
+	if strings.IndexFunc(s, isMark) < 0 {
+		return nil
+	}
+	var out []scene.Run
+	for _, r := range markedRuns(s) {
+		out = append(out, scene.Run{Text: r.text, Bold: r.bold, Italic: r.italic, Underline: r.under, Strike: r.strike, Sub: r.sub, Sup: r.sup})
+	}
+	return out
+}
+
+// styleSpec writes the marks of the labels in the JSON of the spec of a
+// chart as the markup of zuzu, and sets the key zuzu.markup that reads it
+// (D67). Each other text of the spec keeps its meaning, because what reads as
+// markup is escaped. So the values of a field and of a domain still
+// match. A spec with no mark does not change.
+func styleSpec(spec map[string]any, b []byte) ([]byte, error) {
+	if !slices.ContainsFunc([]rune(string(b)), isMark) {
+		return b, nil
+	}
+	cfg, _ := spec["config"].(map[string]any)
+	cfg = maps.Clone(cfg)
+	if cfg == nil {
+		cfg = map[string]any{}
+	}
+	cfg[theme.Markup] = true
+	spec["config"] = cfg
+	b, err := json.Marshal(spec, json.Deterministic(true))
+	if err != nil {
+		return nil, err
+	}
+	dec := jsontext.NewDecoder(bytes.NewReader(b))
+	var out bytes.Buffer
+	enc := jsontext.NewEncoder(&out)
+	desc := false
+	for {
+		t, err := dec.ReadToken()
+		if errors.Is(err, io.EOF) {
+			return bytes.TrimSuffix(out.Bytes(), []byte("\n")), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if t.Kind() == '"' {
+			s := t.String()
+			if desc {
+				// The description is no text of the chart.
+				t = jsontext.String(plain(s))
+			} else {
+				t = jsontext.String(markupOf(s))
+			}
+			kind, n := dec.StackIndex(dec.StackDepth())
+			desc = dec.StackDepth() == 1 && kind == '{' && n%2 == 1 && s == "description"
+		} else {
+			desc = false
+		}
+		if err := enc.WriteToken(t); err != nil {
+			return nil, err
+		}
+	}
+}
+
+// markupOf writes a text with marks as text with the markup of zuzu.
+func markupOf(s string) string {
+	lines := splitMarked(s)
+	for i, l := range lines {
+		if runs := markRuns(l); runs != nil {
+			lines[i] = shape.WriteMarkup(runs)
+		} else {
+			lines[i] = shape.EscapeMarkup(l)
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // oneLine returns a text with each new line as a space.
@@ -294,7 +423,7 @@ func oneLine(s string) string {
 // titleText reads the source of the title of a chart: a string, or a list
 // of its lines when it has more than one.
 func titleText(src string) any {
-	return linesOf(plainLabel(src))
+	return linesOf(styledLabel(src))
 }
 
 // linesOf returns a text as a string, or as a list of its lines when it
@@ -303,7 +432,7 @@ func linesOf(s string) any {
 	if !strings.Contains(s, "\n") {
 		return s
 	}
-	return anyStrings(strings.Split(s, "\n"))
+	return anyStrings(splitMarked(s))
 }
 
 // markedRuns returns the parts of a label that markup read, each in one
@@ -397,13 +526,12 @@ func styleFont(st map[string]string) graph.Font {
 // styleLabels turns the marks of each label of a graph into its runs. Every
 // graph passes through it last, so no label keeps a mark.
 func styleLabels(g *graph.Graph) {
-	// The title draws in one style.
-	g.Title = plainLabel(g.Title)
+	g.Title = styledLabel(g.Title)
+	g.TitleRuns = graphRuns(g.Title)
+	g.Title = plain(g.Title)
 	for _, n := range g.Nodes {
 		var runs []graph.Run
-		// The layout draws the label beside a figure or an icon in one
-		// style.
-		if n.Label, runs = labelRuns(n.Label, styleFont(n.Style)); runs != nil && len(n.Fields) == 0 && n.Media == nil {
+		if n.Label, runs = labelRuns(n.Label, styleFont(n.Style)); runs != nil && len(n.Fields) == 0 {
 			n.Runs = runs
 		}
 		n.Tooltip, n.XLabel = plain(n.Tooltip), plain(n.XLabel)
@@ -416,7 +544,9 @@ func styleLabels(g *graph.Graph) {
 		if e.Label, runs = labelRuns(e.Label, styleFont(e.Style)); runs != nil {
 			e.Runs = runs
 		}
-		e.HeadLabel, e.TailLabel, e.XLabel, e.Tooltip = plain(e.HeadLabel), plain(e.TailLabel), plain(e.XLabel), plain(e.Tooltip)
+		e.HeadLabel, e.HeadRuns = labelRuns(e.HeadLabel, graph.Font{})
+		e.TailLabel, e.TailRuns = labelRuns(e.TailLabel, graph.Font{})
+		e.XLabel, e.Tooltip = plain(e.XLabel), plain(e.Tooltip)
 	}
 	for _, c := range g.Clusters {
 		// The title of a cluster is bold unless its style says otherwise.

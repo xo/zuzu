@@ -15,17 +15,23 @@ The maintainers accepted this on 2026-12-27:
    A run holds its text, and whether it is bold, italic, underlined, struck,
    below the line or above it. The field `text` keeps the plain text, so a
    reader that does not know the runs still draws the label.
-2. A mark, a title, an axis and a legend read styles only when the spec sets
-   `zuzu.markup` to `true`. Their text then reads a closed set of tags: `b`,
-   `i`, `u`, `s`, `sub` and `sup`. Every other tag is text. No chart without
-   the key changes.
-3. The tags go when the scene is made. A scale, a sort and a group read the
-   value of the data as it is.
-4. One layout in `internal/shape` places the runs, cuts them to the limit
-   and gives the lines under and through them. The SVG writer and `raster`
-   read its places, so neither lays out text on its own.
-5. The SVG writer writes a `tspan` for each run. A halo draws under all the
-   runs before any of them fills.
+2. A chart reads styles only when its config sets `zuzu.markup` to `true`,
+   and a title also when the title sets it. Each text of the chart then
+   reads a closed set of tags: `b`, `i`, `u`, `s`, `sub` and `sup`. `&lt;`,
+   `&gt;` and `&amp;` write the characters of a tag as text. Every other tag
+   is text. No chart without the key changes.
+3. A tag that is not closed holds to the end of its line. The tags go when
+   the scene is made. A scale, a sort and a group read the value of the data
+   as it is, and a tooltip shows the text with no tags.
+4. One layout in `internal/shape` gives the font and the place of each run,
+   and cuts the runs to the limit. The bounds, the SVG writer and `raster`
+   read it, so none of them lays out text on its own.
+5. In a text whose own font is bold, a bold run makes the other runs light,
+   so that the bold run shows. The bundled font has no weight above 600.
+6. The SVG writer writes a `tspan` for each run, one after the other, and a
+   line under or through a run as `text-decoration`. So a viewer that does
+   not have the font still joins the runs and places the lines. A halo draws
+   under all the runs before any of them fills.
 
 The other choices were to write one text item for each run in the compiler
 of each chart, which a title, an axis and a legend cannot do, and to accept a
