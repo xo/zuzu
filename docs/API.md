@@ -176,8 +176,9 @@ such a link as an issue, and the item has no link.
 An option is a functional option named `With...`, and the caller owns every
 value it gives (okage D20). There are two kinds, so that an option given in
 the wrong place does not compile. `WithEmoji`, `WithLook`,
-`WithLookSeed`, `WithLookFont`, `WithFont`, `WithFonts`, `WithLayoutEngine` and
-`WithLayout` are of both kinds (D38, D40, D44, D45, D58, D62). Each returns a `SharedOption`, which is an `Option` and a
+`WithLookSeed`, `WithLookFont`, `WithFont`, `WithFonts`, `WithLayoutEngine`,
+`WithLayout`, `WithPack` and `WithZeroLabel` are of both kinds (D38, D40,
+D44, D45, D58, D62, D64, D66). Each returns a `SharedOption`, which is an `Option` and a
 `RenderOption`.
 
 `Option` applies when a spec is parsed and compiled:
@@ -197,6 +198,7 @@ the wrong place does not compile. `WithEmoji`, `WithLook`,
 | `WithLayoutEngine(graph.Engine)` | the built in engines, `layered` and `dagre` | a layout engine that a graph can lay out with, under its name, such as the engine `elk` of `elk.Layout()`. It forces nothing. The chart keeps it (D45) |
 | `WithLayout(name string)` | the layout of the source | the layout that each graph of the chart lays out with, such as `dagre` or `elk.stress`, over the layout of the source. The chart keeps it, and a render that forces no layout of its own lays out with it (D45) |
 | `WithPack(bool)` | the packing of the source | whether each graph of the chart packs its connected parts in rows, over the source. The chart keeps it, and a render that sets no packing of its own packs with it (D64) |
+| `WithZeroLabel(bool)` | false | whether each axis of numbers that crosses zero has a label at zero. The chart keeps it, and a render that does not set it draws with it. A `zuzu.zeroLabel` of the spec wins over it (D66) |
 | `WithNow(time.Time)` | none, so a gantt draws no marker of today and puts a date with no day on 1970-01-01, and `now()` gives 0 | the time of the render. A gantt of Mermaid draws the marker of today at it, and takes the day of a date with no day from it, in the time zone of the time. `now()` gives it. The chart keeps it (D38) |
 | `WithEvaluator(expr.Evaluator)` | the native evaluator | the evaluator of expressions, such as the goja one (D9). Not built yet |
 | `WithLogger(*slog.Logger)` | none | where zuzu logs |
@@ -229,6 +231,7 @@ the wrong place does not compile. `WithEmoji`, `WithLook`,
 | `WithLayoutEngine(graph.Engine)` | the engines of `WithLayoutEngine` of `Parse` | a layout engine that a graph can lay out with, as "Layouts" says. An engine of the render wins over an engine of `Parse` with the same name (D45) |
 | `WithLayout(name string)` | the layout of `WithLayout` of `Parse`, then the layout of the source | the layout that each graph lays out with, as "Layouts" says. An empty name forces no layout (D45) |
 | `WithPack(bool)` | the packing of `WithPack` of `Parse`, then the packing of the source, then none | whether each graph packs its connected parts in rows at the ratio of `WithSize`, or at 4:3 with no size, as "Packing" in `docs/DIAGRAMS.md` says (D64) |
+| `WithZeroLabel(bool)` | the setting of `WithZeroLabel` of `Parse`, then false | whether each axis of numbers that crosses zero has a label at zero. A `zuzu.zeroLabel` of the spec wins over it (D66) |
 
 A spec can ask for a look in its `config`, with two keys that Vega does not
 have (D6, D32). `zuzu.mode` is `light` or `dark`, and `zuzu.scheme` is the
@@ -254,6 +257,17 @@ background that the caller gives with `WithBackground` wins over
 `zuzu.background`, and the mode is then that of the caller or of
 `zuzu.mode`. The compiler of Vega-Lite passes the key on. A value that is
 not a color is an issue, as above. `theme.ConfigBackground` names the key.
+
+A fourth key, `zuzu.zeroLabel`, is `true` or `false`. If it is `true`, an
+axis of numbers that crosses zero has a label at zero (D66). It can stand in
+the `config`, in the `config` of the axes, such as `axisY`, and in one axis,
+and the nearest one wins. Unlike the keys above, it wins over the option of
+the caller, `WithZeroLabel`. Another value is an issue. `theme.ZeroLabel`
+names the key.
+
+```json
+{"axis": {"zuzu.zeroLabel": true}}
+```
 
 ### Looks
 

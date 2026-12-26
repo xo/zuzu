@@ -110,6 +110,7 @@ type options struct {
 	background  string
 	layout      string
 	pack        bool
+	zeroLabel   bool
 	font        string
 	fonts       string
 	systemFonts bool
@@ -157,6 +158,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			String("background", "the color of the background, such as white or #1e1e2e", ox.Short("b"), ox.Spec("COLOR"), ox.Bind(&o.background)).
 			String("layout", "the layout of a diagram: layered, dagre, elk, or a layout of ELK such as elk.force", ox.Spec("NAME"), ox.Bind(&o.layout)).
 			Bool("pack", "pack the parts of a diagram that no edge joins", ox.Bind(&o.pack)).
+			Bool("zero-label", "label zero on each axis that crosses it (default: as the input asks)", ox.Bind(&o.zeroLabel)).
 			String("font", "the font: sans, mono, humanist, serif or rounded", ox.Valid(fontSans, fontMono, fontHumanist, fontSerif, fontRounded), ox.Bind(&o.font)).
 			String("fonts", "a folder of font files that a text can name", ox.Spec("DIR"), ox.Bind(&o.fonts)).
 			Bool("system-fonts", "let a text name the fonts of the system", ox.Bind(&o.systemFonts)).

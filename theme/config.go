@@ -53,6 +53,11 @@ const (
 	// of its band, and turn by its angle when one does not (D58 part 4). A
 	// labelAngle of the axis or of its config wins over it.
 	LabelTurn = "zuzu.labelTurn"
+	// ZeroLabel is the property of an axis, of the config of the axes and of
+	// the config of a spec that gives an axis of numbers that crosses zero a
+	// label at zero, true or false (D66). It wins over the option of the
+	// caller.
+	ZeroLabel = "zuzu.zeroLabel"
 	// EndLabel is the property of the config of a line that names its
 	// series at its last point, with a dot.
 	EndLabel = "zuzu.endLabel"

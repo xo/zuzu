@@ -1,6 +1,6 @@
 # D46. Axes, ticks and named schemes follow Vega more closely
 
-Status: Decided. Amends D12 and D35. Amended by D51.
+Status: Decided. Amends D12 and D35. Amended by D51 and D66.
 
 On 2026-11-22 the maintainers looked at the review page and found charts
 that read as broken: axes with no line, a top value with no grid line,

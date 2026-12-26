@@ -252,6 +252,9 @@ func (o *options) zuzuOptions() ([]zuzu.Option, []zuzu.RenderOption, error) {
 	if o.pack {
 		shared = append(shared, zuzu.WithPack(true))
 	}
+	if o.zeroLabel {
+		shared = append(shared, zuzu.WithZeroLabel(true))
+	}
 	if f := bundledFont(o.font); f != nil {
 		shared = append(shared, zuzu.WithFont(f))
 	}

@@ -61,8 +61,8 @@ zuzu --version           write "zuzu VERSION"
    standard input, take the dialect that `Parse` finds in the source.
 4. The flags of the render are `-m, --mode`, `--scheme`, `--look`, `--seed`,
    `-w, --width`, `-H, --height`, `-s, --scale`, `-b, --background`,
-   `--layout`, `--pack`, `--font`, `--fonts DIR`, `--system-fonts` and
-   `--tz`. Each one gives the option of the library of the same meaning. A
+   `--layout`, `--pack`, `--zero-label` (D66), `--font`, `--fonts DIR`,
+   `--system-fonts` and `--tz`. Each one gives the option of the library of the same meaning. A
    flag that is not given gives no option, so the source decides, as a look
    or a layout of its own.
 5. With no `--tz`, a date draws in the time zone of the system, which `TZ`

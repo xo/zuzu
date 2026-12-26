@@ -86,7 +86,9 @@ type runtime struct {
 	// for IBM Plex Sans (D58).
 	drawLook theme.Look
 	lookSeed int64
-	font     *text.Fallback
+	// zeroLabel is whether each axis that crosses zero labels it (D66).
+	zeroLabel bool
+	font      *text.Fallback
 	// schemeFont is the kind of font that the scheme of the render names,
 	// and fonts is the set of WithFonts, or nil. familyFonts holds the
 	// fonts of the set that a text of the scene draws in as its family, and
@@ -149,6 +151,9 @@ func newRuntime(ctx context.Context, c *Chart, opts []RenderOption) (*runtime, e
 	if err := rt.sketchLook(); err != nil {
 		return nil, err
 	}
+	if err := rt.readZeroLabel(); err != nil {
+		return nil, err
+	}
 	if err := rt.relayout(); err != nil {
 		return nil, err
 	}
@@ -163,7 +168,7 @@ func newRuntime(ctx context.Context, c *Chart, opts []RenderOption) (*runtime, e
 	rt.flipGrays = rt.flipsGrays()
 	for k, raw := range rt.chart.spec.Config {
 		switch k {
-		case theme.ConfigMode, theme.ConfigScheme, theme.ConfigBackground, theme.ConfigLook, theme.ConfigLookSeed, graph.ConfigLayout:
+		case theme.ConfigMode, theme.ConfigScheme, theme.ConfigBackground, theme.ConfigLook, theme.ConfigLookSeed, theme.ZeroLabel, graph.ConfigLayout:
 			continue
 		}
 		var v any

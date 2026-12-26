@@ -421,7 +421,10 @@ message of text keeps 5, as Mermaid sets a formula on the line.
    time that starts and ends on the start of a year takes a step of whole
    years. A log scale keeps its ticks at the powers of its base, where a
    nice domain of a log scale ends. A `tickCount` or `values` of the spec
-   wins over this rule.
+   wins over this rule. When the domain crosses zero, these labels can miss
+   zero, such as -0.6, 0.4 and 1.4. With `zuzu.zeroLabel` or
+   `WithZeroLabel`, such an axis takes the ticks of its scale, which hold
+   zero, such as -0.5, 0.0, 0.5 and 1.0 (D66). This is off by default.
 5. The grid lines and the ticks of an axis stand where Vega draws them,
    at the ticks of its scale for the `tickCount` of the axis, or for 10,
    and only the ticks of rule 4 have labels (D51). So an axis from 0 to

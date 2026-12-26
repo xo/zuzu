@@ -90,6 +90,24 @@ func TestFormats(t *testing.T) {
 	}
 }
 
+// TestZeroLabel makes sure that --zero-label labels zero on an axis that
+// crosses it, and that an axis has no such label without the flag.
+func TestZeroLabel(t *testing.T) {
+	t.Parallel()
+	const src = `{"$schema": "https://vega.github.io/schema/vega-lite/v6.json", "height": 130, "mark": "line",
+		"data": {"values": [{"x": 1, "v": -0.55}, {"x": 3, "v": 1.35}]},
+		"encoding": {"x": {"field": "x", "type": "ordinal"}, "y": {"field": "v", "type": "quantitative"}}}`
+	for _, c := range []struct {
+		args []string
+		want bool
+	}{{nil, false}, {[]string{"--zero-label"}, true}} {
+		code, out, errs := runIO(c.args, src)
+		if code != 0 || strings.Contains(out, ">0.0<") != c.want {
+			t.Errorf("%q: code %d, a label at zero is %v, want %v, %q", c.args, code, !c.want, c.want, errs)
+		}
+	}
+}
+
 // TestOutput makes sure that --output takes the format of its extension,
 // and that --format wins over the extension.
 func TestOutput(t *testing.T) {

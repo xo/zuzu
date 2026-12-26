@@ -1559,6 +1559,14 @@ func axisOf(s *scaleComp, title string, other string, v *view) (grid *vega.Axis,
 					setExtra(grid, k, v)
 				}
 			}
+		case theme.ZeroLabel:
+			// The labels and the grid lines stand at the same ticks.
+			if v, ok := guideValue(x); ok {
+				setExtra(&main, k, v)
+				if grid != nil {
+					setExtra(grid, k, v)
+				}
+			}
 		case "labelOverlap":
 			main.LabelOverlap = lit(x)
 		case "tickCount":

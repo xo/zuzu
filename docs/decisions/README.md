@@ -59,7 +59,7 @@ A new decision gets the next number and a file of its own. Add its row here.
 | [D43](D043-the-svg-of-a-look-embeds-its-font.md) | The SVG of a look embeds its font | Decided. Amends D10 and D40 |
 | [D44](D044-the-layouts-of-dagre-and-elk-and-their-review.md) | The layouts of dagre and ELK, and their review | Decided. Amends D24 and D39. Amended by D45 |
 | [D45](D045-zuzu-dagre-follows-the-dagre-of-mermaid-and-a-layout-is-made-available-or-forced.md) | zuzu.dagre follows the dagre of Mermaid, and a layout is made available or forced | Decided. Amends D24, D31, D39 and D44 |
-| [D46](D046-axes-ticks-and-named-schemes-follow-vega-more-closely.md) | Axes, ticks and named schemes follow Vega more closely | Decided. Amends D12 and D35. Amended by D51 |
+| [D46](D046-axes-ticks-and-named-schemes-follow-vega-more-closely.md) | Axes, ticks and named schemes follow Vega more closely | Decided. Amends D12 and D35. Amended by D51 and D66 |
 | [D47](D047-a-gradient-keeps-its-colors-and-a-small-shape-wobbles-less-in-the-look.md) | A gradient keeps its colors and a small shape wobbles less in the look | Decided. Amends D40 and D42. Amended by D49 and D50 |
 | [D48](D048-dark-colors-annotations-ranged-areas-and-the-start-of-the-ramp.md) | Dark colors, annotations, ranged areas and the start of the ramp | Decided. Amends D12, D35 and D37 |
 | [D49](D049-a-hachure-draws-over-an-underlay-in-the-look.md) | A hachure draws over an underlay in the look | Decided. Amends D40 and D47. Amended by D50 |
@@ -79,3 +79,4 @@ A new decision gets the next number and a file of its own. Add its row here.
 | [D63](D063-withsize-fits-a-diagram-and-an-edge-at-a-port-takes-a-side.md) | WithSize fits a diagram, and an edge at a port takes a side | Decided. Amends D24 and D31 |
 | [D64](D064-a-graph-packs-its-connected-parts.md) | A graph packs its connected parts | Decided. Amends D24 and D31 |
 | [D65](D065-the-command-zuzu-draws-a-file-as-svg-png-or-pdf.md) | The command zuzu draws a file as SVG, PNG or PDF | Decided. Amends D24 and D39 |
+| [D66](D066-an-axis-labels-zero-when-the-spec-or-the-caller-asks.md) | An axis labels zero when the spec or the caller asks | Decided. Amends D46 |

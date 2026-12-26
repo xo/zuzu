@@ -143,6 +143,9 @@ type options struct {
 	hasLayout bool
 	// pack is the packing of WithPack, or nil when no option set it (D64).
 	pack *bool
+	// zeroLabel is the setting of WithZeroLabel, or nil when no option set
+	// it (D66).
+	zeroLabel *bool
 	// now is the time of WithNow, or the zero time.
 	now time.Time
 }
@@ -391,6 +394,9 @@ type renderOptions struct {
 	hasLayout bool
 	// pack is the packing of WithPack, or nil when no option set it (D64).
 	pack *bool
+	// zeroLabel is the setting of WithZeroLabel, or nil when no option set
+	// it (D66).
+	zeroLabel *bool
 }
 
 // WithScale draws the image of Image at a scale, as a ratio of device

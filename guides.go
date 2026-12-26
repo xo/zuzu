@@ -137,6 +137,10 @@ func (s *scope) buildAxis(a *vega.Axis, path string) (*scene.Mark, *layout.Axis,
 	// one tick each 40 pixels, which is the count of the look, so that
 	// tickCount counts as none.
 	ax.EndTicks = a.Values.IsZero() && (a.TickCount.IsZero() || lookCount(a.TickCount))
+	props := s.guideProps(cfg, a.Extra)
+	if ax.ZeroLabel, err = s.axisZeroLabel(props, path); err != nil {
+		return nil, nil, err
+	}
 	if !a.Values.IsZero() {
 		v, err := s.value(a.Values)
 		if err != nil {
@@ -202,7 +206,6 @@ func (s *scope) buildAxis(a *vega.Axis, path string) (*scene.Mark, *layout.Axis,
 	if ax.LabelBaseline, err = s.str(a.LabelBase, configStr(cfg, "labelBaseline", "")); err != nil {
 		return nil, nil, err
 	}
-	props := s.guideProps(cfg, a.Extra)
 	// The key zuzu.labelTurn of the compiler of Vega-Lite turns the labels
 	// only when one does not fit its band, and a labelAngle of the axis or
 	// of its config wins over it (D58 part 4).

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/xo/zuzu/theme"
 	"github.com/xo/zuzu/vega"
 )
 
@@ -1174,7 +1175,7 @@ var (
 	axisKeys = []string{"title", "grid", "orient", "format", "formatType", "labelAngle", "labelAlign", "labelOverlap",
 		"tickCount", "values", "domain", "labels", "ticks", "offset", "labelBaseline", "labelPadding", "bandPosition",
 		"zindex", "labelExpr", "labelFlush", "minExtent", "tickBand", "tickExtra", "tickOffset", "tickRound", "tickMinStep",
-		"labelFlushOffset", "labelSeparation", "labelBound"}
+		"labelFlushOffset", "labelSeparation", "labelBound", theme.ZeroLabel}
 	legendKeys = append([]string{"title", "orient", "direction", "format", "type", "values", "symbolType", "columns",
 		"clipHeight", "gradientLength", "offset", "legendX", "legendY"}, passedLegendKeys...)
 	// passedLegendKeys are the properties of a legend that pass on to the

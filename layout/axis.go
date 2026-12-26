@@ -32,6 +32,10 @@ type Axis struct {
 	// nice domain, for an axis whose spec gives no tickCount and no values
 	// (D46).
 	EndTicks bool
+	// ZeroLabel gives a domain that crosses zero a tick at zero. If the
+	// ticks of EndTicks miss zero, the axis takes the ticks of its scale
+	// (D66).
+	ZeroLabel bool
 	// Format writes the label of a value.
 	Format func(any) string
 	// Grid, Labels, Domain and Ticks say which parts the spec asks for:
@@ -148,7 +152,7 @@ func (a *Axis) TickValues() []any {
 // scale of numbers from lo to hi need.
 func (a *Axis) TickStep(lo, hi float64) float64 {
 	if a.EndTicks && a.Values == nil && Linear(a.Scale.Type()) {
-		if t, step := scale.EndTicks(lo, hi, a.TickCount(), MaxLabels); t != nil {
+		if t, step := a.numberEnds(lo, hi); t != nil {
 			return step
 		}
 	}
@@ -216,7 +220,7 @@ func (a *Axis) endTicks() []any {
 	if !Linear(a.Scale.Type()) {
 		return nil
 	}
-	ticks, _ := scale.EndTicks(expr.Number(dom[0]), expr.Number(dom[len(dom)-1]), a.TickCount(), MaxLabels)
+	ticks, _ := a.numberEnds(expr.Number(dom[0]), expr.Number(dom[len(dom)-1]))
 	if ticks == nil {
 		return nil
 	}
@@ -225,6 +229,18 @@ func (a *Axis) endTicks() []any {
 		out[i] = t
 	}
 	return out
+}
+
+// numberEnds returns the ticks from lo to hi that land on both, and the
+// step whose precision their labels need, or nil when the axis takes the
+// ticks of its scale: when no step lands on both ends, or when ZeroLabel
+// asks for a tick at zero and those ticks miss it.
+func (a *Axis) numberEnds(lo, hi float64) ([]float64, float64) {
+	ticks, step := scale.EndTicks(lo, hi, a.TickCount(), MaxLabels)
+	if a.ZeroLabel && math.Min(lo, hi) < 0 && math.Max(lo, hi) > 0 && !slices.Contains(ticks, 0) {
+		return nil, 0
+	}
+	return ticks, step
 }
 
 // yearTicks returns ticks at the start of a year, in a step of whole years
