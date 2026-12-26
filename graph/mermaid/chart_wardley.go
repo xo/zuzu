@@ -131,7 +131,7 @@ func wardleyChart(c *chart) (map[string]any, bool, error) {
 		var err error
 		switch word {
 		case "title":
-			spec["title"] = map[string]any{"text": decodeName(rest), "anchor": "start"}
+			spec["title"] = map[string]any{"text": titleText(rest), "anchor": "start"}
 		case "size":
 			var v []float64
 			if v, err = c.wardleyNumbers(rest, 2); err == nil {
@@ -233,7 +233,7 @@ func (c *chart) wardleyStages(w *wardleyMap, s string) error {
 		if n, second, found := strings.Cut(at, "/"); found {
 			at, name = n, strings.TrimSpace(name)+" / "+strings.TrimSpace(second)
 		}
-		name = decodeName(strings.TrimSpace(name))
+		name = unquoteName(name)
 		if name == "" {
 			return c.errorf("a stage of the evolution with no name")
 		}
@@ -406,7 +406,7 @@ func (c *chart) wardleyLink(w *wardleyMap, s string) error {
 			link.label = text
 		}
 	}
-	link.label = decodeName(link.label)
+	link.label = plainLine(link.label)
 	w.links = append(w.links, link)
 	return nil
 }
@@ -439,7 +439,7 @@ func (c *chart) wardleyNote(w *wardleyMap, s string) error {
 	if err != nil {
 		return err
 	}
-	w.notes = append(w.notes, map[string]any{"kind": "note", "text": decodeName(m[1]), "x": evo, "y": vis})
+	w.notes = append(w.notes, map[string]any{"kind": "note", "text": plainLine(m[1]), "x": evo, "y": vis})
 	return nil
 }
 
@@ -453,7 +453,7 @@ func (c *chart) wardleyAnnotation(w *wardleyMap, s string) error {
 	if err != nil {
 		return err
 	}
-	w.annotations = append(w.annotations, map[string]any{"kind": "annotation", "number": m[1], "text": decodeName(m[4]), "x": evo, "y": vis})
+	w.annotations = append(w.annotations, map[string]any{"kind": "annotation", "number": m[1], "text": plainLine(m[4]), "x": evo, "y": vis})
 	return nil
 }
 
@@ -493,7 +493,7 @@ func unquoteName(s string) string {
 	if len(s) >= 2 && (s[0] == '"' || s[0] == '\'') && s[len(s)-1] == s[0] {
 		s = s[1 : len(s)-1]
 	}
-	return decodeName(s)
+	return plainLine(s)
 }
 
 // layers returns the size, the encoding and the layers of the spec of a

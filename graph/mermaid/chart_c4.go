@@ -232,7 +232,7 @@ func c4Chart(c *chart) (map[string]any, bool, error) {
 	spec := p.spec()
 	if p.titled {
 		if t := strings.TrimSpace(p.title); t != "" {
-			spec["title"] = map[string]any{"text": t, "anchor": "start"}
+			spec["title"] = map[string]any{"text": titleText(t), "anchor": "start"}
 		}
 	}
 	return spec, false, nil
@@ -415,7 +415,7 @@ func (p *c4Diagram) lex() (c4Token, error) {
 func c4String(s string) string {
 	t := strings.TrimSpace(s)
 	if len(t) >= 4 && strings.HasPrefix(t, "\"`") && strings.HasSuffix(t, "`\"") {
-		return plainMarkdown(t[1 : len(t)-1])
+		return t[1 : len(t)-1]
 	}
 	return s
 }
@@ -489,7 +489,7 @@ func (p *c4Diagram) arguments(t c4Token) ([]c4Attr, error) {
 			if end < 0 {
 				return nil, p.errorAt(t.pos, "a text of %s with no end quote", t.word)
 			}
-			attrs = append(attrs, c4Attr{value: plainMarkdown(strings.TrimSpace(p.src[p.pos : p.pos+end]))})
+			attrs = append(attrs, c4Attr{value: strings.TrimSpace(p.src[p.pos : p.pos+end])})
 			p.pos += end + 1
 		case c4NamedRE.MatchString(rest):
 			p.pos += len(c4NamedRE.FindString(rest))
@@ -509,7 +509,7 @@ func (p *c4Diagram) arguments(t c4Token) ([]c4Attr, error) {
 			if end <= 0 {
 				return nil, p.errorAt(t.pos, "the named argument $%s of %s with an empty value or no end quote", key, t.word)
 			}
-			attrs = append(attrs, c4Attr{key: key, value: plainMarkdown(strings.TrimSpace(p.src[p.pos : p.pos+end])), named: true})
+			attrs = append(attrs, c4Attr{key: key, value: strings.TrimSpace(p.src[p.pos : p.pos+end]), named: true})
 			p.pos += end + 1
 		default:
 			// White space and new lines can go before a value and before the
@@ -1102,7 +1102,7 @@ func c4Stereotype(e *c4Elem) string {
 	base = strings.TrimSuffix(strings.TrimSuffix(base, "_db"), "_queue")
 	name := map[string]string{"person": "Person", "system": "Software System", "container": "Container", "component": "Component"}[base]
 	if t := e.fields["techn"]; t != "" {
-		return "[" + name + ": " + t + "]"
+		return "[" + name + ": " + plainLabel(t) + "]"
 	}
 	return "[" + name + "]"
 }

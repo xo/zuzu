@@ -118,7 +118,7 @@ func Chart(d *Diagram, strict bool) ([]byte, bool, vega.Report, error) {
 		}
 	}
 	if _, ok := spec["title"]; !ok && d.Title != "" && !untitled(d.Kind) {
-		spec["title"] = map[string]any{"text": d.Title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": titleText(d.Title), "anchor": "start"}
 	}
 	b, err := json.Marshal(spec, json.Deterministic(true))
 	if err != nil {
@@ -147,7 +147,7 @@ func untitled(kind string) bool {
 func emptyChart(title, desc string) map[string]any {
 	spec := map[string]any{"width": 0, "height": 0}
 	if title != "" {
-		spec["title"] = map[string]any{"text": title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
 	}
 	if desc != "" {
 		spec["description"] = desc

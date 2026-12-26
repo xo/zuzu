@@ -77,7 +77,7 @@ func radarLabel(s string) string {
 			b.WriteByte(s[i])
 		}
 	}
-	return labelText(plainMarkdown(strings.TrimSpace(b.String())))
+	return plainLabel(b.String())
 }
 
 // radarEntry is an axis or a curve of a radar.
@@ -124,7 +124,7 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 		rest = strings.TrimSpace(rest)
 		switch word {
 		case "title":
-			spec["title"] = map[string]any{"text": rest, "anchor": "start"}
+			spec["title"] = map[string]any{"text": titleText(rest), "anchor": "start"}
 		case "axis":
 			for _, part := range splitTop(rest) {
 				m := radarAxis.FindStringSubmatch(part)

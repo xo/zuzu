@@ -21,9 +21,9 @@ A new decision gets the next number and a file of its own. Add its row here.
 | [D5](D005-outside-packages-are-allowed-and-pure-go-ones-are-preferred.md) | Outside packages are allowed, and pure Go ones are preferred | Decided |
 | [D6](D006-the-spec-follows-the-documented-behavior-of-vega-and-vega.md) | The spec follows the documented behavior of Vega and Vega-Lite, and zuzu is not a port | Decided. Amended by D32 and D39 |
 | [D7](D007-the-first-release-supports-static-vega-and-the-vega-lite.md) | The first release supports static Vega and the Vega-Lite that compiles to it | Decided. Amended by D52 |
-| [D8](D008-the-scene-graph-is-the-boundary-between-the-layout-and-every.md) | The scene graph is the boundary between the layout and every renderer | Decided |
+| [D8](D008-the-scene-graph-is-the-boundary-between-the-layout-and-every.md) | The scene graph is the boundary between the layout and every renderer | Decided. Amended by D67 |
 | [D9](D009-expressions-run-in-a-native-evaluator-and-goja-is-optional.md) | Expressions run in a native evaluator, and goja is optional | Decided. Amended by D33 |
-| [D10](D010-svg-is-the-first-output-and-okage-rasterizes-it.md) | SVG is the first output, and okage rasterizes it | Decided. Amended by D43 |
+| [D10](D010-svg-is-the-first-output-and-okage-rasterizes-it.md) | SVG is the first output, and okage rasterizes it | Decided. Amended by D43 and D67 |
 | [D11](D011-a-direct-okage-renderer-with-text-through-an-api-that-okage.md) | A direct okage renderer, with text through an API that okage exposes | Decided |
 | [D12](D012-zuzu-draws-its-own-design-and-does-not-reproduce-the-look-of.md) | zuzu draws its own design and does not reproduce the look of Vega | Decided. Amended by D32, D46 and D48 |
 | [D13](D013-target-svgs-set-the-look-before-any-code.md) | Target SVGs set the look before any code | Decided |
@@ -80,3 +80,4 @@ A new decision gets the next number and a file of its own. Add its row here.
 | [D64](D064-a-graph-packs-its-connected-parts.md) | A graph packs its connected parts | Decided. Amends D24 and D31 |
 | [D65](D065-the-command-zuzu-draws-a-file-as-svg-png-or-pdf.md) | The command zuzu draws a file as SVG, PNG or PDF | Decided. Amends D24 and D39 |
 | [D66](D066-an-axis-labels-zero-when-the-spec-or-the-caller-asks.md) | An axis labels zero when the spec or the caller asks | Decided. Amends D46 |
+| [D67](D067-a-text-of-the-scene-holds-runs-in-more-than-one-style.md) | A text of the scene holds runs in more than one style | Decided. Amends D8 and D10 |

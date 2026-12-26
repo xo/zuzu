@@ -2,7 +2,6 @@ package mermaid
 
 import (
 	"fmt"
-	"html"
 	"maps"
 	"regexp"
 	"slices"
@@ -418,7 +417,7 @@ func (b *blockDiagram) quoted(at int) (string, error) {
 			return "", b.errorAt(at, "a string of markdown with no end")
 		}
 		b.pos += end + 4
-		return plainMarkdown(rest[1 : end+3]), nil
+		return rest[1 : end+3], nil
 	}
 	if !strings.HasPrefix(rest, `"`) {
 		return "", b.errorAt(at, "a label that is not in double quotes")
@@ -594,7 +593,7 @@ func (b *blockDiagram) ref(t blockToken) (blockRef, error) {
 	}
 	if nt.kind == btShape {
 		_, _ = b.next()
-		r.label, r.labeled = labelText(html.UnescapeString(nt.label)), true
+		r.label, r.labeled = plainLabel(nt.label), true
 		r.dirs = nt.dirs
 		if nt.open == "<[" {
 			r.shape = blockArrow
@@ -677,7 +676,7 @@ func (b *blockDiagram) links(parent *blockNode, from string) error {
 // for an arrow, o for a circle and x for a cross. == draws it thick, and a
 // dot dotted.
 func blockLink(a, b, link, label string, line int) *blockEdge {
-	e := &blockEdge{a: a, b: b, label: labelText(html.UnescapeString(label)), head: "none", tail: "none", line: line}
+	e := &blockEdge{a: a, b: b, label: plainLabel(label), head: "none", tail: "none", line: line}
 	end := func(c byte) string {
 		switch c {
 		case '>', '<':

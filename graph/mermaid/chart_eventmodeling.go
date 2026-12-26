@@ -118,7 +118,7 @@ func eventModelChart(c *chart) (map[string]any, bool, error) {
 	}
 	spec := newEMLayout(m).spec()
 	if title != "" {
-		spec["title"] = map[string]any{"text": title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
 	}
 	return spec, false, nil
 }

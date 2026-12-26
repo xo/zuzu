@@ -372,7 +372,7 @@ func (s *stateDiagram) stmt(t string, lines []Line, i int) error {
 	s.ref(id)
 	s.class(id, cls)
 	if desc != "" {
-		s.descs[id] = append(s.descs[id], label(desc))
+		s.descs[id] = append(s.descs[id], markdownLabel(desc))
 	}
 	return nil
 }
@@ -459,7 +459,7 @@ func (s *stateDiagram) transition(a, b string) error {
 		s.ref(to)
 		s.class(to, toCls)
 	}
-	s.g.Edges = append(s.g.Edges, &graph.Edge{Source: from, Target: to, Label: label(text), Style: map[string]string{}})
+	s.g.Edges = append(s.g.Edges, &graph.Edge{Source: from, Target: to, Label: markdownLabel(text), Style: map[string]string{}})
 	return nil
 }
 
@@ -471,7 +471,7 @@ func (s *stateDiagram) declare(rest string, lines []Line, i int) error {
 	if m := stateDescAs.FindStringSubmatch(rest); m != nil {
 		if m[3] != "" {
 			id := strings.TrimSpace(m[2])
-			s.descs[id] = append(s.descs[id], label(m[1]))
+			s.descs[id] = append(s.descs[id], markdownLabel(m[1]))
 			return s.open(id, lines, i)
 		}
 		// A colon after the id starts a second description, up to the
@@ -483,9 +483,9 @@ func (s *stateDiagram) declare(rest string, lines []Line, i int) error {
 		if id == "" || strings.ContainsAny(id, " \t\"") {
 			return s.errorf("the state %q", rest)
 		}
-		s.descs[id] = append(s.descs[id], label(m[1]))
+		s.descs[id] = append(s.descs[id], markdownLabel(m[1]))
 		if len(parts) > 1 {
-			s.descs[id] = append(s.descs[id], label(parts[1]))
+			s.descs[id] = append(s.descs[id], markdownLabel(parts[1]))
 		}
 		s.ref(id)
 		return nil
@@ -651,7 +651,7 @@ func (s *stateDiagram) note(lines []Line, i int) (int, error) {
 	}
 	// Mermaid keeps one note for each state, the last.
 	s.notes = slices.DeleteFunc(s.notes, func(n *stateNote) bool { return n.of == m[2] })
-	s.notes = append(s.notes, &stateNote{of: m[2], text: label(text), left: m[1] == "left", edge: len(s.g.Edges)})
+	s.notes = append(s.notes, &stateNote{of: m[2], text: markdownLabel(text), left: m[1] == "left", edge: len(s.g.Edges)})
 	return i, nil
 }
 

@@ -250,7 +250,7 @@ func (c *chart) mindmapNode(s string) (*mindmapNode, error) {
 		if strings.ContainsAny(s, "}") {
 			return nil, c.errorf("the node %q", s)
 		}
-		n.label = labelText(s)
+		n.label = markup(s, true)
 		return n, nil
 	}
 	rest := s[i:]
@@ -318,7 +318,7 @@ func (c *chart) mindmapNode(s string) (*mindmapNode, error) {
 		}
 		body = strings.Join(lines, "\n")
 	}
-	n.label = labelText(body)
+	n.label = markup(body, true)
 	return n, nil
 }
 
@@ -399,11 +399,11 @@ func mindmapMeasure(n *mindmapNode, pad, maxWidth float64, breakWords bool, m te
 	if n.soft {
 		// Mermaid draws the text on one line, with no break, when it fits.
 		one := strings.ReplaceAll(label, "\n", " ")
-		if l := wrapRuns(markdownRuns(one), n.size, int(n.weight), 0, m); len(l) == 1 && l[0].w <= max(limit, 40) {
+		if l := wrapRuns(markedRuns(one), n.size, int(n.weight), 0, m); len(l) == 1 && l[0].w <= max(limit, 40) {
 			label = one
 		}
 	}
-	runs := markdownRuns(label)
+	runs := markedRuns(label)
 	if breakWords {
 		runs = breakRuns(runs, n.size, int(n.weight), max(limit, 40), m)
 	}
@@ -427,7 +427,7 @@ func mindmapMath(n *mindmapNode, pad, maxWidth float64, ml *mathLines) bool {
 	limit := mindmapFontOf(n, maxWidth, pad)
 	f := text.Font{Family: text.Family, Size: n.size, Weight: int(n.weight)}
 	lh := n.size * 1.3
-	label := n.label
+	label := plain(n.label)
 	if n.soft {
 		label = strings.ReplaceAll(label, "\n", " ")
 	}
@@ -440,7 +440,7 @@ func mindmapMath(n *mindmapNode, pad, maxWidth float64, ml *mathLines) bool {
 			tw, th, found = max(tw, l.Width), th+l.Height, true
 			continue
 		}
-		for _, tl := range wrapRuns(markdownRuns(s), n.size, int(n.weight), max(limit, 40), ml.m) {
+		for _, tl := range wrapRuns([]textRun{{text: s}}, n.size, int(n.weight), max(limit, 40), ml.m) {
 			lines, maths = append(lines, tl), append(maths, nil)
 			tw, th = max(tw, tl.w), th+lh
 		}

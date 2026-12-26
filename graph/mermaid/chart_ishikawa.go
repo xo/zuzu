@@ -93,7 +93,7 @@ func (k *ishikawa) parse() error {
 		if ishKeywordRE.MatchString(s) {
 			return c.errorf("the keyword ishikawa after the first line")
 		}
-		n := &ishNode{text: s}
+		n := &ishNode{text: plainLabel(s)}
 		if k.root == nil {
 			k.root = n
 			stack = []entry{{0, n}}

@@ -251,3 +251,37 @@ func TestC4Direction(t *testing.T) {
 		})
 	}
 }
+
+// TestNoRawMarks checks that no kind of diagram draws a tag of a style, a
+// break or the marks of a string of markdown as text.
+func TestNoRawMarks(t *testing.T) {
+	t.Parallel()
+	const l = "`x **b**`"
+	const tag = "x <b>b</b><br>y H<sub>2</sub>O"
+	for _, src := range []string{
+		"---\ntitle: " + tag + "\n---\nflowchart LR\nsubgraph s[\"" + tag + "\"]\na[\"" + tag + "\"] -->|\"" + l + "\"| b(\"" + l + "\")\nend\n",
+		"stateDiagram-v2\na : " + tag + "\na --> b : " + tag + "\n",
+		"erDiagram\nA[\"" + tag + "\"] {\nstring n \"" + tag + "\"\n}\nA ||--o{ B : \"" + tag + "\"\n",
+		"sequenceDiagram\ntitle " + tag + "\nparticipant A as " + tag + "\nA->>B: \"" + l + "\"\nNote over A: " + tag + "\n",
+		"pie title " + tag + "\n\"" + tag + "\": 1\n\"" + l + "\": 2\n",
+		"journey\ntitle " + tag + "\nsection " + tag + "\n\"" + l + "\": 3: <b>me</b>\n",
+		"gantt\ntitle " + tag + "\ndateFormat YYYY-MM-DD\nsection " + tag + "\n\"" + l + "\" :a1, 2024-01-01, 2d\n",
+		"quadrantChart\ntitle " + tag + "\nx-axis \"" + tag + "\" --> \"" + l + "\"\nquadrant-1 \"" + l + "\"\n\"" + tag + "\": [0.2, 0.3]\n",
+		"xychart-beta\ntitle \"" + tag + "\"\nx-axis \"" + l + "\" [\"" + tag + "\", b]\nbar \"" + l + "\" [1, 2]\n",
+		"mindmap\nroot((\"" + tag + "\"))\n  \"" + l + "\"\n",
+		"timeline\ntitle " + tag + "\nsection " + tag + "\n\"" + l + "\" : " + tag + "\n",
+		"kanban\nc1[" + tag + "]\n  c2[\"" + l + "\"]\n",
+		"ishikawa-beta\n" + tag + "\n  \"" + l + "\"\n    " + tag + "\n",
+		"treemap-beta\ntitle " + tag + "\n\"" + tag + "\"\n  \"" + l + "\": 3\n",
+		"sankey-beta\n" + tag + ",b,1\n",
+		"C4Context\ntitle " + tag + "\nPerson(a, \"" + tag + "\", \"" + l + "\")\n",
+		"zenuml\ntitle " + tag + "\nA->B: " + tag + "\n",
+	} {
+		svg := svgOf(t, src)
+		for _, raw := range []string{"&lt;b", "&lt;/b", "&lt;sub", "**", ">`", "\U0010FF80", "\U0010FF81"} {
+			if strings.Contains(svg, raw) {
+				t.Errorf("%q: the drawing holds %q", src, raw)
+			}
+		}
+	}
+}

@@ -52,7 +52,7 @@ func treemapChart(c *chart) (map[string]any, bool, error) {
 		l := c.d.Lines[i]
 		c.line = l.N
 		if rest, ok := keyword(l.Text, "title"); ok {
-			spec["title"] = map[string]any{"text": rest, "anchor": "start"}
+			spec["title"] = map[string]any{"text": titleText(rest), "anchor": "start"}
 			continue
 		}
 		if rest, ok := keyword(l.Text, "classDef"); ok {
@@ -79,7 +79,7 @@ func treemapChart(c *chart) (map[string]any, bool, error) {
 		if m == nil {
 			return nil, false, c.errorf("the line %q is not a node of a treemap", l.Text)
 		}
-		r := &treemapRow{id: len(rows), name: decodeName(m[1][1 : len(m[1])-1]), class: m[2], indent: l.Indent, line: l.N}
+		r := &treemapRow{id: len(rows), name: plainLine(m[1][1 : len(m[1])-1]), class: m[2], indent: l.Indent, line: l.N}
 		if m[4] != "" {
 			r.class = m[4]
 		}

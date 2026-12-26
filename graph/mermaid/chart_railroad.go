@@ -119,7 +119,7 @@ func railroadChart(c *chart) (map[string]any, bool, error) {
 	}
 	spec := newRailroadLayout(r).spec()
 	if title != "" {
-		spec["title"] = map[string]any{"text": title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
 	}
 	return spec, false, nil
 }
@@ -505,7 +505,7 @@ func (r *railroad) header(t rrToken) {
 				v = rrUnescape(v)
 			}
 		}
-		r.title, r.hasTitle = decodeEntities(v), true
+		r.title, r.hasTitle = v, true
 	case "accTitle":
 		_, v, _ := strings.Cut(t.text, ":")
 		r.accTitle, r.accTitleAt = decodeEntities(one(v)), t.at

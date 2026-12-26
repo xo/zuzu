@@ -10,7 +10,6 @@ import (
 	"unicode"
 
 	"github.com/xo/zuzu/graph"
-	"github.com/xo/zuzu/text"
 )
 
 // flowchart reads the body of a flowchart.
@@ -43,9 +42,6 @@ type flowchart struct {
 	wrap     wrapping
 	nodeWrap float64
 	markdown map[string]bool
-	// markdownSrc holds the text of the label of each node as the source
-	// writes it, with the marks of markdown.
-	markdownSrc map[string]string
 	// minLabel is the least width of the label of a node in the pixels of
 	// zuzu, from minNodeWidth, or 0 for none.
 	minLabel float64
@@ -97,7 +93,7 @@ func newFlowchart(d *Diagram, strict bool) *flowchart {
 		nodes: map[string]*graph.Node{}, classes: map[string]map[string]string{}, nodeClasses: map[string][]string{},
 		nodeStyles: map[string]map[string]string{}, edgeIDs: map[string]*graph.Edge{},
 		linkStyles: map[int]map[string]string{}, linkCurves: map[int]string{},
-		nodeWrap: scaleWrap(d.Kind, "", nodeWrap), markdown: map[string]bool{}, markdownSrc: map[string]string{}, edgeClasses: map[string][]string{},
+		nodeWrap: scaleWrap(d.Kind, "", nodeWrap), markdown: map[string]bool{}, edgeClasses: map[string][]string{},
 		collapsed: map[string]int{}, algorithms: map[string]string{}, animated: map[*graph.Edge]bool{}, animClasses: map[string]int{},
 		named: map[*graph.Cluster][]string{}, placed: map[string]bool{},
 	}
@@ -521,27 +517,22 @@ func startsLink(st string, agent bool) bool {
 
 // scan returns a scanner of a statement.
 func (f *flowchart) scan(st string) *scanner {
-	return &scanner{s: st, agent: f.af != nil, html: f.wrap.html}
+	return &scanner{s: st, agent: f.af != nil}
 }
 
 // subgraph opens a subgraph: subgraph id, subgraph id[title], subgraph
 // "title", or subgraph and a title with spaces.
 func (f *flowchart) subgraph(rest string) error {
 	id, title := rest, rest
-	read := func(s string) string { return flowLabel(s, f.wrap.html) }
-	if f.cluster() == "" && lanesOn(f.d) {
-		// Mermaid 12.3 draws \n in the title of a lane as text.
-		read = label
-	}
 	switch {
 	case strings.HasPrefix(rest, `"`):
-		title = read(rest)
+		title = label(rest)
 		f.anon++
 		id = fmt.Sprintf("subgraph%d", f.anon)
 	case strings.Contains(rest, "["):
 		i := strings.Index(rest, "[")
 		id = strings.TrimSpace(rest[:i])
-		title = read(strings.TrimSuffix(strings.TrimSpace(rest[i+1:]), "]"))
+		title = label(strings.TrimSuffix(strings.TrimSpace(rest[i+1:]), "]"))
 	}
 	if id == "" {
 		f.anon++
@@ -611,12 +602,11 @@ var delims = []struct{ open, close, shape string }{
 }
 
 // scanner reads a statement. agent reads the links of an agentflow
-// diagram, and html is htmlLabels, which the text of a link reads.
+// diagram.
 type scanner struct {
 	s     string
 	i     int
 	agent bool
-	html  bool
 }
 
 func (sc *scanner) space() {
@@ -729,7 +719,7 @@ func (sc *scanner) link() *link {
 		if head == "-" || head == "=" {
 			end, head = end+head, ""
 		}
-		l.text, l.markdown = flowLabel(m[4], sc.html), isMarkdown(m[4])
+		l.text, l.markdown = label(m[4]), isMarkdown(m[4])
 		body(end, head != "")
 		l.kind = t.kind
 		// Mermaid reads the mark before the start only when it is the
@@ -772,7 +762,7 @@ func (sc *scanner) link() *link {
 		end := strings.Index(sc.s[sc.i+1:], "|")
 		if end >= 0 {
 			raw := sc.s[sc.i+1 : sc.i+1+end]
-			l.text, l.markdown = flowLabel(raw, sc.html), isMarkdown(raw)
+			l.text, l.markdown = label(raw), isMarkdown(raw)
 			sc.i += end + 2
 		}
 	}
@@ -906,9 +896,8 @@ func (f *flowchart) nodeRef(sc *scanner) (string, error) {
 			text = sc.s[start : start+e]
 			end = start + e
 		}
-		n.Label = flowLabel(text, f.wrap.html)
+		n.Label = label(text)
 		f.markdown[id] = isMarkdown(text)
-		f.markdownSrc[id] = text
 		n.Shape = d.shape
 		if f.af != nil {
 			n.Shape = agentBracket(d.shape)
@@ -955,7 +944,7 @@ func labelIcon(n *graph.Node) {
 	words := strings.Fields(n.Label)
 	var rest []string
 	for _, w := range words {
-		if p, name, ok := strings.Cut(w, ":fa-"); ok && n.Media == nil && (p == "fa" || p == "fab" || p == "fas" || p == "far") {
+		if p, name, ok := strings.Cut(plain(w), ":fa-"); ok && n.Media == nil && (p == "fa" || p == "fab" || p == "fas" || p == "far") {
 			n.Media = &graph.Media{Icon: p + ":" + name, Inline: true}
 			continue
 		}
@@ -1006,9 +995,8 @@ func (f *flowchart) props(n *graph.Node, body string) error {
 			}
 			n.Shape = v
 		case "label":
-			n.Label = flowLabel(v, f.wrap.html)
+			n.Label = label(v)
 			f.markdown[n.ID] = isMarkdown(v)
-			f.markdownSrc[n.ID] = v
 		case "icon":
 			media.Icon = v
 		case "img":
@@ -1334,9 +1322,6 @@ func (f *flowchart) finish() error {
 			n.Style["strokeWidth"] = "3.4"
 		}
 		n.Wrap = f.wrap.width(f.nodeWrap, f.markdown[n.ID])
-		if f.markdown[n.ID] {
-			n.Runs = styledRuns(f.markdownSrc[n.ID])
-		}
 		if minLabelOf(n) {
 			n.MinLabelWidth = f.minLabel
 		}
@@ -1478,63 +1463,15 @@ func isMarkdown(s string) bool {
 	return len(s) >= 2 && strings.HasPrefix(s, "`") && strings.HasSuffix(s, "`")
 }
 
-// flowLabel reads the text of a label of a flowchart as label does, with
-// the two characters \n as a new line too. Mermaid starts a new line there
-// in a text that is not markdown, with or without htmlLabels. html is
-// htmlLabels: with it, Mermaid draws a label with math of KaTeX as math,
-// so that \nu in it is not a new line.
-func flowLabel(s string, html bool) string {
-	if isMarkdown(s) || html && text.HasMath(s) {
-		return label(s)
-	}
-	return label(strings.ReplaceAll(s, `\n`, "<br>"))
-}
-
-// label reads the text of a label: quotes off, <br> as a new line,
-// entities, and a string of markdown as plain text.
+// label reads the text of a label as markup does, with no double quotes
+// around it. Only a string of markdown reads the marks of markdown.
 func label(s string) string {
-	s = unquote(s)
-	if strings.HasPrefix(s, "`") && strings.HasSuffix(s, "`") && len(s) >= 2 {
-		s = strings.NewReplacer("**", "", "__", "", "*", "", "_", "").Replace(s[1 : len(s)-1])
-	}
-	s = regexp.MustCompile(`(?i)<br\s*/?>`).ReplaceAllString(s, "\n")
-	s = entities.ReplaceAllStringFunc(s, func(m string) string {
-		name := m[1 : len(m)-1]
-		switch name {
-		case "quot":
-			return `"`
-		case "amp":
-			return "&"
-		case "lt":
-			return "<"
-		case "gt":
-			return ">"
-		}
-		if n, err := strconv.ParseInt(name, 10, 32); err == nil && n >= 0 {
-			return string(rune(n))
-		}
-		return m
-	})
-	return strings.TrimSpace(s)
+	return markup(unquote(s), false)
 }
 
-// styledRuns returns the runs of a string of markdown in backquotes, with
-// bold text between two stars and italic text between underscores, and a
-// run "\n" for each new line. It returns nil when no run is bold or
-// italic, so that a plain label keeps one font.
-func styledRuns(src string) []graph.Run {
-	s := unquote(src)
-	if len(s) < 2 || !strings.HasPrefix(s, "`") || !strings.HasSuffix(s, "`") {
-		return nil
-	}
-	s = regexp.MustCompile(`(?i)<br\s*/?>`).ReplaceAllString(s[1:len(s)-1], "\n")
-	runs := markdownRuns(s)
-	if !slices.ContainsFunc(runs, func(r textRun) bool { return r.bold || r.italic }) {
-		return nil
-	}
-	out := make([]graph.Run, len(runs))
-	for i, r := range runs {
-		out[i] = graph.Run{Text: decodeEntities(r.text), Bold: r.bold, Italic: r.italic}
-	}
-	return out
+// markdownLabel reads the text of a label of a kind that reads the marks of
+// markdown in each label: a state diagram, an entity relationship diagram
+// and a requirement diagram.
+func markdownLabel(s string) string {
+	return markup(unquote(s), true)
 }

@@ -11,6 +11,14 @@ decided on the way.
 
 ## Phase 7
 
+### The setting markdownAlwaysOn
+
+Mermaid 13 reads the marks of markdown in every label when the config sets
+`markdownAlwaysOn: true`, at the top level or in the section of a kind, and
+in no plain label when it is `false`. zuzu does not read the setting: each
+kind keeps the default of "Text in a label" in
+[`DIAGRAMS.md`](DIAGRAMS.md).
+
 ### Follow what zuzu offered to elk-go
 
 On 2026-11-25 zuzu offered these to d2lang/elk-go (D58 part 16), checked

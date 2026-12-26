@@ -1262,6 +1262,23 @@ D65 follows both on the output, the short flags, the exit code and the
 checks before the first render, and Astra on the PDF and the limits. It
 leaves the file of CSS, the configs and the attributes of `dot -G` for later.
 
+Gemini 3.1 Pro and GPT-6 Astra were asked on 2026-12-27 how a label can hold
+more than one style, for D67. DeepSeek V4 Pro did not answer, because its
+account had no balance. Both chose optional runs in the text item of the
+scene, with the plain text beside them:
+
+1. Gemini said that a text item for each run fails for an axis and a legend,
+   and that a list of runs as a value breaks the bindings of a spec. It named
+   the ellipsis over runs and the difference between the font of a browser
+   and the font that zuzu measures as the largest risks.
+2. Astra said the same, and to use one layout for every renderer, so that no
+   renderer places runs on its own. It said to draw every halo before any
+   fill, to anchor a line by its whole width, to keep the keys of a scale
+   apart from the text that draws, and to define what a tag that is not
+   closed does.
+
+D67 follows both.
+
 ## Open questions for the maintainers
 
 A question keeps its number after it is answered, so that a reference to it
@@ -1354,3 +1371,5 @@ stays true.
 37. Answered on 2026-11-26 by D60: the maintainers accept the parameters
     `laneOrder` and `laneHops` of `zuzu.layered`, and the field
     `titleAngle` of a row of a cluster.
+38. Answered on 2026-12-27 by D67: a text of the scene holds runs in more
+    than one style, and a spec asks for them with `zuzu.markup`.

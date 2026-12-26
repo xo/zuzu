@@ -839,6 +839,8 @@ func Graph(d *Diagram, strict bool) (*graph.Graph, vega.Report, error) {
 	if err != nil {
 		return g, report, err
 	}
+	familyStyle(g, d.face())
+	styleLabels(g)
 	sp := &graph.Issues{Strict: strict}
 	err = graphSpacing(d, g, sp)
 	if err == nil {
@@ -848,7 +850,6 @@ func Graph(d *Diagram, strict bool) (*graph.Graph, vega.Report, error) {
 	if err != nil {
 		return g, report, err
 	}
-	familyStyle(g, d.face())
 	g.ELK = elkSettings(d)
 	if d.Config[packKey] == true {
 		g.Pack = &graph.Pack{}

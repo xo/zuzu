@@ -64,14 +64,14 @@ func journeyChart(c *chart) (map[string]any, bool, error) {
 			continue
 		}
 		if rest, ok := keyword(l.Text, "section"); ok {
-			section = rest
+			section = plainLine(rest)
 			continue
 		}
 		parts := strings.SplitN(l.Text, ":", 3)
 		if len(parts) < 2 {
 			return nil, false, c.errorf("the line %q of a user journey", l.Text)
 		}
-		t := journeyTask{section: section, name: strings.TrimSpace(parts[0])}
+		t := journeyTask{section: section, name: plainLine(parts[0])}
 		if t.name == "" {
 			return nil, false, c.errorf("the task %q", l.Text)
 		}
@@ -92,7 +92,7 @@ func journeyChart(c *chart) (map[string]any, bool, error) {
 		}
 		if len(parts) == 3 {
 			for a := range strings.SplitSeq(parts[2], ",") {
-				if a = strings.TrimSpace(a); a != "" {
+				if a = plainLine(a); a != "" {
 					t.actors = append(t.actors, a)
 				}
 			}
@@ -233,7 +233,7 @@ func journeySpec(title string, tasks []journeyTask, wrap float64, m text.Measure
 		"layer": layers,
 	}
 	if title != "" {
-		spec["title"] = map[string]any{"text": title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
 	}
 	return spec
 }

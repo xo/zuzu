@@ -2,7 +2,6 @@ package mermaid
 
 import (
 	"fmt"
-	"html"
 	"maps"
 	"slices"
 	"strings"
@@ -335,12 +334,17 @@ func (c *classDiagram) class(id, cls string) {
 
 // namespace opens a namespace, namespace Name {. A name with dots, such as
 // A.B.C, is a namespace C in a namespace B in a namespace A, each a
-// cluster with its own part of the name, as in Mermaid. With the setting
+// cluster with its own part of the name, as in Mermaid. A title in
+// brackets, namespace Name["Title"], draws in the place of the name. With the setting
 // class.hierarchicalNamespaces: false, it is one cluster with the whole
 // name.
 func (c *classDiagram) namespace(rest string) error {
 	name, ok := strings.CutSuffix(rest, "{")
 	name = strings.TrimSpace(name)
+	title := ""
+	if i := strings.Index(name, "["); i > 0 && strings.HasSuffix(name, "]") {
+		name, title = strings.TrimSpace(name[:i]), label(name[i+1:len(name)-1])
+	}
 	if !ok || name == "" {
 		return c.errorf("the namespace %q", rest)
 	}
@@ -355,6 +359,9 @@ func (c *classDiagram) namespace(rest string) error {
 			cl := &graph.Cluster{ID: id, Label: part, Parent: parent, Style: map[string]string{}}
 			c.namespaces[id] = cl
 			c.g.Clusters = append(c.g.Clusters, cl)
+		}
+		if title != "" && i == len(parts)-1 {
+			c.namespaces[id].Label = title
 		}
 		parent = id
 	}
@@ -375,7 +382,7 @@ func (c *classDiagram) declare(rest string) error {
 	label := ""
 	if i := strings.Index(head, "["); i >= 0 {
 		if end := strings.LastIndex(head, "]"); end > i {
-			label = unquote(head[i+1 : end])
+			label = markup(unquote(head[i+1:end]), false)
 			head = head[:i] + head[end+1:]
 		}
 	}
@@ -496,7 +503,12 @@ func (c *classDiagram) member(cl *class, t string) {
 // of HTML, such as &lt;, as their characters, since Mermaid draws a member
 // as HTML.
 func memberText(s string) string {
-	return html.UnescapeString(label(s))
+	if len(s) > 1 && strings.IndexByte("+-#~", s[0]) >= 0 {
+		if _, ok := quotedMarkdown(s[1:]); ok {
+			return s[:1] + markup(s[1:], false)
+		}
+	}
+	return label(s)
 }
 
 // relation reads a relation, A "1" <|-- "many" B : label, and reports
@@ -528,7 +540,7 @@ func (c *classDiagram) relation(t string) (bool, error) {
 	}
 	from, to = c.end(from, fromCls, tail), c.end(to, toCls, head)
 	e := &graph.Edge{Source: from, Target: to, Label: label(generic(text)), Head: "none", Tail: "none",
-		HeadLabel: headCard, TailLabel: tailCard, ArrowSize: relationArrowSize, Style: map[string]string{}}
+		HeadLabel: label(headCard), TailLabel: label(tailCard), ArrowSize: relationArrowSize, Style: map[string]string{}}
 	if a, ok := classArrows[head]; ok {
 		e.Head = a
 	}
@@ -645,7 +657,7 @@ func (c *classDiagram) note(rest string) error {
 	if len(text) < 2 || text[0] != '"' || text[len(text)-1] != '"' {
 		return c.errorf("the note %q", rest)
 	}
-	n := &graph.Node{ID: fmt.Sprintf("note%d", c.notes), Label: label(strings.ReplaceAll(text[1:len(text)-1], `\n`, "\n")),
+	n := &graph.Node{ID: fmt.Sprintf("note%d", c.notes), Label: label(text),
 		Shape: "note", Note: true, Cluster: c.namespace0(), Style: map[string]string{}}
 	c.notes++
 	c.g.Nodes = append(c.g.Nodes, n)

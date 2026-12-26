@@ -175,8 +175,6 @@ var (
 	seqEntity = regexp.MustCompile(`#([0-9]+|[A-Za-z][A-Za-z0-9]*);`)
 	// seqPlaceholder matches the placeholder of an entity code.
 	seqPlaceholder = regexp.MustCompile("([0-9]+)")
-	// seqBreak matches a line break in a text.
-	seqBreak = regexp.MustCompile(`(?i)<br\s*/?>`)
 	// seqDeclare matches a participant or an actor, created or not.
 	seqDeclare = regexp.MustCompile(`(?i)^(create\s+)?(participant|actor)\s+(.+)$`)
 	// seqAlias matches an id and its alias.
@@ -222,7 +220,7 @@ func sequenceChart(c *chart) (map[string]any, bool, error) {
 	l := newSeqLayout(s, cfg)
 	spec := l.spec()
 	if s.hasTitle {
-		spec["title"] = map[string]any{"text": s.title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": linesOf(s.title), "anchor": "start"}
 	}
 	if desc := describe(c.d, s.acc...); desc != "" {
 		spec["description"] = desc
@@ -323,13 +321,20 @@ func (s *sequence) text(t string) seqText {
 	if d := s.decode(t); text.HasMath(d) {
 		s.math = append(s.math, Line{Text: d, N: s.c.line})
 	}
-	// The text splits at each <br> before the entity codes are read, so
-	// that `#lt;br#gt;` draws as the text <br>, as in Mermaid.
-	for _, l := range seqBreak.Split(t, -1) {
-		out.lines = append(out.lines, strings.TrimSpace(s.decode(l)))
-	}
+	out.lines = s.lines(t)
 	if len(out.lines) == 1 && out.lines[0] == "" {
 		out.lines = nil
+	}
+	return out
+}
+
+// lines returns the lines of a label. The text splits and its tags go
+// before the entity codes are read, so that `#lt;br#gt;` draws as the text
+// <br>, as in Mermaid.
+func (s *sequence) lines(t string) []string {
+	out := strings.Split(plainLabel(t), "\n")
+	for i, l := range out {
+		out[i] = strings.TrimSpace(s.decode(l))
 	}
 	return out
 }
@@ -371,7 +376,7 @@ func (s *sequence) statement(st string, lines []Line, i *int) error {
 		return nil
 	}
 	if rest, ok := strings.CutPrefix(st, "title:"); ok {
-		s.title, s.hasTitle = s.decode(strings.TrimSpace(rest)), true
+		s.title, s.hasTitle = strings.Join(s.lines(rest), "\n"), true
 		return nil
 	}
 	if m := seqKeyword.FindStringSubmatch(st); m != nil {
@@ -385,7 +390,7 @@ func (s *sequence) statement(st string, lines []Line, i *int) error {
 func (s *sequence) keyword(word, arg string, lines []Line, i *int) error {
 	switch word {
 	case "title":
-		s.title, s.hasTitle = s.decode(arg), true
+		s.title, s.hasTitle = strings.Join(s.lines(arg), "\n"), true
 		return nil
 	case "autonumber":
 		return s.autonumber(arg)
@@ -584,7 +589,7 @@ func (s *sequence) participant(id string) *seqParticipant {
 		return p
 	}
 	p := &seqParticipant{id: id, kind: "participant", box: -1, created: -1, destroyed: -1, destroyAt: -1}
-	p.label = seqText{lines: []string{s.decode(id)}}
+	p.label = seqText{lines: s.lines(id)}
 	// Mermaid draws the math in the id of a participant with no alias as
 	// it draws it in an alias.
 	if s.c.d.Kind == "sequenceDiagram" && text.HasMath(p.label.lines[0]) {

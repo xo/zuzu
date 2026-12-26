@@ -79,7 +79,7 @@ func timelineChart(c *chart) (map[string]any, bool, error) {
 	}
 	spec := newTimelineLayout(t).spec()
 	if t.hasTitle {
-		spec["title"] = map[string]any{"text": t.title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": titleText(t.title), "anchor": "start"}
 	}
 	return spec, false, nil
 }
@@ -160,7 +160,7 @@ func (t *timeline) statements(lines []Line, i int) (int, error) {
 	case tlKeywordRE.MatchString(s):
 		return i, c.errorf("the keyword timeline after the first line")
 	case tlTitleRE.MatchString(s):
-		t.title, t.hasTitle = tlText(s[6:]), true
+		t.title, t.hasTitle = strings.TrimSpace(tlUnmask(s[6:])), true
 		return i, nil
 	}
 	if m := tlSectionRE.FindString(s); m != "" {
@@ -261,5 +261,5 @@ func tlUnmask(s string) string {
 // tlText returns the text of a label of a timeline: br as a new line, and
 // the entities read.
 func tlText(s string) string {
-	return labelText(tlUnmask(s))
+	return plainLabel(tlUnmask(s))
 }

@@ -62,7 +62,7 @@ func quadrantChart(c *chart) (map[string]any, bool, error) {
 		case "x-axis", "y-axis":
 			var ends []string
 			for e := range strings.SplitSeq(rest, "-->") {
-				ends = append(ends, unquote(e))
+				ends = append(ends, plainLine(unquote(e)))
 			}
 			if len(ends) > 2 || ends[0] == "" {
 				return nil, false, c.errorf("the axis %q", rest)
@@ -74,7 +74,7 @@ func quadrantChart(c *chart) (map[string]any, bool, error) {
 			}
 			continue
 		case "quadrant-1", "quadrant-2", "quadrant-3", "quadrant-4":
-			quadrants[word[len(word)-1]-'1'] = unquote(rest)
+			quadrants[word[len(word)-1]-'1'] = plainLine(unquote(rest))
 			continue
 		case "classDef":
 			name, body, _ := strings.Cut(rest, " ")
@@ -89,7 +89,7 @@ func quadrantChart(c *chart) (map[string]any, bool, error) {
 		if m == nil {
 			return nil, false, c.errorf("the line %q of a quadrant chart", l.Text)
 		}
-		p := quadPoint{name: unquote(m[1]), class: m[2]}
+		p := quadPoint{name: plainLine(unquote(m[1])), class: m[2]}
 		xs, ys, ok := strings.Cut(m[3], ",")
 		x, err1 := strconv.ParseFloat(strings.TrimSpace(xs), 64)
 		y, err2 := strconv.ParseFloat(strings.TrimSpace(ys), 64)
@@ -309,7 +309,7 @@ func quadSpec(cfg map[string]any, title string, xAxis, yAxis, quadrants []string
 		"layer":    layers,
 	}
 	if title != "" {
-		spec["title"] = map[string]any{"text": title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
 	}
 	return spec
 }

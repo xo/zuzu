@@ -160,7 +160,7 @@ func (a *arch) parse(spec map[string]any) error {
 		c.line = l.N
 		t := strings.TrimSuffix(l.Text, ";")
 		if rest, ok := keyword(t, "title"); ok {
-			spec["title"] = map[string]any{"text": rest, "anchor": "start"}
+			spec["title"] = map[string]any{"text": titleText(rest), "anchor": "start"}
 			continue
 		}
 		j, ok, err := c.accessibility(lines, i)
@@ -177,7 +177,7 @@ func (a *arch) parse(spec map[string]any) error {
 			if m == nil {
 				return c.errorf("the group %q", t)
 			}
-			a.groups = append(a.groups, &archGroup{id: m[1], icon: m[2], title: archTitleText(m[3]), in: m[4], line: l.N})
+			a.groups = append(a.groups, &archGroup{id: m[1], icon: m[2], title: oneLine(archTitleText(m[3])), in: m[4], line: l.N})
 		case strings.HasPrefix(t, "service "):
 			m := archServiceRE.FindStringSubmatch(t)
 			if m == nil {
@@ -185,7 +185,7 @@ func (a *arch) parse(spec map[string]any) error {
 			}
 			n := &archNode{id: m[1], icon: m[2], title: archTitleText(m[4]), in: m[5], line: l.N}
 			if m[3] != "" {
-				n.iconText = labelText(m[3][1 : len(m[3])-1])
+				n.iconText = plain(markdownLabel(m[3][1 : len(m[3])-1]))
 			}
 			a.nodes = append(a.nodes, n)
 		case strings.HasPrefix(t, "junction "):
@@ -212,7 +212,7 @@ func (a *arch) parse(spec map[string]any) error {
 				return c.errorf("the line %q is not a group, a service, a junction or an edge", t)
 			}
 			a.edges = append(a.edges, &archEdge{
-				a: m[1], aGroup: m[2] != "", aSide: m[3], aInto: m[4] != "", title: archTitleText(m[5]),
+				a: m[1], aGroup: m[2] != "", aSide: m[3], aInto: m[4] != "", title: oneLine(archTitleText(m[5])),
 				bInto: m[6] != "", bSide: m[7], b: m[8], bGroup: m[9] != "", line: l.N,
 			})
 		}
@@ -229,7 +229,7 @@ func archTitleText(s string) string {
 	if len(s) >= 2 && (s[0] == '"' && s[len(s)-1] == '"' || s[0] == '\'' && s[len(s)-1] == '\'') {
 		s = s[1 : len(s)-1]
 	}
-	return labelText(s)
+	return plain(markup(s, true))
 }
 
 // check checks the ids, the parents, the edges and the alignments, in the

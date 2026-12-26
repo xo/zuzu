@@ -87,7 +87,7 @@ func vennChart(c *chart) (map[string]any, bool, error) {
 		spec = l.spec()
 	}
 	if v.hasTitle {
-		spec["title"] = map[string]any{"text": v.title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": titleText(v.title), "anchor": "start"}
 	}
 	return spec, false, nil
 }
@@ -416,7 +416,7 @@ func (p *vennParser) area(kw vennToken) error {
 	}
 	if t.kind == vennBracket {
 		_, _ = p.next()
-		a.label, a.hasLabel = vennNormalize(t.text), true
+		a.label, a.hasLabel = plainLine(vennNormalize(t.text)), true
 		if t, err = p.peek(); err != nil {
 			return err
 		}
@@ -500,7 +500,7 @@ func (p *vennParser) text(sets []string) error {
 	}
 	if t.kind == vennBracket {
 		_, _ = p.next()
-		x.label, x.hasLabel = vennNormalize(t.text), true
+		x.label, x.hasLabel = plainLine(vennNormalize(t.text)), true
 	}
 	p.v.texts = append(p.v.texts, x)
 	return nil

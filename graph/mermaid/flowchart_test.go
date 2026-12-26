@@ -130,7 +130,7 @@ func TestShapes(t *testing.T) {
 		{`A[One\ntwo]`, "rect", "One\ntwo"},
 		{`A["One\ntwo"]`, "rect", "One\ntwo"},
 		{`A(One\\ntwo)`, "rounded", "One\\\ntwo"},
-		{"A[\"`One\\ntwo`\"]", "rect", `One\ntwo`},
+		{"A[\"`One\\ntwo`\"]", "rect", "One\ntwo"},
 		{`A@{ label: "One\ntwo" }`, "rect", "One\ntwo"},
 		{"A[#quot;q#quot;]", "rect", `"q"`},
 		{"A[\"`**bold** text`\"]", "rect", "bold text"},
@@ -353,8 +353,8 @@ func TestLabelNewLine(t *testing.T) {
 			t.Errorf("%q: expected the labels e and f, and g and h, got %q", src, labels)
 		}
 	}
-	// In a swimlane diagram, \n is text in the title of a lane, and a new
-	// line in the title of a subgraph inside it and in the labels.
+	// In a swimlane diagram, \n starts a new line in the title of a lane, in
+	// the title of a subgraph inside it and in the labels.
 	d, err := Read("swimlane-beta LR\n  subgraph s [\"t\\nu\"]\n    subgraph i [\"v\\nw\"]\n      a -->|e\\nf| b[x\\ny]\n    end\n  end\n")
 	if err != nil {
 		t.Fatal(err)
@@ -367,18 +367,16 @@ func TestLabelNewLine(t *testing.T) {
 	for _, c := range g.Clusters {
 		titles = append(titles, c.Label)
 	}
-	if strings.Join(titles, "|") != `t\nu|v`+"\nw" {
-		t.Errorf("expected the titles t\\nu, and v and w, got %q", titles)
+	if strings.Join(titles, "|") != "t\nu|v\nw" {
+		t.Errorf("expected the titles t and u, and v and w, got %q", titles)
 	}
 	if n := node(t, g, "b"); n.Label != "x\ny" || g.Edges[0].Label != "e\nf" {
 		t.Errorf("expected the labels x and y, and e and f, got %q and %q", n.Label, g.Edges[0].Label)
 	}
-	// With htmlLabels, Mermaid draws a label with math of KaTeX as math,
-	// so \nu is not a new line. Without it, Mermaid draws the source with
-	// a new line.
+	// \nu in math of KaTeX is not a new line, and \n after it is.
 	for _, test := range []struct{ src, label string }{
-		{"flowchart LR\n  a[\"$$\\nu$$ x\\ny\"]\n", `$$\nu$$ x\ny`},
-		{"%%{init: {\"htmlLabels\": false}}%%\nflowchart LR\n  a[\"$$\\nu$$ x\\ny\"]\n", "$$\nu$$ x\ny"},
+		{"flowchart LR\n  a[\"$$\\nu$$ x\\ny\"]\n", "$$\\nu$$ x\ny"},
+		{"%%{init: {\"htmlLabels\": false}}%%\nflowchart LR\n  a[\"$$\\nu$$ x\\ny\"]\n", "$$\\nu$$ x\ny"},
 	} {
 		d, err := Read(test.src)
 		if err != nil {

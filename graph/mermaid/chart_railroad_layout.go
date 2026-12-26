@@ -77,7 +77,10 @@ func newRailroadLayout(r *railroad) *rrLayout {
 func rrText(n *rrNode) string {
 	s := n.text
 	if n.kind == rrSpecial {
-		s = "? " + s + " ?"
+		// The other boxes hold the characters of a grammar, which draw as
+		// they are written.
+		s = "? " + plainLine(s) + " ?"
+		return strings.Join(strings.Fields(s), " ")
 	}
 	return strings.Join(strings.Fields(decodeEntities(s)), " ")
 }

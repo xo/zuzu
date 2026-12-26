@@ -481,6 +481,46 @@ that nothing defines. zuzu keeps such a mistake as an error or an issue.
 
 ### Every kind
 
+#### Text in a label
+
+A label of every kind of diagram reads its text as Mermaid 13 does:
+
+| Source | What zuzu draws |
+| --- | --- |
+| `<b>`, `<strong>`, `<i>`, `<em>` | bold and italic text |
+| `<u>`, `<ins>`, `<s>`, `<strike>`, `<del>` | text with a line under it or through it |
+| `<sub>`, `<sup>` | smaller text, below or above the line |
+| `<br>`, `\n` | a new line. Between two `$$`, `\n` stays, because it can start the name of a symbol, such as `\nu` |
+| another tag, such as `<span>` | the tag as it is written |
+| `#quot;`, `#35;`, `&amp;`, `&#35;` | the character of the entity. A name that HTML does not have stays as it is written |
+| a string of markdown, ``"`text`"`` | `**bold**`, `__bold__`, `*italic*` and `_italic_` in their fonts, a bullet for `- ` or `* ` at the start of a line, and the character after a backslash |
+| `` `code` `` | the text with its backquotes |
+
+A tag of the first three rows can have attributes, which change nothing. A
+tag with no end holds up to the end of the label, and an end with no start
+draws nothing. A state diagram, an entity relationship diagram, a requirement
+diagram, a mindmap, a kanban and an architecture diagram read the marks of
+markdown in every label. In each other kind, `**text**` in a plain label
+draws with its stars. More than three marks side by side, marks beside a
+space, and an underscore inside a word are text.
+
+The styles draw in the nodes, the edges and the titles of the subgraphs of a
+flowchart, a swimlane diagram, a state diagram, a class diagram, an entity
+relationship diagram, a requirement diagram, an agentflow diagram and a use
+case diagram. The cards of a kanban, the nodes of a mindmap and the comments
+of ZenUML draw bold and italic text. Every other label draws the text with no
+styles and no marks: the title of a diagram, a label beside an icon or a
+figure, and the labels of the other charts. D67 adds styles there.
+
+A new line is a space in a label that has room for one line: a legend, an
+axis, a task, a slice, the name of a set, a field of a packet, an item of a
+Wardley map or of a tree view, the title of a group of an architecture
+diagram, and a node of a sankey.
+
+Three texts draw as they are written: a terminal and a name of a railroad
+diagram, the data of an event model but for `<br>` and the entities, and the
+names in a gitGraph.
+
 | Part | Example |
 | --- | --- |
 | front matter, between two lines of `---` | `title: Orders`, `description: The orders of a shop` and `config:` |
@@ -904,14 +944,9 @@ label in double quotes can have attributes in double quotes, as
 and a kanban read such a tag too.
 
 The text of a label can hold `<br>` as a new line, an entity such as
-`#quot;` or `#35;`, and a string of markdown in backquotes, which draws
-without its marks: its text between two stars or two underscores in bold,
-and its text between one star or one underscore in italic, each word in
-its font, as a label of HTML draws them. Such a label wraps by the widths
-of its words in their fonts. The two characters `\n` start a new line
-too, whatever `htmlLabels` is, as in Mermaid. They are text in a string of
-markdown, and in a label with math of KaTeX when `htmlLabels` is true,
-because Mermaid draws such a label as math. A text in double quotes, such as a string of
+`#quot;` or `#35;`, tags and a string of markdown in backquotes, as "Text
+in a label" says. A label with styles wraps by the widths of its words in
+their fonts. A label with math of KaTeX draws no styles. A text in double quotes, such as a string of
 markdown, can run over more lines, and each new line in it starts a new
 line of the label. This holds for a node, a link and the title of a
 subgraph. Each line of the title of a subgraph draws on its own line, and
@@ -1198,6 +1233,7 @@ of its own sets it. A statement ends at a new line.
 | a cardinality | `A "1" --> "*" B` |
 | the label of a relation | `A --> B : uses` |
 | a namespace | `namespace Shapes {`, then classes, then `}` |
+| a namespace with a title | `namespace Shapes["All shapes"] {` |
 | a namespace in a namespace | `namespace Shapes.Round {`, then classes, then `}` |
 | a note | `note "text"`, and `note for Duck "text"` |
 | a class of style | `classDef hot fill:#f96`, then `cssClass "A,B" hot`, `class A:::hot` or `A:::hot` |
@@ -1326,7 +1362,8 @@ relationship, the name of an entity, and each cell of the attributes of
 an entity: the type, the name and the comment. A cell takes the width of
 its parts in their fonts. `**string**` draws bold, and
 `*Customer Account*` italic. The name of an entity with attributes is
-bold, and markdown can make all of it or a part of it italic too. A
+bold, and markdown can make all of it or a part of it italic too. When a
+part of the name is bold, the other parts are not, so that it shows. A
 class or a style of an entity with no attributes wins over the font of
 its markdown.
 
@@ -1397,11 +1434,9 @@ flowchart, and `classDef default` styles each requirement and each
 element. `accTitle` and `accDescr` join into the description of the Vega
 spec.
 
-The name and the parts of a body are markdown, as in Mermaid. zuzu draws a
-text without its marks. A line draws in one font, so zuzu draws a name in
-italic only when all of the name is in italic. A line of a body starts
-with a plain word, such as `Text:`, and so it draws plain. Mermaid draws
-the bold and the italic words of such a line in bold and in italic.
+The name and the parts of a body are markdown, as in Mermaid, and each part
+of a text draws in its style. The name is bold. When a part of it is bold in
+the source, the other parts are not, so that it shows.
 
 Mermaid ignores a class or a style of a name before the definition of the
 name, and the body of a second definition of a name. zuzu ignores them
@@ -1617,9 +1652,8 @@ path in the first row only. An empty array is `[]`, and an empty object is
 
 A label in quotes or in brackets is plain text, so zuzu draws `**text**`
 with its stars, as Mermaid does. A string of markdown, in "\` and \`",
-draws without its marks. A line of zuzu draws in one font, so zuzu draws
-a label in bold or in italic only when all of it is. An entity, such as
-`#quot;`, reads as its character.
+draws each part in its style, but the label of an actor draws under its
+figure in one style. An entity, such as `#quot;`, reads as its character.
 
 `classDef`, `class`, `:::` and `style` read the styles of a flowchart. The
 class `default` styles each actor, use case, system boundary, block of
@@ -2569,7 +2603,7 @@ double quotes and backquotes, which can run over more lines. In every
 label, as in Mermaid, `**bold**` and `__bold__` draw in a bold font, and
 `*italic*` and `_italic_` in an italic font. An underscore inside a word is
 text. Text between two backquotes is code, and it draws as it is written,
-with its backquotes and its marks. `<br>` and a new line in a string of
+with its backquotes and its marks. `<br>`, `\n` and a new line in a string of
 markdown start a new line. A label wraps at the spaces to fit
 `mindmap.maxNodeWidth`, 200 by default, less the padding on its two sides,
 scaled by 11/16, as "Labels that wrap" says. A word that is wider stays
@@ -2825,9 +2859,8 @@ right and left, and `[/"…"\]` and `[\"…"/]` a trapezoid and an inverted
 trapezoid. Another pair of delimiters draws a rectangle, as in Mermaid. A
 block arrow points `right`, `left`, `up` or `down`, `x` is right and left,
 and `y` is up and down. A link is `---`, `-->`, `<-->`, `--o` or `--x`,
-thick with `=` in place of `-`, and dotted as `-.-` or `-.->`. A label is
-plain text, and a string of markdown draws with no marks. `<br>` breaks it, and an entity of HTML, such as `&lt;`, reads
-as its character.
+thick with `=` in place of `-`, and dotted as `-.-` or `-.->`. "Text in a
+label" says how a label reads.
 
 zuzu places the blocks as Mermaid 12.3.0 does:
 

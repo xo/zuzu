@@ -682,9 +682,9 @@ func (m *ucModel) styled(t ucTarget) (*ucEdge, error) {
 // entities, such as `#quot;`, read as their characters.
 func ucText(l ucLabel) (string, graph.Font) {
 	if l.markdown {
-		return markdownFont(labelText(l.text))
+		return uniform(markup("`"+l.text+"`", true))
 	}
-	return strings.TrimSpace(decodeEntities(l.text)), graph.Font{}
+	return uniform(markup(l.text, false))
 }
 
 // The size of the box of the figure of an actor, and the scale of the

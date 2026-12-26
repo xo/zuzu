@@ -75,7 +75,7 @@ func newKanbanLayout(k *kanban) *kbLayout {
 	heads := make([][]string, len(k.columns))
 	head := 0.0
 	for i, col := range k.columns {
-		heads[i], _ = plainLines(col.label, kbHeadFont.Size, kbHeadFont.Weight, colW, l.m)
+		heads[i], _ = plainLines(plain(col.label), kbHeadFont.Size, kbHeadFont.Weight, colW, l.m)
 		head = max(head, float64(len(heads[i]))*lh(kbHeadFont))
 	}
 	head += 2 * kbHeadPad
@@ -109,7 +109,7 @@ func newKanbanLayout(k *kanban) *kbLayout {
 // the assignee at the bottom right.
 func (l *kbLayout) card(n *kbNode, id, key string, x, y, w float64) float64 {
 	limit := scaleWrap("kanban", "", l.k.width-kbWrapLess)
-	lines := wrapRuns(markdownRuns(n.label), kbCardFont.Size, kbCardFont.Weight, limit, l.m)
+	lines := wrapRuns(markedRuns(n.label), kbCardFont.Size, kbCardFont.Weight, limit, l.m)
 	th := float64(len(lines)) * lh(kbCardFont)
 	h := th + 2*kbCardPadY
 	meta := n.ticket != "" || n.assigned != ""
@@ -117,7 +117,7 @@ func (l *kbLayout) card(n *kbNode, id, key string, x, y, w float64) float64 {
 		h += lh(kbMetaFont)
 	}
 	l.rows["cards"] = append(l.rows["cards"], map[string]any{
-		"id": id, "key": key, "label": n.label, "x": x, "y": y, "x2": x + w, "y2": y + h,
+		"id": id, "key": key, "label": plain(n.label), "x": x, "y": y, "x2": x + w, "y2": y + h,
 	})
 	ly := y + kbCardPadY + lh(kbCardFont)/2
 	for i, line := range lines {

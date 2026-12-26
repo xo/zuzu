@@ -3,6 +3,7 @@ package dataflow
 import (
 	"maps"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/xo/okage/html"
@@ -465,82 +466,130 @@ func compass(side string, b [4]float64) ([]float64, []float64, bool) {
 	return nil, nil, false
 }
 
-// runsHTML returns the source of a label of HTML that draws the runs of a
-// label in their fonts, bold, italic or plain, such as a string of markdown
-// of Mermaid, with a line break where the words pass the width limit, or
-// where a run "\n" starts a new line. A limit of 0 does not wrap. width
-// measures a word in a weight.
-func runsHTML(runs []any, limit float64, width func(text, weight string) float64) string {
-	type word struct {
-		text         string
-		bold, italic bool
+// runPart names the part of the graph, edge or cluster, in the kind of each
+// row that draws the runs of its label, such as edgeRun and edgeDeco, so
+// that the runs take the style of the label of that part.
+func runPart(rows []Row, part string) {
+	for _, r := range rows {
+		switch r["kind"] {
+		case "htmlRun":
+			r["kind"] = part + "Run"
+		case "htmlDeco":
+			r["kind"] = part + "Deco"
+		}
 	}
-	var lines [][]word
-	var line []word
-	used := 0.0
-	space := width(" ", "normal")
-	// after says that the run before ends in a space.
-	after := false
+}
+
+// runWord is a word of a run of a label, or a part of a word that has
+// another style than the rest of it, with the tags of HTML of its style.
+type runWord struct {
+	text string
+	tags []string
+	bold bool
+}
+
+// runTags lists the styles of a run and the tag of each, from the outside
+// to the inside.
+var runTags = []struct{ key, tag string }{
+	{"bold", "B"}, {"italic", "I"}, {"underline", "U"}, {"strike", "S"}, {"sub", "SUB"}, {"sup", "SUP"},
+}
+
+// runsHTML returns the source of a label of HTML that draws the runs of a
+// label in their styles, such as a string of markdown of Mermaid, with a
+// line break where the words pass the width limit, or where a run "\n"
+// starts a new line. A limit of 0 does not wrap. width measures a word in a
+// weight. A word whose parts differ in style, such as the 2 of a formula
+// below its line, stays on one line.
+func runsHTML(runs []any, limit float64, width func(text, weight string) float64) string {
+	// Each line holds words, and each word its parts in one style.
+	lines := [][][]runWord{nil}
+	joins := false
 	for _, v := range runs {
 		m, _ := v.(map[string]any)
 		t, _ := m["text"].(string)
-		bold, _ := m["bold"].(bool)
-		italic, _ := m["italic"].(bool)
 		if t == "\n" {
-			lines, line, used, after = append(lines, line), nil, 0, false
+			lines, joins = append(lines, nil), false
 			continue
 		}
-		joins := !after && !strings.HasPrefix(t, " ")
-		after = strings.HasSuffix(t, " ")
-		weight := "normal"
-		if bold {
-			weight = "bold"
+		var tags []string
+		for _, st := range runTags {
+			if on, _ := m[st.key].(bool); on {
+				tags = append(tags, st.tag)
+			}
 		}
+		bold, _ := m["bold"].(bool)
 		for i, f := range strings.Split(t, " ") {
+			if i > 0 {
+				joins = false
+			}
 			if f == "" {
 				continue
 			}
-			w := width(f, weight)
-			gap := 0.0
-			if len(line) > 0 {
-				gap = space
+			line := &lines[len(lines)-1]
+			part := runWord{f, tags, bold}
+			if joins && len(*line) > 0 {
+				(*line)[len(*line)-1] = append((*line)[len(*line)-1], part)
+			} else {
+				*line = append(*line, []runWord{part})
 			}
-			if limit > 0 && len(line) > 0 && used+gap+w > limit {
-				lines, line, used, gap = append(lines, line), nil, 0, 0
-			}
-			// A word that starts a run with no space before it joins the
-			// word before it, such as a comma right after a bold word.
-			if i == 0 && len(line) > 0 && joins {
-				gap = 0
-				f = "\x00" + f
-			}
-			line = append(line, word{f, bold, italic})
-			used += gap + w
+			joins = true
 		}
 	}
-	lines = append(lines, line)
+	space := width(" ", "normal")
 	esc := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 	var b strings.Builder
-	for i, l := range lines {
+	// open holds the tags of the part before, and lined says that they
+	// draw a line under or through it. The line goes on over the space
+	// before a part with the same tags.
+	var open []string
+	lined := false
+	end := func() {
+		for _, t := range slices.Backward(open) {
+			b.WriteString("</" + t + ">")
+		}
+		open, lined = nil, false
+	}
+	for i, line := range lines {
 		if i > 0 {
+			end()
 			b.WriteString("<BR/>")
 		}
-		for j, w := range l {
-			t := w.text
-			joined := strings.HasPrefix(t, "\x00")
-			t = strings.TrimPrefix(t, "\x00")
-			if j > 0 && !joined {
-				b.WriteString(" ")
+		used := 0.0
+		for j, word := range line {
+			w := 0.0
+			for _, p := range word {
+				weight := "normal"
+				if p.bold {
+					weight = "bold"
+				}
+				w += width(p.text, weight)
 			}
-			t = esc.Replace(t)
-			if w.italic {
-				t = "<I>" + t + "</I>"
+			switch {
+			case j == 0:
+				used = w
+			case limit > 0 && used+space+w > limit:
+				end()
+				b.WriteString("<BR/>")
+				used = w
+			default:
+				if !lined || !slices.Equal(open, word[0].tags) {
+					end()
+				}
+				b.WriteByte(' ')
+				used += space + w
 			}
-			if w.bold {
-				t = "<B>" + t + "</B>"
+			for _, p := range word {
+				if !slices.Equal(open, p.tags) {
+					end()
+					for _, t := range p.tags {
+						b.WriteString("<" + t + ">")
+					}
+					open, lined = p.tags, slices.Contains(p.tags, "U") || slices.Contains(p.tags, "S")
+				}
+				b.WriteString(esc.Replace(p.text))
 			}
-			b.WriteString(t)
 		}
 	}
+	end()
 	return b.String()
 }

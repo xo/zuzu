@@ -1,6 +1,6 @@
 # D8. The scene graph is the boundary between the layout and every renderer
 
-Status: Decided.
+Status: Decided. Amended by D67.
 
 The runtime produces a scene graph, and every renderer reads it: the SVG
 writer, the direct okage renderer and the browser. A scene graph is a tree of

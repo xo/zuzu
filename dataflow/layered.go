@@ -653,6 +653,10 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 			clusterMaths[i] = ml
 			tw, th = ml.w, ml.h
 		}
+		if runs, ok := r["runs"].([]any); ok && len(runs) > 0 && r["html"] == nil {
+			// A title in more than one style draws as a label of HTML.
+			r["html"] = runsHTML(runs, 0, func(string, string) float64 { return 0 })
+		}
 		if src, ok := r["html"].(string); ok && src != "" {
 			h, err := layHTML(src, sizeAt, sizeOf(r, "fontSize"))
 			if err != nil {
@@ -775,7 +779,11 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 			{"tail", ep.TailLabelX, ep.TailLabelY, end}, {"x", ep.XLabelX, ep.XLabelY, r["textColor"]},
 		} {
 			if h, ok := hs[l.name]; ok {
-				out = append(out, h.rows(linkRow(Row{"key": r["key"], "stroke": r["stroke"], "textColor": l.color}, r), l.x, l.y, "")...)
+				hr := h.rows(linkRow(Row{"key": r["key"], "stroke": r["stroke"], "textColor": l.color}, r), l.x, l.y, "")
+				if l.name == "label" && r["runs"] != nil {
+					runPart(hr, "edge")
+				}
+				out = append(out, hr...)
 			}
 			if ml, ok := edgeMaths[i][l.name]; ok {
 				lines, color := l.name+"Lines", "textColor"
@@ -822,6 +830,9 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 			// title, as the text of a title does. Each row keeps the link
 			// of the cell that it lay in before it turned.
 			turnHTMLRows(hr, cp.TitleX, cp.TitleY, cp.TitleAngle)
+			if r["runs"] != nil {
+				runPart(hr, "cluster")
+			}
 			out = append(out, hr...)
 		}
 	}

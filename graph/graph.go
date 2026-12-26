@@ -34,7 +34,8 @@ type Graph struct {
 	Directed bool
 	// Direction is TB, BT, LR or RL.
 	Direction string
-	// Title is the title of the diagram, or empty.
+	// Title is the title of the diagram, or empty. A new line in it starts a
+	// line.
 	Title string
 	// TitleHTML is the source of a label of HTML of DOT for the title, with
 	// no < and > around it, or empty. It draws in the place of Title, at
@@ -340,6 +341,9 @@ type Cluster struct {
 	// HTML is the source of a label of HTML of DOT for the title, or
 	// empty. It draws in the place of Label.
 	HTML string
+	// Runs are the parts of the title in one style each, as Node.Runs
+	// says, or nil for a title in one style. Label holds their text.
+	Runs []Run
 	// Parent is the id of the cluster that holds this one, or empty.
 	Parent string
 	// Direction is the direction of the cluster, or empty for that of the
@@ -370,9 +374,12 @@ const ClusterPackage = "package"
 // title, in a stronger tint of its color, with a line under the band.
 const ClusterState = "state"
 
-// Run is a part of a label in one font: its text, and whether it is bold
-// or italic.
+// Run is a part of a label in one style: its text, and its font.
 type Run struct {
 	Text         string
 	Bold, Italic bool
+	// Underline and Strike draw a line under the text and through it.
+	Underline, Strike bool
+	// Sub and Sup draw the text smaller, below the line and above it.
+	Sub, Sup bool
 }

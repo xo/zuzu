@@ -1,7 +1,6 @@
 package mermaid
 
 import (
-	"html"
 	"regexp"
 	"slices"
 	"strconv"
@@ -11,14 +10,17 @@ import (
 	"github.com/xo/zuzu/text"
 )
 
-// textRun is a part of a line of a label in one font: plain, bold or
-// italic. x is its offset from the start of its line, and w its width.
-// space says that a space comes before it in its line.
+// textRun is a part of a line of a label in one style: plain, bold or
+// italic, with a line under it or through it, or below or above the line.
+// x is its offset from the start of its line, and w its width. space says
+// that a space comes before it in its line.
 type textRun struct {
-	text         string
-	bold, italic bool
-	space        bool
-	x, w         float64
+	text          string
+	bold, italic  bool
+	under, strike bool
+	sub, sup      bool
+	space         bool
+	x, w          float64
 }
 
 // textLine is a line of a label: its runs and its width.
@@ -64,12 +66,6 @@ func keepSpaces(s string) string {
 // lineBreak matches the tag br of a label.
 var lineBreak = regexp.MustCompile(`(?i)<br\s*/?>`)
 
-// labelText reads the text of a label of a chart: br as a new line, and
-// the entities, such as `#quot;` and `#35;`. It keeps the marks of markdown.
-func labelText(s string) string {
-	return strings.TrimSpace(decodeEntities(lineBreak.ReplaceAllString(s, "\n")))
-}
-
 // decodeEntities reads the entities of a label, such as `#quot;` and
 // `#35;`, as their characters.
 func decodeEntities(s string) string {
@@ -88,23 +84,8 @@ func decodeEntities(s string) string {
 		if n, err := strconv.ParseInt(name, 10, 32); err == nil && n >= 0 {
 			return string(rune(n))
 		}
-		return m
+		return decodeEntity(m)
 	})
-}
-
-// plainMarkdown returns the text of a string of markdown in backquotes
-// with no marks, and any other text as it is. The kinds of charts whose
-// labels have one style read a string of markdown with it.
-func plainMarkdown(s string) string {
-	t := strings.TrimSpace(s)
-	if len(t) < 2 || t[0] != '`' || t[len(t)-1] != '`' {
-		return s
-	}
-	var b strings.Builder
-	for _, r := range markdownRuns(t[1 : len(t)-1]) {
-		b.WriteString(r.text)
-	}
-	return b.String()
 }
 
 // quotedTag matches a tag of HTML with an attribute.
@@ -136,85 +117,12 @@ func tagQuotes(s string) string {
 	return b.String()
 }
 
-// decodeName reads the entities of a name of one line, both `#amp;` and
-// `&amp;`, and the marks of a string of markdown.
-func decodeName(s string) string {
-	return html.UnescapeString(decodeEntities(plainMarkdown(s)))
-}
-
 // tagQuotesIn applies tagQuotes to each line.
 func tagQuotesIn(lines []Line) []Line {
 	out := slices.Clone(lines)
 	for i := range out {
 		out[i].Text = tagQuotes(out[i].Text)
 	}
-	return out
-}
-
-// markdownRuns splits a label at the marks of markdown: two stars or two
-// underscores around bold text, and one star or one underscore around
-// italic text. A mark with no mark to close it is text, and so is an
-// underscore inside a word. A new line is a run of its own, "\n". Text
-// between two backticks is code, which Mermaid draws as it is written, with
-// its backticks and its marks.
-func markdownRuns(s string) []textRun {
-	var out []textRun
-	bold, italic := false, false
-	var b strings.Builder
-	flush := func() {
-		if b.Len() > 0 {
-			out = append(out, textRun{text: b.String(), bold: bold, italic: italic})
-			b.Reset()
-		}
-	}
-	word := func(i int) bool {
-		if i < 0 || i >= len(s) {
-			return false
-		}
-		c := s[i]
-		return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
-	}
-	for i := 0; i < len(s); {
-		switch {
-		case s[i] == '\n':
-			flush()
-			out = append(out, textRun{text: "\n"})
-			i++
-		case s[i] == '`' && strings.Contains(s[i+1:], "`"):
-			j := i + 1 + strings.Index(s[i+1:], "`")
-			for _, c := range s[i : j+1] {
-				if c == '\n' {
-					flush()
-					out = append(out, textRun{text: "\n"})
-					continue
-				}
-				b.WriteRune(c)
-			}
-			i = j + 1
-		case strings.HasPrefix(s[i:], "**") || strings.HasPrefix(s[i:], "__"):
-			m := s[i : i+2]
-			if bold || strings.Contains(s[i+2:], m) {
-				flush()
-				bold = !bold
-			} else {
-				b.WriteString(m)
-			}
-			i += 2
-		case s[i] == '*' || s[i] == '_':
-			inside := s[i] == '_' && word(i-1) && word(i+1)
-			if !inside && (italic || strings.Contains(s[i+1:], s[i:i+1])) {
-				flush()
-				italic = !italic
-			} else {
-				b.WriteByte(s[i])
-			}
-			i++
-		default:
-			b.WriteByte(s[i])
-			i++
-		}
-	}
-	flush()
 	return out
 }
 

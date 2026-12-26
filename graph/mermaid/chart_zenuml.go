@@ -85,7 +85,7 @@ func zenumlChart(c *chart) (map[string]any, bool, error) {
 	cfg.mirror = false
 	spec := newSeqLayout(z.s, cfg).spec()
 	if prog.hasTitle && prog.title != "" {
-		spec["title"] = map[string]any{"text": prog.title, "anchor": "start"}
+		spec["title"] = map[string]any{"text": titleText(prog.title), "anchor": "start"}
 	}
 	if desc := describe(c.d); desc != "" {
 		spec["description"] = desc
@@ -141,7 +141,7 @@ func (z *zenuml) style(p *seqParticipant, d *zPart) error {
 	if label == "" {
 		label = p.id
 	}
-	p.label = seqText{lines: []string{label}}
+	p.label = seqText{lines: zLines(label)}
 	if d.stereotype != "" {
 		p.label.lines = []string{"«" + d.stereotype + "»", label}
 	}
@@ -182,7 +182,7 @@ func (z *zenuml) add(name string) *seqParticipant {
 		return p
 	}
 	p := &seqParticipant{id: name, kind: "participant", box: -1, created: -1, destroyed: -1, destroyAt: -1}
-	p.label = seqText{lines: []string{name}}
+	p.label = seqText{lines: zLines(name)}
 	z.s.byID[name] = p
 	z.s.participants = append(z.s.participants, p)
 	return p
@@ -364,7 +364,7 @@ func zLines(s string) []string {
 	if s = strings.TrimSpace(s); s == "" {
 		return nil
 	}
-	return []string{s}
+	return strings.Split(plainLabel(s), "\n")
 }
 
 var (
@@ -408,7 +408,7 @@ func (z *zenuml) comment(raw []string) (zComment, error) {
 			lines = append(lines, l)
 		}
 	}
-	runs := markdownRuns(zCodeRE.ReplaceAllString(strings.Join(lines, "\n"), "$1"))
+	runs := markedRuns(markup(zCodeRE.ReplaceAllString(strings.Join(lines, "\n"), "$1"), true))
 	var c zComment
 	var b strings.Builder
 	for _, r := range runs {

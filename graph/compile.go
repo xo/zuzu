@@ -97,7 +97,16 @@ func signature(r map[string]any, keys []string, field string) string {
 func runRows(runs []Run) []any {
 	out := make([]any, len(runs))
 	for j, run := range runs {
-		out[j] = map[string]any{"text": run.Text, "bold": run.Bold, "italic": run.Italic}
+		r := map[string]any{"text": run.Text, "bold": run.Bold, "italic": run.Italic}
+		for _, s := range []struct {
+			name string
+			on   bool
+		}{{"underline", run.Underline}, {"strike", run.Strike}, {"sub", run.Sub}, {"sup", run.Sup}} {
+			if s.on {
+				r[s.name] = true
+			}
+		}
+		out[j] = r
 	}
 	return out
 }
@@ -457,6 +466,10 @@ func Compile(g *Graph) (*vega.Spec, error) {
 		if c.HTML != "" {
 			r["html"], r["label"], r["lines"] = c.HTML, "", []any{}
 			html = true
+		} else if len(c.Runs) > 0 {
+			// The layout draws the runs as a label of HTML.
+			r["runs"], r["lines"] = runRows(c.Runs), []any{}
+			html = true
 		}
 		link(r, c.Href, c.Tooltip)
 		style(r, c.Style)
@@ -732,7 +745,7 @@ func Compile(g *Graph) (*vega.Spec, error) {
 	}
 	var htmlText []any
 	if html {
-		shapes, texts := htmlMarks(&data, g.Lanes && g.Direction == LR)
+		shapes, texts := htmlMarks(&data, g.Lanes && g.Direction == LR, runParts(g))
 		marks = append(marks, shapes...)
 		htmlText = texts
 	}
@@ -813,6 +826,9 @@ func Compile(g *Graph) (*vega.Spec, error) {
 	}
 	if g.Title != "" && g.TitleHTML == "" {
 		title := map[string]any{"text": g.Title, "anchor": "start"}
+		if strings.Contains(g.Title, "\n") {
+			title["text"] = lines(g.Title)
+		}
 		for _, k := range []string{"fontWeight", "fontStyle"} {
 			if v := g.TitleStyle[k]; v != "" {
 				title[k] = v
@@ -921,6 +937,22 @@ func writeFields(r map[string]any, fs []Field) bool {
 	return run
 }
 
+// runStyles holds the style of the label of each part of runParts.
+var runStyles = map[string]string{"edge": StyleEdgeLabel, "cluster": StyleClusterTitle}
+
+// runParts returns the parts of a graph besides its nodes whose labels have
+// runs: edge, cluster or both.
+func runParts(g *Graph) []string {
+	var parts []string
+	if slices.ContainsFunc(g.Edges, func(e *Edge) bool { return len(e.Runs) > 0 }) {
+		parts = append(parts, "edge")
+	}
+	if slices.ContainsFunc(g.Clusters, func(c *Cluster) bool { return len(c.Runs) > 0 }) {
+		parts = append(parts, "cluster")
+	}
+	return parts
+}
+
 // htmlMarks returns the marks that draw the labels of HTML that the
 // transform zuzu.layered lays out (D31): the shapes, which are their boxes
 // and their rules, and the texts, which are the lines of their text and
@@ -929,8 +961,10 @@ func writeFields(r map[string]any, fs []Field) bool {
 // lists the paints that it sets, so a mark for each list draws its rows.
 // When turned is true, a run of text takes the angle of its row, as the
 // title of a lane turns. A box, a rule and a line under a run turn in the
-// layout, because Vega gives them no angle.
-func htmlMarks(data *[]any, turned bool) (shapes, texts []any) {
+// layout, because Vega gives them no angle. parts are the parts of the
+// graph besides the nodes whose labels have runs, edge and cluster. Their
+// runs take the style of the labels of that part.
+func htmlMarks(data *[]any, turned bool, parts []string) (shapes, texts []any) {
 	field := func(f string) map[string]any { return map[string]any{"field": f} }
 	var marks []any
 	add := func(typ, kind, sig string, styles []string, enc map[string]any, keys ...string) {
@@ -966,9 +1000,11 @@ func htmlMarks(data *[]any, turned bool) (shapes, texts []any) {
 	}
 	n := len(marks)
 	for _, sig := range []string{"", "fill"} {
-		add("rect", "htmlDeco", sig, []string{StyleNodeLabel}, map[string]any{
-			"x": field("x"), "y": field("y"), "width": field("width"), "height": field("height"),
-		}, "fill")
+		enc := map[string]any{"x": field("x"), "y": field("y"), "width": field("width"), "height": field("height")}
+		add("rect", "htmlDeco", sig, []string{StyleNodeLabel}, enc, "fill")
+		for _, part := range parts {
+			add("rect", part+"Deco", sig, []string{runStyles[part]}, enc, "fill")
+		}
 	}
 	for _, sig := range []string{"", "fill", "font", "fill,font"} {
 		enc := map[string]any{
@@ -982,6 +1018,9 @@ func htmlMarks(data *[]any, turned bool) (shapes, texts []any) {
 			enc["angle"] = map[string]any{"signal": "datum.angle || 0"}
 		}
 		add("text", "htmlRun", sig, []string{StyleNodeLabel}, enc, "fill", "font")
+		for _, part := range parts {
+			add("text", part+"Run", sig, []string{runStyles[part]}, enc, "fill", "font")
+		}
 	}
 	return marks[:n], marks[n:]
 }

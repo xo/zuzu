@@ -3,7 +3,6 @@ package mermaid
 import (
 	"maps"
 	"math"
-	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -54,10 +53,6 @@ var (
 	ishHeadFont = text.Font{Family: text.Family, Size: 11, Weight: boldWeight}
 	ishFont     = text.Font{Family: text.Family, Size: 11, Weight: 400}
 )
-
-// ishBreak matches a break between two lines of a label: br, or a new line
-// that the wrap of the label makes.
-var ishBreak = regexp.MustCompile(`(?i)<br\s*/?>|\n`)
 
 // ishLayout lays out an ishikawa diagram and writes its rows.
 type ishLayout struct {
@@ -171,27 +166,26 @@ func ishStats(nodes []*ishNode) (int, int) {
 	return total, most
 }
 
-// ishLines returns the lines of a label. A label with more characters than
+// ishLines returns the lines of a label. A line with more characters than
 // limit wraps at its spaces, by the count of its characters, as in Mermaid.
-// A limit of 0 does not wrap. br starts a new line, and the entities read
-// as their characters.
+// A limit of 0 does not wrap.
 func ishLines(s string, limit int) []string {
-	if limit > 0 && utf8.RuneCountInString(s) > limit {
-		var lines []string
-		for w := range strings.FieldsSeq(s) {
-			if n := len(lines) - 1; n >= 0 && utf8.RuneCountInString(lines[n])+1+utf8.RuneCountInString(w) <= limit {
+	var lines []string
+	for l := range strings.SplitSeq(s, "\n") {
+		if limit <= 0 || utf8.RuneCountInString(l) <= limit {
+			lines = append(lines, strings.TrimSpace(l))
+			continue
+		}
+		start := len(lines)
+		for w := range strings.FieldsSeq(l) {
+			if n := len(lines) - 1; n >= start && utf8.RuneCountInString(lines[n])+1+utf8.RuneCountInString(w) <= limit {
 				lines[n] += " " + w
 			} else {
 				lines = append(lines, w)
 			}
 		}
-		s = strings.Join(lines, "\n")
 	}
-	var out []string
-	for _, p := range ishBreak.Split(s, -1) {
-		out = append(out, strings.TrimSpace(decodeEntities(p)))
-	}
-	return out
+	return lines
 }
 
 // width returns the width of the widest line of a label.

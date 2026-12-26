@@ -247,7 +247,7 @@ func (e *erDiagram) name(t string) (string, string, error) {
 		if end < 0 {
 			return "", "", e.errorf("the alias %q", t)
 		}
-		alias, t = decodeEntities(unquote(t[1:end])), t[end+1:]
+		alias, t = markdownLabel(t[1:end]), t[end+1:]
 	}
 	if _, ok := e.clusters[id]; ok && e.entities[id] == nil {
 		// The end of a relationship can be a subgraph.
@@ -273,7 +273,7 @@ func (e *erDiagram) name(t string) (string, string, error) {
 func (e *erDiagram) ref(id, alias string) {
 	ent, ok := e.entities[id]
 	if !ok {
-		name := decodeEntities(id)
+		name := markdownLabel(id)
 		n := &graph.Node{ID: id, Label: name, Shape: "rect", Cluster: e.cluster(), Style: map[string]string{}}
 		ent = &entity{node: n, name: name}
 		e.entities[id] = ent
@@ -298,12 +298,11 @@ func (e *erDiagram) subgraph(rest string) error {
 	id, title := rest, rest
 	switch {
 	case strings.HasPrefix(rest, `"`):
-		title = unquote(rest)
-		id = title
+		id, title = unquote(rest), markdownLabel(rest)
 	case strings.Contains(rest, "["):
 		i := strings.Index(rest, "[")
 		id = strings.TrimSpace(rest[:i])
-		title = label(strings.TrimSuffix(strings.TrimSpace(rest[i+1:]), "]"))
+		title = markdownLabel(strings.TrimSuffix(strings.TrimSpace(rest[i+1:]), "]"))
 	}
 	if id == "" {
 		e.anon++
@@ -338,7 +337,7 @@ func (e *erDiagram) attribute(ent *entity, t string) error {
 	var a attribute
 	if strings.HasSuffix(t, `"`) && len(t) >= 2 {
 		if i := strings.LastIndexByte(t[:len(t)-1], '"'); i >= 0 {
-			a.comment, t = label(t[i+1:len(t)-1]), strings.TrimSpace(t[:i])
+			a.comment, t = markdownLabel(t[i+1:len(t)-1]), strings.TrimSpace(t[:i])
 		}
 	}
 	f := strings.Fields(t)
@@ -351,7 +350,7 @@ func (e *erDiagram) attribute(ent *entity, t string) error {
 	if len(f) < 2 {
 		return e.errorf("the attribute %q", t)
 	}
-	a.typ, a.name = f[0], f[1]
+	a.typ, a.name = markdownLabel(f[0]), markdownLabel(f[1])
 	a.keys = strings.FieldsFunc(strings.Join(f[2:], " "), func(r rune) bool { return r == ',' || r == ' ' })
 	for _, k := range a.keys {
 		// Mermaid reads only these keys after the name, and fails on
@@ -399,7 +398,7 @@ func (e *erDiagram) relationship(from, rest, t string) error {
 		if !ok {
 			return e.errorf("the relationship %q", t)
 		}
-		text = label(r)
+		text = markdownLabel(r)
 	}
 	runs := markdownMixed(text)
 	text, font := markdownFont(text)
@@ -472,7 +471,7 @@ func (e *erDiagram) finish() error {
 			typ, typFont := markdownFont(a.typ)
 			attr, attrFont := markdownFont(a.name)
 			comment, commentFont := markdownFont(a.comment)
-			f := graph.Field{Cells: []string{typ, attr, strings.Join(a.keys, ", "), comment}, Port: a.name}
+			f := graph.Field{Cells: []string{typ, attr, strings.Join(a.keys, ", "), comment}, Port: plain(a.name)}
 			if typFont != (graph.Font{}) || attrFont != (graph.Font{}) || commentFont != (graph.Font{}) {
 				f.Fonts = []graph.Font{typFont, attrFont, {}, commentFont}
 			}
@@ -525,9 +524,8 @@ func (e *erDiagram) subgraphEnds() error {
 	return nil
 }
 
-// markdownFont reads the marks of markdown in a name or a label of an
-// entity relationship diagram, as Mermaid does. It returns the text
-// without its marks, and the font that all of its text shares: bold,
+// markdownFont reads the marks of a label that markup read. It returns the
+// text without its marks, and the font that all of its text shares: bold,
 // italic, both or neither. A text whose parts are in more than one font
 // draws the runs of markdownMixed: the name and each cell of a record,
 // the name of an entity with no attributes, and the label of a
@@ -535,7 +533,7 @@ func (e *erDiagram) subgraphEnds() error {
 func markdownFont(s string) (string, graph.Font) {
 	var b strings.Builder
 	bold, italic, some := true, true, false
-	for _, r := range markdownRuns(s) {
+	for _, r := range markedRuns(s) {
 		b.WriteString(r.text)
 		if strings.TrimSpace(r.text) == "" {
 			continue
@@ -549,24 +547,22 @@ func markdownFont(s string) (string, graph.Font) {
 	return b.String(), graph.Font{Bold: bold, Italic: italic}
 }
 
-// markdownMixed returns the runs of the markdown of a label of an entity
-// relationship diagram whose parts are in more than one font, such as
-// *first*Name, or nil for a label that markdownFont draws in one font.
+// markdownMixed returns the runs of a label that markup read, whose parts
+// are in more than one style, such as *first*Name, or nil for a label that
+// markdownFont draws in one font.
 func markdownMixed(s string) []graph.Run {
-	var runs []graph.Run
-	for _, r := range markdownRuns(s) {
-		runs = append(runs, graph.Run{Text: r.text, Bold: r.bold, Italic: r.italic})
-	}
-	return mixedRuns(runs)
+	return mixedRuns(graphRuns(s))
 }
 
 // mixedRuns returns the runs when the runs with text in them are in more
-// than one font, or nil.
+// than one font, or one of them has a line or is off the line, or nil.
 func mixedRuns(runs []graph.Run) []graph.Run {
 	first := -1
 	for i, r := range runs {
 		switch {
 		case strings.TrimSpace(r.Text) == "":
+		case r.Underline || r.Strike || r.Sub || r.Sup:
+			return runs
 		case first < 0:
 			first = i
 		case r.Bold != runs[first].Bold || r.Italic != runs[first].Italic:

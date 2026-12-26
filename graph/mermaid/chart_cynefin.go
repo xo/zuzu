@@ -215,7 +215,6 @@ func (y *cynefin) parse() error {
 			c.line = lines[i].N
 			// Mermaid trims the title and joins its runs of spaces.
 			y.title, y.hasTitle = strings.Join(strings.FieldsFunc(s[len("title"):], func(r rune) bool { return r == ' ' || r == '\t' }), " "), true
-			y.title = decodeEntities(y.title)
 			continue
 		}
 		lt, err := y.tokens(lines[i])
@@ -281,7 +280,7 @@ func cyQuoted(s string) (string, int, bool) {
 	for i := 1; i < len(s); i++ {
 		switch ch := s[i]; {
 		case ch == q:
-			return decodeEntities(b.String()), i + 1, true
+			return plainLine(b.String()), i + 1, true
 		case ch == '\\' && i+1 < len(s):
 			i++
 			switch s[i] {
