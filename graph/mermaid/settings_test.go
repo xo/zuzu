@@ -121,6 +121,8 @@ func TestInertSettings(t *testing.T) {
 		"em":              "eventmodeling\n  tf 01 ui A\n",
 		"zenuml":          "zenuml\n  A->B: hi\n",
 		"venn":            "venn-beta\n  set A\n",
+		"json":            "json\n{\"a\": 1}\n",
+		"yaml":            "yaml\na: 1\n",
 	}
 	sections := map[string]string{
 		"flowchart": "flowchart", "stateDiagram-v2": "state", "classDiagram": "class", "erDiagram": "er",
@@ -133,6 +135,7 @@ func TestInertSettings(t *testing.T) {
 		"kanban":   "kanban",
 		"packet":   "packet",
 		"railroad": "railroad",
+		"json":     "json", "yaml": "json",
 		"treeView": "treeView",
 		"em":       "eventmodeling",
 		"zenuml":   "zenuml",
@@ -355,6 +358,8 @@ func TestSectionThemes(t *testing.T) {
 		"swimlane-beta\n  A --> B\n":                                          "swimlane",
 		"agentflow-beta\n  A --> B\n":                                         "agentflow",
 		"usecase-beta\n  actor A\n":                                           "usecase",
+		"json\n{\"a\": 1}\n":                                                  "json",
+		"yaml\na: 1\n":                                                        "json",
 	}
 	for body, section := range bodies {
 		for _, head := range []string{

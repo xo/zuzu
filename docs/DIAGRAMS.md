@@ -473,8 +473,8 @@ error with its line and column.
 zuzu reads Mermaid 12.3.0. The test fixtures compare zuzu with `mmdc` of
 mermaid-cli 12.2.0, which bundles Mermaid 12.3.0. zuzu also reads the
 syntax that Mermaid 13.0.0 adds to these kinds, as each section says.
-zuzu does not read the kinds `json`, `yaml` and `c4-beta` of Mermaid 13, or
-a diagram inside a diagram.
+zuzu draws the kinds `json` and `yaml` of Mermaid 13. It does not read the
+kind `c4-beta` of Mermaid 13, or a diagram inside a diagram.
 
 Mermaid 13 draws many mistakes with a warning, such as a link to a name
 that nothing defines. zuzu keeps such a mistake as an error or an issue.
@@ -2117,6 +2117,7 @@ the source draws once, with its label.
 | `eventmodeling` | Vega rects, paths, symbols and text, laid out in Go: the frames along a time axis, each in the swimlane of its kind |
 | `zenuml` | Vega, laid out in Go by the layout of `sequenceDiagram` |
 | `venn-beta` | Vega paths and text, laid out in Go: a circle for each set, placed as Mermaid places it |
+| `json`, `json-beta`, `yaml`, `yaml-beta` | Vega paths, rules, symbols, rects and text, laid out in Go: a box of rows for each object and array, as a tree |
 
 #### pie
 
@@ -4099,6 +4100,93 @@ zuzu draws a venn diagram in other ways than Mermaid in two places.
 Mermaid draws the label of a set in a darker shade of its color, and zuzu
 in its color. Mermaid draws the opaque fill of a union over the circles
 before it in the source, and zuzu draws all the outlines over it.
+
+#### json and yaml
+
+The keywords are `json` and `json-beta`, and `yaml` and `yaml-beta`. They
+are kinds of Mermaid 13. The source holds one document of JSON or of YAML,
+and zuzu draws it as a tree of boxes. The same data in both languages gives
+the same image.
+
+An object is a box with a row for each key, and an array is a box with a
+row for each index. A row whose value is an object or an array shows the
+number of its keys or items, such as `{2 keys}` or `[3 items]`, and a line
+goes from its row to the box of the value. These values have no box of
+their own:
+
+1. An empty object or array draws as `{ }` or `[ ]` in its row.
+2. When every item of an array is an object or an array that is not empty,
+   the line of the row goes to the box of each item. An array at the root
+   of the document always has a box.
+
+The header of a box is its key, such as `address`. The header of an item is
+the name of its array and its index, such as `phones[0]`. The header of the
+first box is the `title` of the front matter. With no title it has no
+header.
+
+| Statement | What zuzu draws |
+| --- | --- |
+| `direction LR` | the direction of the tree: `LR`, the default, `RL`, `TB`, `TD` or `BT` |
+| `classDef hot fill:#fff5ad,stroke:#ca8a04` | a class of styles, as in a flowchart. The class `default` applies to every value |
+| `class phones[1],address.city hot` | the class of the values at one path or more |
+| `style address stroke:#ca8a04` | the style of the value at a path |
+| `phones[0]@{ view: collapsed }` | a folded value: its box and all under it do not draw, and its row shows `•••`. An item of an array of boxes keeps its header |
+| `phones[0]@{ view: expanded }` | a value that stays open, with all under it, when `json.collapseDepth` folds it |
+| `accTitle: Text`, `accDescr: Text`, `accDescr { ... }` | the description of the Vega spec, the texts joined in order |
+
+Each statement is on a line of its own. In a JSON diagram, the statements
+go before and after the document. In a YAML diagram they go only before it,
+and a line `---` can come between them and the document. A `%%` starts a
+comment outside the document. In a document of YAML, `#` starts a comment
+and `%%` is text.
+
+A path is keys joined by dots, with the index of an item in brackets, such
+as `orders[0].buyer`. A key that is not a word goes in brackets and double
+quotes, as `address["zip code"]`. `$` is the document. A path through a key
+that repeats takes the first one. The style of an object or an array is
+the style of its box, and the style of any other value is the style of its
+row. A path that names no value, a class that no `classDef` names, and a
+fold of the document or of a value with no box are issues.
+
+| Setting | What it sets |
+| --- | --- |
+| `json.maxValueWidth` | the width at which a value wraps, 300 by default, in the pixels of Mermaid. A word that is wider breaks between two characters |
+| `json.collapseDepth` | the depth of the last boxes that draw. The first box has the depth 0. By default all boxes draw |
+
+Both settings are for both kinds. The text of a value draws as it is in the
+document, with no markdown and no tags. A number draws as the source writes
+it. A new line in a string in quotes draws as `\n`. A string that is a color
+of 3 or 6 digits of hex, such as `#c2410c`, has a square of that color
+before it. A key that repeats draws once for each time.
+
+zuzu reads JSON as RFC 8259 defines it, with no comments and no comma after
+the last value. It reads these parts of YAML:
+
+1. Maps and lists, by indent and in braces and brackets.
+2. Plain, single quoted and double quoted text, on one line or more.
+3. Blocks of text after `|` and `>`. A block after `|` keeps its lines in
+   the image.
+4. `null`, `~`, `true`, `false`, and the numbers of the JSON schema of YAML
+   with their bases, such as `0x1F`, and `.inf` and `.nan`.
+5. Anchors and aliases. The row of an alias shows its name, such as
+   `*base`, and a dashed line goes to the box of the anchor. When the value
+   of the anchor has no box, the row shows the value and the name, as
+   `8080 (*port)`. An alias to a value that is folded has no line.
+
+These are errors, as in Mermaid: a document that does not read, no
+document, a second document, a tag such as `!date`, a key after `?`, and
+an alias to a name that no anchor before it gives. A document that is more
+than 1,000 values deep is an error in zuzu. `<<` is a key like any other
+key, as in Mermaid.
+
+The boxes of each depth take one color of the category scheme, in order.
+A box has an outline of 1.25 and a header with a tint of its color. A
+fill of the source fills the whole box. A key, the number of the items and
+`null` are in the muted color, a number is in the first color of the scheme
+and a boolean in the second. No line of a key crosses another one. When
+the ranks go across, the children of a box are in the order of its rows.
+When they go down or up, the rows lead to the left and to the right, and the
+children stand in the order that keeps the lines apart.
 
 ### Other kinds
 

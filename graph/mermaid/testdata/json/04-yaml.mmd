@@ -1,0 +1,17 @@
+yaml
+direction BT
+---
+defaults: &defaults
+  retries: 3
+port: &http 8080   # the port of every service
+services:
+  web:
+    port: *http
+    config: *defaults
+  db:
+    config: *defaults
+    motd: |
+      Hello.
+
+      Bye.
+    size: 1e3

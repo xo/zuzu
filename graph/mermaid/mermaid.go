@@ -372,6 +372,9 @@ func configSection(kind string) string {
 		return "railroadAbnf"
 	case rrPEG:
 		return "railroadPeg"
+	case "yaml", "yaml-beta":
+		// A YAML diagram is a JSON diagram in another syntax.
+		return "json"
 	}
 	return strings.TrimSuffix(kind, "-beta")
 }
@@ -549,7 +552,7 @@ func yamlMap(lines []string, first int) (map[string]any, map[string]int, []unrea
 		under, at := lines[i+1:end], first+i
 		switch {
 		case yamlBlockHeader(v):
-			cur[k] = yamlBlock(v, under)
+			cur[k] = yamlBlock(v, indent, under)
 			i = end - 1
 		case v == "" && yamlList(under):
 			skipped = append(skipped, unread{at, "the list of YAML under " + path})
@@ -739,17 +742,23 @@ func yamlBlockHeader(v string) bool {
 // lines. A folded block, after >, joins its lines with a space, except a
 // blank line and a line indented more than the block. The chomping sign
 // sets the new lines at the end: - for none, + for all of them, and one
-// by default.
-func yamlBlock(header string, under []string) string {
+// by default. A digit in the header is the indent of the block from
+// parent, the indent of its key.
+func yamlBlock(header string, parent int, under []string) string {
 	m := yamlBlockRe.FindStringSubmatch(header)
 	literal, chomp := m[1] == "|", m[3]
-	// The indent of the block is the indent of its first line with text.
+	// The indent of the block is the indent of its first line with text,
+	// or the digit of the header.
 	indent := -1
 	for _, l := range under {
 		if strings.TrimSpace(l) != "" {
 			indent = yamlIndent(l)
 			break
 		}
+	}
+	if d := m[2] + m[4]; indent >= 0 && d != "" {
+		n, _ := strconv.Atoi(d[:1])
+		indent = min(indent, parent+n)
 	}
 	if indent < 0 {
 		return ""

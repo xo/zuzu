@@ -1,0 +1,7 @@
+yaml
+root: &root
+  name: alpha
+  next:
+    - back: *root
+    - self: &self
+        again: *self

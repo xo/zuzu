@@ -135,6 +135,7 @@ var mermaidKinds = map[string]bool{
 	"zenuml": true, "venn-beta": true, "ishikawa": true, "ishikawa-beta": true, "wardley-beta": true,
 	"treeView-beta": true, "eventmodeling": true, "swimlane-beta": true, "cynefin-beta": true, "usecase-beta": true,
 	"agentflow-beta": true, "railroad-beta": true, "info": true,
+	"json": true, "json-beta": true, "yaml": true, "yaml-beta": true,
 	"cynefin-beta:":      true,
 	"railroad-ebnf-beta": true, "railroad-abnf-beta": true, "railroad-peg-beta": true,
 }

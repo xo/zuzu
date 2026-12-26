@@ -1,0 +1,17 @@
+---
+title: Order
+config:
+  json:
+    collapseDepth: 1
+    maxValueWidth: 120
+---
+json
+direction RL
+{
+  "id": "A-1042",
+  "note": "Leave the parcel with the neighbor on the second floor",
+  "buyer": { "name": "Ann", "address": { "zip": "0150" } },
+  "lines": [{ "sku": "P-1" }, { "sku": "P-7" }]
+}
+buyer@{ view: expanded }
+lines[1]@{ view: collapsed }

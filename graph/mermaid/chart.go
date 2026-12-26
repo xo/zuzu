@@ -81,6 +81,10 @@ var charts = map[string]compiler{
 	"eventmodeling": eventModelChart,
 	"zenuml":        zenumlChart,
 	"venn-beta":     vennChart,
+	"json":          jsonChart,
+	"json-beta":     jsonChart,
+	"yaml":          jsonChart,
+	"yaml-beta":     jsonChart,
 }
 
 // IsChart reports whether a kind of diagram is a chart that Chart
@@ -139,6 +143,9 @@ func Chart(d *Diagram, strict bool) ([]byte, bool, vega.Report, error) {
 func untitled(kind string) bool {
 	switch kind {
 	case "ishikawa", "ishikawa-beta", "kanban", rrIR, rrEBNF, rrABNF, rrPEG, "treeView-beta", "eventmodeling":
+		return true
+	case "json", "json-beta", "yaml", "yaml-beta":
+		// The title is the header of the box of the document.
 		return true
 	}
 	return slices.Contains(c4Keywords, kind)

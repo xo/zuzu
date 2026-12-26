@@ -246,6 +246,8 @@ func TestFrontMatterTitle(t *testing.T) {
 		{fm + "treeView-beta\n  a\n", ""},
 		{fm + "eventmodeling\n  tf 01 ui A\n", ""},
 		{fm + "C4Context\n  Person(a, \"A\")\n", ""},
+		{fm + "json\n{\"a\": 1}\n", ""},
+		{fm + "yaml\na: 1\n", ""},
 		{fm + "C4Container\n  Person(a, \"A\")\n", ""},
 		{fm + "C4Context\n  title Own\n  Person(a, \"A\")\n", "Own"},
 		{fm + "railroad-ebnf-beta\n  title Own\n  a = b ;\n", "Own"},
