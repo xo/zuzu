@@ -1279,6 +1279,22 @@ scene, with the plain text beside them:
 
 D67 follows both.
 
+Gemini 3.1 Pro and DeepSeek V4 Pro were asked on 2026-12-27 how a node can
+hold a whole diagram, for D68. Both chose to keep the inner spec whole, to
+draw it first, and to join its scene to the scene of the outer diagram:
+
+1. Gemini said that the inner drawing must not draw a second background, that
+   its random numbers must follow from those of the outer one, and that an
+   error must give the line of the whole source. It proposed a mark and a
+   transform that run the inner spec in the dataflow, in place of a map in
+   the config.
+2. DeepSeek said the same about the background, the random numbers and the
+   lines. It said to limit the depth, to hold the inner drawing in a group
+   that only moves it, and to allow an inner spec only in a node.
+
+D68 follows both, apart from the mark and the transform of Gemini. Only a
+node of a diagram can hold a spec, so a general mark has no other use.
+
 ## Open questions for the maintainers
 
 A question keeps its number after it is answered, so that a reference to it
@@ -1373,3 +1389,5 @@ stays true.
     `titleAngle` of a row of a cluster.
 38. Answered on 2026-12-27 by D67: a text of the scene holds runs in more
     than one style, and a spec asks for them with `zuzu.markup`.
+39. Answered on 2026-12-27 by D68: a node of a diagram holds a whole
+    diagram, and the spec keeps the spec of the inner one.

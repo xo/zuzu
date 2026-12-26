@@ -81,3 +81,4 @@ A new decision gets the next number and a file of its own. Add its row here.
 | [D65](D065-the-command-zuzu-draws-a-file-as-svg-png-or-pdf.md) | The command zuzu draws a file as SVG, PNG or PDF | Decided. Amends D24 and D39 |
 | [D66](D066-an-axis-labels-zero-when-the-spec-or-the-caller-asks.md) | An axis labels zero when the spec or the caller asks | Decided. Amends D46 |
 | [D67](D067-a-text-of-the-scene-holds-runs-in-more-than-one-style.md) | A text of the scene holds runs in more than one style | Decided. Amends D8 and D10 |
+| [D68](D068-a-node-of-a-diagram-holds-a-whole-diagram.md) | A node of a diagram holds a whole diagram | Decided |
