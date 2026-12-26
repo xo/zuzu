@@ -2,6 +2,8 @@ module github.com/xo/zuzu/cmd/zuzu
 
 go 1.27.3
 
+toolchain go1.27.5
+
 require (
 	github.com/xo/ox v0.10.4
 	github.com/xo/ox/yaml v0.2.0
