@@ -475,6 +475,14 @@ mermaid-cli 12.2.0, which bundles Mermaid 12.3.0. zuzu also reads the
 syntax that Mermaid 13.0.0 adds to these kinds, as each section says.
 zuzu draws the kinds `json`, `yaml` and `c4-beta` of Mermaid 13.
 
+Mermaid 13 also reads these keywords without `-beta`, and so does zuzu:
+`agentflow-beta`, `architecture-beta`, `cynefin-beta`, `radar-beta`,
+`railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`,
+`railroad-peg-beta`, `swimlane-beta`, `treeView-beta`, `usecase-beta`,
+`venn-beta` and `wardley-beta`. A radar and a Cynefin diagram can have a
+colon after the keyword. Both forms draw the same diagram. The sections
+below name the form with `-beta`.
+
 Mermaid 13 draws many mistakes with a warning, such as a link to a name
 that nothing defines. zuzu keeps such a mistake as an error or an issue.
 

@@ -137,7 +137,9 @@ var mermaidKinds = map[string]bool{
 	"agentflow-beta": true, "railroad-beta": true, "info": true,
 	"c4-beta": true,
 	"json":    true, "json-beta": true, "yaml": true, "yaml-beta": true,
-	"cynefin-beta:":      true,
+	"agentflow": true, "architecture": true, "cynefin": true, "cynefin:": true, "cynefin-beta:": true, "radar": true,
+	"radar:": true, "radar-beta:": true, "railroad": true, "railroad-ebnf": true, "railroad-abnf": true, "railroad-peg": true,
+	"swimlane": true, "treeView": true, "usecase": true, "venn": true, "wardley": true,
 	"railroad-ebnf-beta": true, "railroad-abnf-beta": true, "railroad-peg-beta": true,
 }
 

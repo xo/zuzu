@@ -236,9 +236,15 @@ func read(lines []string, base, depth int) (*Diagram, error) {
 			if d.Kind == "gitGraph:" {
 				d.Kind, d.Header = "gitGraph", strings.TrimSpace(":"+d.Header)
 			}
-			// A Cynefin diagram can start with cynefin-beta and a colon.
-			if d.Kind == "cynefin-beta:" {
-				d.Kind = "cynefin-beta"
+			// A Cynefin diagram and a radar can start with their keyword
+			// and a colon.
+			if w := strings.TrimSuffix(d.Kind, ":"); w == "cynefin" || w == "cynefin-beta" || w == "radar" || w == "radar-beta" {
+				d.Kind = w
+			}
+			if slices.Contains(bareKinds, d.Kind) {
+				// The lexers of the kinds read the keyword with -beta.
+				split[k] = strings.Replace(l, d.Kind, d.Kind+"-beta", 1)
+				d.Kind += "-beta"
 			}
 			// Mermaid reads the keyword of an ishikawa in any case.
 			if k := strings.ToLower(d.Kind); k == "ishikawa" || k == "ishikawa-beta" {
@@ -321,6 +327,13 @@ func (d *Diagram) headed() []Line {
 		return d.Lines
 	}
 	return append([]Line{{Text: d.Header, N: d.N, Indent: 1}}, d.Lines...)
+}
+
+// bareKinds are the keywords that Mermaid 13 reads with and without -beta,
+// for the same diagram.
+var bareKinds = []string{
+	"agentflow", "architecture", "cynefin", "radar", "railroad", "railroad-ebnf", "railroad-abnf", "railroad-peg",
+	"swimlane", "treeView", "usecase", "venn", "wardley",
 }
 
 // estimate returns a measurer of text with the font of the look, the
