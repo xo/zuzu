@@ -250,7 +250,7 @@ func (c *chart) mindmapNode(s string) (*mindmapNode, error) {
 		if strings.ContainsAny(s, "}") {
 			return nil, c.errorf("the node %q", s)
 		}
-		n.label = markup(s, true)
+		n.label = c.d.labels().markup(s, true)
 		return n, nil
 	}
 	rest := s[i:]
@@ -318,7 +318,7 @@ func (c *chart) mindmapNode(s string) (*mindmapNode, error) {
 		}
 		body = strings.Join(lines, "\n")
 	}
-	n.label = markup(body, true)
+	n.label = c.d.labels().markup(body, true)
 	return n, nil
 }
 

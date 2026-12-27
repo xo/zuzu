@@ -64,14 +64,14 @@ func journeyChart(c *chart) (map[string]any, bool, error) {
 			continue
 		}
 		if rest, ok := keyword(l.Text, "section"); ok {
-			section = styledLine(rest)
+			section = c.d.labels().styledLine(rest)
 			continue
 		}
 		parts := strings.SplitN(l.Text, ":", 3)
 		if len(parts) < 2 {
 			return nil, false, c.errorf("the line %q of a user journey", l.Text)
 		}
-		t := journeyTask{section: section, name: styledLine(parts[0])}
+		t := journeyTask{section: section, name: c.d.labels().styledLine(parts[0])}
 		if t.name == "" {
 			return nil, false, c.errorf("the task %q", l.Text)
 		}
@@ -92,7 +92,7 @@ func journeyChart(c *chart) (map[string]any, bool, error) {
 		}
 		if len(parts) == 3 {
 			for a := range strings.SplitSeq(parts[2], ",") {
-				if a = styledLine(a); a != "" {
+				if a = c.d.labels().styledLine(a); a != "" {
 					t.actors = append(t.actors, a)
 				}
 			}
@@ -101,19 +101,19 @@ func journeyChart(c *chart) (map[string]any, bool, error) {
 	}
 	if len(tasks) == 0 {
 		// Mermaid draws the title of a user journey with no task.
-		return emptyChart(title, ""), false, nil
+		return c.d.labels().emptyChart(title, ""), false, nil
 	}
 	if !wrapped {
 		wrap = 0
 	}
 	wrap = scaleWrap(c.d.Kind, "", wrap)
-	return journeySpec(title, tasks, wrap, c.d.estimate()), true, nil
+	return journeySpec(c.d.labels().titleText(title), tasks, wrap, c.d.estimate()), true, nil
 }
 
 // journeySpec writes the spec of a user journey. When wrap is more than 0,
 // the actors under a task wrap at that width, or at the width of the
 // column of the task if it is less. m measures the actors.
-func journeySpec(title string, tasks []journeyTask, wrap float64, m text.Measurer) map[string]any {
+func journeySpec(title any, tasks []journeyTask, wrap float64, m text.Measurer) map[string]any {
 	n := float64(len(tasks))
 	step := max(560/n, 120)
 	var rows, sections []any
@@ -233,7 +233,7 @@ func journeySpec(title string, tasks []journeyTask, wrap float64, m text.Measure
 		"layer": layers,
 	}
 	if title != "" {
-		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": title, "anchor": "start"}
 	}
 	return spec
 }

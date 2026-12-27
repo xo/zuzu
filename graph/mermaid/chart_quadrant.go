@@ -62,7 +62,7 @@ func quadrantChart(c *chart) (map[string]any, bool, error) {
 		case "x-axis", "y-axis":
 			var ends []string
 			for e := range strings.SplitSeq(rest, "-->") {
-				ends = append(ends, styledLine(unquote(e)))
+				ends = append(ends, c.d.labels().styledLine(unquote(e)))
 			}
 			if len(ends) > 2 || ends[0] == "" {
 				return nil, false, c.errorf("the axis %q", rest)
@@ -74,7 +74,7 @@ func quadrantChart(c *chart) (map[string]any, bool, error) {
 			}
 			continue
 		case "quadrant-1", "quadrant-2", "quadrant-3", "quadrant-4":
-			quadrants[word[len(word)-1]-'1'] = styledLine(unquote(rest))
+			quadrants[word[len(word)-1]-'1'] = c.d.labels().styledLine(unquote(rest))
 			continue
 		case "classDef":
 			name, body, _ := strings.Cut(rest, " ")
@@ -89,7 +89,7 @@ func quadrantChart(c *chart) (map[string]any, bool, error) {
 		if m == nil {
 			return nil, false, c.errorf("the line %q of a quadrant chart", l.Text)
 		}
-		p := quadPoint{name: styledLine(unquote(m[1])), class: m[2]}
+		p := quadPoint{name: c.d.labels().styledLine(unquote(m[1])), class: m[2]}
 		xs, ys, ok := strings.Cut(m[3], ",")
 		x, err1 := strconv.ParseFloat(strings.TrimSpace(xs), 64)
 		y, err2 := strconv.ParseFloat(strings.TrimSpace(ys), 64)
@@ -126,7 +126,7 @@ func quadrantChart(c *chart) (map[string]any, bool, error) {
 		}
 		p.style = p.style.or(quadStyle{radius: radius})
 	}
-	return quadSpec(cfg, title, xAxis, yAxis, quadrants, points), true, nil
+	return quadSpec(cfg, c.d.labels().titleText(title), xAxis, yAxis, quadrants, points), true, nil
 }
 
 // or returns the style with each empty field taken from another.
@@ -181,7 +181,7 @@ func (c *chart) quadStyle(s string) (quadStyle, error) {
 }
 
 // quadSpec writes the spec of a quadrant chart.
-func quadSpec(cfg map[string]any, title string, xAxis, yAxis, quadrants []string, points []quadPoint) map[string]any {
+func quadSpec(cfg map[string]any, title any, xAxis, yAxis, quadrants []string, points []quadPoint) map[string]any {
 	// The quadrants are numbered as in mathematics: 1 at the top right,
 	// then counterclockwise. The first is the darkest, as in Mermaid.
 	boxes := [4][4]float64{{0.5, 1, 0.5, 1}, {0, 0.5, 0.5, 1}, {0, 0.5, 0, 0.5}, {0.5, 1, 0, 0.5}}
@@ -309,7 +309,7 @@ func quadSpec(cfg map[string]any, title string, xAxis, yAxis, quadrants []string
 		"layer":    layers,
 	}
 	if title != "" {
-		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": title, "anchor": "start"}
 	}
 	return spec
 }

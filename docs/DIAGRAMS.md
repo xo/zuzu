@@ -508,7 +508,10 @@ tag with no end holds up to the end of the label, and an end with no start
 draws nothing. A state diagram, an entity relationship diagram, a requirement
 diagram, a mindmap, a kanban and an architecture diagram read the marks of
 markdown in every label. In each other kind, `**text**` in a plain label
-draws with its stars. More than three marks side by side, marks beside a
+draws with its stars. The setting `markdownAlwaysOn` changes this: `true`
+reads the marks in every label, and `false` only in a string of markdown. It
+goes at the top of the config, or in the section of the kind, such as
+`flowchart.markdownAlwaysOn`, which wins. More than three marks side by side, marks beside a
 space, and an underscore inside a word are text.
 
 The styles draw in the labels of every kind of diagram: the titles, the

@@ -69,7 +69,7 @@ func quoted(w string) bool {
 //
 // The id can name several nodes, as a,b. The tooltip and the target are
 // optional.
-func parseClick(word, rest string, line int) (click, error) {
+func parseClick(m labelMode, word, rest string, line int) (click, error) {
 	c := click{line: line}
 	w, err := clickTokens(rest)
 	if err != nil {
@@ -103,7 +103,7 @@ func parseClick(word, rest string, line int) (click, error) {
 		return c, fmt.Errorf("the %s %q: %w", word, rest, ErrSyntax)
 	}
 	if len(w) > 0 && quoted(w[0]) {
-		c.tooltip, w = label(w[0]), w[1:]
+		c.tooltip, w = m.label(w[0]), w[1:]
 	}
 	if len(w) > 0 && !quoted(w[0]) && c.href != "" {
 		c.target, w = w[0], w[1:]

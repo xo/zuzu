@@ -593,7 +593,7 @@ func (b *blockDiagram) ref(t blockToken) (blockRef, error) {
 	}
 	if nt.kind == btShape {
 		_, _ = b.next()
-		r.label, r.labeled = styledLabel(nt.label), true
+		r.label, r.labeled = b.c.d.labels().styledLabel(nt.label), true
 		r.dirs = nt.dirs
 		if nt.open == "<[" {
 			r.shape = blockArrow
@@ -663,7 +663,7 @@ func (b *blockDiagram) links(parent *blockNode, from string) error {
 		if err := b.use(parent, tr, false); err != nil {
 			return err
 		}
-		b.edges = append(b.edges, blockLink(from, tr.id, nt.text, nt.label, line))
+		b.edges = append(b.edges, b.c.d.labels().blockLink(from, tr.id, nt.text, nt.label, line))
 		from = tr.id
 		if nt, err = b.peek(); err != nil {
 			return err
@@ -675,8 +675,8 @@ func (b *blockDiagram) links(parent *blockNode, from string) error {
 // blockLink returns the edge of a link, by the marks at its ends: > or <
 // for an arrow, o for a circle and x for a cross. == draws it thick, and a
 // dot dotted.
-func blockLink(a, b, link, label string, line int) *blockEdge {
-	e := &blockEdge{a: a, b: b, label: styledLabel(label), head: "none", tail: "none", line: line}
+func (m labelMode) blockLink(a, b, link, label string, line int) *blockEdge {
+	e := &blockEdge{a: a, b: b, label: m.styledLabel(label), head: "none", tail: "none", line: line}
 	end := func(c byte) string {
 		switch c {
 		case '>', '<':

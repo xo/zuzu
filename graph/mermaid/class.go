@@ -202,7 +202,7 @@ func (c *classDiagram) stmt(t string) error {
 	case word == "note":
 		return c.note(rest)
 	case word == "click", word == "link", word == "callback":
-		cl, err := parseClick(word, rest, c.line)
+		cl, err := parseClick(c.d.labels(), word, rest, c.line)
 		if err != nil {
 			return fmt.Errorf("line %d: %w", c.line, err)
 		}
@@ -343,7 +343,7 @@ func (c *classDiagram) namespace(rest string) error {
 	name = strings.TrimSpace(name)
 	title := ""
 	if i := strings.Index(name, "["); i > 0 && strings.HasSuffix(name, "]") {
-		name, title = strings.TrimSpace(name[:i]), label(name[i+1:len(name)-1])
+		name, title = strings.TrimSpace(name[:i]), c.d.labels().label(name[i+1:len(name)-1])
 	}
 	if !ok || name == "" {
 		return c.errorf("the namespace %q", rest)
@@ -382,7 +382,7 @@ func (c *classDiagram) declare(rest string) error {
 	label := ""
 	if i := strings.Index(head, "["); i >= 0 {
 		if end := strings.LastIndex(head, "]"); end > i {
-			label = markup(unquote(head[i+1:end]), false)
+			label = c.d.labels().markup(unquote(head[i+1:end]), false)
 			head = head[:i] + head[end+1:]
 		}
 	}
@@ -479,7 +479,7 @@ func (c *classDiagram) member(cl *class, t string) {
 	}
 	open, end := strings.Index(t, "("), strings.LastIndex(t, ")")
 	if open < 0 || end < open {
-		m.text = memberText(generic(mark(t)))
+		m.text = c.d.labels().memberText(generic(mark(t)))
 		cl.attrs = append(cl.attrs, m)
 		return
 	}
@@ -495,20 +495,20 @@ func (c *classDiagram) member(cl *class, t string) {
 	if ret != "" {
 		m.text += " : " + generic(ret)
 	}
-	m.text = memberText(m.text)
+	m.text = c.d.labels().memberText(m.text)
 	cl.methods = append(cl.methods, m)
 }
 
 // memberText reads the text of a member: as a label, with the entities
 // of HTML, such as &lt;, as their characters, since Mermaid draws a member
 // as HTML.
-func memberText(s string) string {
+func (m labelMode) memberText(s string) string {
 	if len(s) > 1 && strings.IndexByte("+-#~", s[0]) >= 0 {
 		if _, ok := quotedMarkdown(s[1:]); ok {
-			return s[:1] + markup(s[1:], false)
+			return s[:1] + m.markup(s[1:], false)
 		}
 	}
-	return label(s)
+	return m.label(s)
 }
 
 // relation reads a relation, A "1" <|-- "many" B : label, and reports
@@ -539,8 +539,8 @@ func (c *classDiagram) relation(t string) (bool, error) {
 		return true, c.errorf("the relation %q", t)
 	}
 	from, to = c.end(from, fromCls, tail), c.end(to, toCls, head)
-	e := &graph.Edge{Source: from, Target: to, Label: label(generic(text)), Head: "none", Tail: "none",
-		HeadLabel: label(headCard), TailLabel: label(tailCard), ArrowSize: relationArrowSize, Style: map[string]string{}}
+	e := &graph.Edge{Source: from, Target: to, Label: c.d.labels().label(generic(text)), Head: "none", Tail: "none",
+		HeadLabel: c.d.labels().label(headCard), TailLabel: c.d.labels().label(tailCard), ArrowSize: relationArrowSize, Style: map[string]string{}}
 	if a, ok := classArrows[head]; ok {
 		e.Head = a
 	}
@@ -657,7 +657,7 @@ func (c *classDiagram) note(rest string) error {
 	if len(text) < 2 || text[0] != '"' || text[len(text)-1] != '"' {
 		return c.errorf("the note %q", rest)
 	}
-	n := &graph.Node{ID: fmt.Sprintf("note%d", c.notes), Label: label(text),
+	n := &graph.Node{ID: fmt.Sprintf("note%d", c.notes), Label: c.d.labels().label(text),
 		Shape: "note", Note: true, Cluster: c.namespace0(), Style: map[string]string{}}
 	c.notes++
 	c.g.Nodes = append(c.g.Nodes, n)

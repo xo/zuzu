@@ -82,12 +82,12 @@ func vennChart(c *chart) (map[string]any, bool, error) {
 	if l == nil {
 		// Mermaid draws nothing for a set of size 0, and so nothing but
 		// the title when every set has the size 0.
-		spec = emptyChart(title, "")
+		spec = c.d.labels().emptyChart(title, "")
 	} else {
 		spec = l.spec()
 	}
 	if v.hasTitle {
-		spec["title"] = map[string]any{"text": titleText(v.title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": c.d.labels().titleText(v.title), "anchor": "start"}
 	}
 	return spec, false, nil
 }
@@ -416,7 +416,7 @@ func (p *vennParser) area(kw vennToken) error {
 	}
 	if t.kind == vennBracket {
 		_, _ = p.next()
-		a.label, a.hasLabel = styledLine(vennNormalize(t.text)), true
+		a.label, a.hasLabel = p.v.c.d.labels().styledLine(vennNormalize(t.text)), true
 		if t, err = p.peek(); err != nil {
 			return err
 		}
@@ -500,7 +500,7 @@ func (p *vennParser) text(sets []string) error {
 	}
 	if t.kind == vennBracket {
 		_, _ = p.next()
-		x.label, x.hasLabel = styledLine(vennNormalize(t.text)), true
+		x.label, x.hasLabel = p.v.c.d.labels().styledLine(vennNormalize(t.text)), true
 	}
 	p.v.texts = append(p.v.texts, x)
 	return nil

@@ -114,11 +114,11 @@ func eventModelChart(c *chart) (map[string]any, bool, error) {
 	// Mermaid draws no title of the front matter in an event model.
 	title := m.title
 	if len(m.frames) == 0 {
-		return emptyChart(title, ""), false, nil
+		return c.d.labels().emptyChart(title, ""), false, nil
 	}
 	spec := newEMLayout(m).spec()
 	if title != "" {
-		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": c.d.labels().titleText(title), "anchor": "start"}
 	}
 	return spec, false, nil
 }

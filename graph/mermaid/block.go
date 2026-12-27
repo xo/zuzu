@@ -285,7 +285,7 @@ func (b *Block) draw(n *graph.Node, shape string) error {
 	if n.Label != b.ID && n.Label != "" || n.Shape != shape || n.Media != nil || len(n.Fields) > 0 {
 		return fmt.Errorf("line %d: the diagram %s and a node with the same id: %w", b.N, b.ID, ErrSyntax)
 	}
-	title := label(`"` + b.Title + `"`)
+	title := b.host.labels().label(`"` + b.Title + `"`)
 	n.Shape = "rounded"
 	if b.Folded {
 		if title == "" {

@@ -34,7 +34,7 @@ func sankeyChart(c *chart) (map[string]any, bool, error) {
 		}
 		// A name over more lines draws on one line.
 		for i := range f {
-			f[i] = styledLine(f[i])
+			f[i] = c.d.labels().styledLine(f[i])
 		}
 		if len(f) != 3 {
 			return nil, false, c.errorf("%d fields, and a link has 3: source, target and value", len(f))

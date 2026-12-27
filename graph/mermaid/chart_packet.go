@@ -70,11 +70,11 @@ func packetChart(c *chart) (map[string]any, bool, error) {
 	}
 	rows := packetRows(fields, cfg.bitsPerRow)
 	if len(rows) == 0 {
-		return emptyChart(title, ""), false, nil
+		return c.d.labels().emptyChart(title, ""), false, nil
 	}
 	spec := packetSpec(rows, cfg)
 	if title != "" {
-		t := map[string]any{"text": titleText(title), "anchor": "start"}
+		t := map[string]any{"text": c.d.labels().titleText(title), "anchor": "start"}
 		if v, ok := cfg.theme["titleColor"]; ok {
 			t["color"] = v
 		}
@@ -204,7 +204,7 @@ func packetParse(c *chart) (string, []pkField, error) {
 		if m == nil {
 			return "", nil, c.errorf("the statement %q", s)
 		}
-		f := pkField{start: last + 1, label: styledLine(pkString(m[4]))}
+		f := pkField{start: last + 1, label: c.d.labels().styledLine(pkString(m[4]))}
 		switch {
 		case m[3] != "":
 			bits, err := pkInt(c, m[3])

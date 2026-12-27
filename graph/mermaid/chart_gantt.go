@@ -52,7 +52,7 @@ func ganttChart(c *chart) (map[string]any, bool, error) {
 	}
 	if len(g.tasks) == 0 {
 		// Mermaid draws a gantt with no task with nothing in it.
-		return emptyChart(g.title, describe(c.d, g.desc)), false, nil
+		return c.d.labels().emptyChart(g.title, describe(c.d, g.desc)), false, nil
 	}
 	spec, err := g.spec()
 	return spec, true, err
@@ -317,7 +317,7 @@ func (g *gantt) spec() (map[string]any, error) {
 		spec["padding"] = map[string]any{"left": 5, "top": 5, "bottom": 5, "right": *g.rightPadding}
 	}
 	if g.title != "" {
-		t := map[string]any{"text": titleText(g.title), "anchor": "start"}
+		t := map[string]any{"text": g.c.d.labels().titleText(g.title), "anchor": "start"}
 		if g.namesLeft > 0 {
 			// The title starts at the names of the sections, at the left
 			// of the chart, and not at the time axis.

@@ -146,7 +146,7 @@ func readGantt(c *chart, today time.Time, loc *time.Location) (*gantt, error) {
 		case "title":
 			g.title = rest
 		case "section":
-			section = styledLine(rest)
+			section = c.d.labels().styledLine(rest)
 		case "click":
 			err = c.add("zuzu does not draw a click on a task")
 		case "acctitle", "accdescr":
@@ -161,7 +161,7 @@ func readGantt(c *chart, today time.Time, loc *time.Location) (*gantt, error) {
 			if !ok {
 				return nil, c.errorf("%q is not a statement or a task", l.Text)
 			}
-			t, terr := g.task(styledLine(name), data, section, &auto)
+			t, terr := g.task(c.d.labels().styledLine(name), data, section, &auto)
 			if terr != nil {
 				return nil, terr
 			}

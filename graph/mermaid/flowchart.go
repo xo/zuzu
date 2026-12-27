@@ -427,7 +427,7 @@ func (f *flowchart) stmt(st string, first, last bool) error {
 	case "linkStyle":
 		return f.linkStyle(rest)
 	case "click":
-		c, err := parseClick(word, rest, f.line)
+		c, err := parseClick(f.d.labels(), word, rest, f.line)
 		if err != nil {
 			return fmt.Errorf("line %d: %w", f.line, err)
 		}
@@ -526,7 +526,7 @@ func startsLink(st string, agent bool) bool {
 
 // scan returns a scanner of a statement.
 func (f *flowchart) scan(st string) *scanner {
-	return &scanner{s: st, agent: f.af != nil}
+	return &scanner{s: st, agent: f.af != nil, m: f.d.labels()}
 }
 
 // subgraph opens a subgraph: subgraph id, subgraph id[title], subgraph
@@ -535,13 +535,13 @@ func (f *flowchart) subgraph(rest string) error {
 	id, title := rest, rest
 	switch {
 	case strings.HasPrefix(rest, `"`):
-		title = label(rest)
+		title = f.d.labels().label(rest)
 		f.anon++
 		id = fmt.Sprintf("subgraph%d", f.anon)
 	case strings.Contains(rest, "["):
 		i := strings.Index(rest, "[")
 		id = strings.TrimSpace(rest[:i])
-		title = label(strings.TrimSuffix(strings.TrimSpace(rest[i+1:]), "]"))
+		title = f.d.labels().label(strings.TrimSuffix(strings.TrimSpace(rest[i+1:]), "]"))
 	}
 	if id == "" {
 		f.anon++
@@ -616,6 +616,8 @@ type scanner struct {
 	s     string
 	i     int
 	agent bool
+	// m reads the labels.
+	m labelMode
 }
 
 func (sc *scanner) space() {
@@ -728,7 +730,7 @@ func (sc *scanner) link() *link {
 		if head == "-" || head == "=" {
 			end, head = end+head, ""
 		}
-		l.text, l.markdown = label(m[4]), isMarkdown(m[4])
+		l.text, l.markdown = sc.m.label(m[4]), isMarkdown(m[4])
 		body(end, head != "")
 		l.kind = t.kind
 		// Mermaid reads the mark before the start only when it is the
@@ -771,7 +773,7 @@ func (sc *scanner) link() *link {
 		end := strings.Index(sc.s[sc.i+1:], "|")
 		if end >= 0 {
 			raw := sc.s[sc.i+1 : sc.i+1+end]
-			l.text, l.markdown = label(raw), isMarkdown(raw)
+			l.text, l.markdown = sc.m.label(raw), isMarkdown(raw)
 			sc.i += end + 2
 		}
 	}
@@ -905,7 +907,7 @@ func (f *flowchart) nodeRef(sc *scanner) (string, error) {
 			text = sc.s[start : start+e]
 			end = start + e
 		}
-		n.Label = label(text)
+		n.Label = f.d.labels().label(text)
 		f.markdown[id] = isMarkdown(text)
 		n.Shape = d.shape
 		if f.af != nil {
@@ -1004,7 +1006,7 @@ func (f *flowchart) props(n *graph.Node, body string) error {
 			}
 			n.Shape = v
 		case "label":
-			n.Label = label(v)
+			n.Label = f.d.labels().label(v)
 			f.markdown[n.ID] = isMarkdown(v)
 		case "icon":
 			media.Icon = v
@@ -1493,13 +1495,13 @@ func isMarkdown(s string) bool {
 
 // label reads the text of a label as markup does, with no double quotes
 // around it. Only a string of markdown reads the marks of markdown.
-func label(s string) string {
-	return markup(unquote(s), false)
+func (m labelMode) label(s string) string {
+	return m.markup(unquote(s), false)
 }
 
 // markdownLabel reads the text of a label of a kind that reads the marks of
 // markdown in each label: a state diagram, an entity relationship diagram
 // and a requirement diagram.
-func markdownLabel(s string) string {
-	return markup(unquote(s), true)
+func (m labelMode) markdownLabel(s string) string {
+	return m.markup(unquote(s), true)
 }

@@ -247,7 +247,7 @@ func (e *erDiagram) name(t string) (string, string, error) {
 		if end < 0 {
 			return "", "", e.errorf("the alias %q", t)
 		}
-		alias, t = markdownLabel(t[1:end]), t[end+1:]
+		alias, t = e.d.labels().markdownLabel(t[1:end]), t[end+1:]
 	}
 	if _, ok := e.clusters[id]; ok && e.entities[id] == nil {
 		// The end of a relationship can be a subgraph.
@@ -273,7 +273,7 @@ func (e *erDiagram) name(t string) (string, string, error) {
 func (e *erDiagram) ref(id, alias string) {
 	ent, ok := e.entities[id]
 	if !ok {
-		name := markdownLabel(id)
+		name := e.d.labels().markdownLabel(id)
 		n := &graph.Node{ID: id, Label: name, Shape: "rect", Cluster: e.cluster(), Style: map[string]string{}}
 		ent = &entity{node: n, name: name}
 		e.entities[id] = ent
@@ -298,11 +298,11 @@ func (e *erDiagram) subgraph(rest string) error {
 	id, title := rest, rest
 	switch {
 	case strings.HasPrefix(rest, `"`):
-		id, title = unquote(rest), markdownLabel(rest)
+		id, title = unquote(rest), e.d.labels().markdownLabel(rest)
 	case strings.Contains(rest, "["):
 		i := strings.Index(rest, "[")
 		id = strings.TrimSpace(rest[:i])
-		title = markdownLabel(strings.TrimSuffix(strings.TrimSpace(rest[i+1:]), "]"))
+		title = e.d.labels().markdownLabel(strings.TrimSuffix(strings.TrimSpace(rest[i+1:]), "]"))
 	}
 	if id == "" {
 		e.anon++
@@ -337,7 +337,7 @@ func (e *erDiagram) attribute(ent *entity, t string) error {
 	var a attribute
 	if strings.HasSuffix(t, `"`) && len(t) >= 2 {
 		if i := strings.LastIndexByte(t[:len(t)-1], '"'); i >= 0 {
-			a.comment, t = markdownLabel(t[i+1:len(t)-1]), strings.TrimSpace(t[:i])
+			a.comment, t = e.d.labels().markdownLabel(t[i+1:len(t)-1]), strings.TrimSpace(t[:i])
 		}
 	}
 	f := strings.Fields(t)
@@ -350,7 +350,7 @@ func (e *erDiagram) attribute(ent *entity, t string) error {
 	if len(f) < 2 {
 		return e.errorf("the attribute %q", t)
 	}
-	a.typ, a.name = markdownLabel(f[0]), markdownLabel(f[1])
+	a.typ, a.name = e.d.labels().markdownLabel(f[0]), e.d.labels().markdownLabel(f[1])
 	a.keys = strings.FieldsFunc(strings.Join(f[2:], " "), func(r rune) bool { return r == ',' || r == ' ' })
 	for _, k := range a.keys {
 		// Mermaid reads only these keys after the name, and fails on
@@ -398,7 +398,7 @@ func (e *erDiagram) relationship(from, rest, t string) error {
 		if !ok {
 			return e.errorf("the relationship %q", t)
 		}
-		text = markdownLabel(r)
+		text = e.d.labels().markdownLabel(r)
 	}
 	runs := markdownMixed(text)
 	text, font := markdownFont(text)

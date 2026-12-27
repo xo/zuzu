@@ -75,11 +75,11 @@ func timelineChart(c *chart) (map[string]any, bool, error) {
 	if len(t.groups) == 0 {
 		// Mermaid draws the title and the axis of a timeline with no
 		// period and no section.
-		return emptyChart(t.title, ""), false, nil
+		return c.d.labels().emptyChart(t.title, ""), false, nil
 	}
 	spec := newTimelineLayout(t).spec()
 	if t.hasTitle {
-		spec["title"] = map[string]any{"text": titleText(t.title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": c.d.labels().titleText(t.title), "anchor": "start"}
 	}
 	return spec, false, nil
 }
@@ -164,14 +164,14 @@ func (t *timeline) statements(lines []Line, i int) (int, error) {
 		return i, nil
 	}
 	if m := tlSectionRE.FindString(s); m != "" {
-		t.groups = append(t.groups, &tlGroup{name: tlText(m[8:]), header: true})
+		t.groups = append(t.groups, &tlGroup{name: t.c.d.labels().tlText(m[8:]), header: true})
 		s = s[len(m):]
 	} else if end := strings.IndexAny(s, "#:"); end != 0 {
 		// A period runs up to a colon or a #.
 		if end < 0 {
 			end = len(s)
 		}
-		p := &tlPeriod{text: tlText(s[:end])}
+		p := &tlPeriod{text: t.c.d.labels().tlText(s[:end])}
 		if len(t.groups) == 0 {
 			t.groups = append(t.groups, &tlGroup{})
 		}
@@ -227,7 +227,7 @@ func (t *timeline) statements(lines []Line, i int) (int, error) {
 		if t.last == nil {
 			return i, c.errorf("an event before the first period")
 		}
-		t.last.events = append(t.last.events, tlText(body[:end]))
+		t.last.events = append(t.last.events, t.c.d.labels().tlText(body[:end]))
 		s = body[end:]
 	}
 }
@@ -260,6 +260,6 @@ func tlUnmask(s string) string {
 
 // tlText returns the text of a label of a timeline: br as a new line, and
 // the entities read.
-func tlText(s string) string {
-	return styledLabel(tlUnmask(s))
+func (m labelMode) tlText(s string) string {
+	return m.styledLabel(tlUnmask(s))
 }

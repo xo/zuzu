@@ -104,7 +104,7 @@ func gitGraphChart(c *chart) (map[string]any, bool, error) {
 	}
 	spec := newGitLayout(g).spec()
 	if g.hasTitle {
-		spec["title"] = map[string]any{"text": titleText(g.title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": c.d.labels().titleText(g.title), "anchor": "start"}
 	}
 	return spec, false, nil
 }

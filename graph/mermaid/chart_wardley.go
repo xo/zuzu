@@ -131,7 +131,7 @@ func wardleyChart(c *chart) (map[string]any, bool, error) {
 		var err error
 		switch word {
 		case "title":
-			spec["title"] = map[string]any{"text": titleText(rest), "anchor": "start"}
+			spec["title"] = map[string]any{"text": c.d.labels().titleText(rest), "anchor": "start"}
 		case "size":
 			var v []float64
 			if v, err = c.wardleyNumbers(rest, 2); err == nil {
@@ -146,7 +146,7 @@ func wardleyChart(c *chart) (map[string]any, bool, error) {
 			err = c.wardleyThing(w, word == "anchor", rest)
 		case "pipeline":
 			name, ok := strings.CutSuffix(rest, "{")
-			name = unquoteName(strings.TrimSpace(name))
+			name = c.d.labels().unquoteName(strings.TrimSpace(name))
 			if !ok || name == "" {
 				return nil, false, c.errorf("a pipeline is pipeline Name {")
 			}
@@ -161,7 +161,7 @@ func wardleyChart(c *chart) (map[string]any, bool, error) {
 			if m == nil {
 				return nil, false, c.errorf("an accelerator or a deaccelerator is %s Name [visibility, evolution]", word)
 			}
-			m[1] = unquoteName(m[1])
+			m[1] = c.d.labels().unquoteName(m[1])
 			vis, evo, err := c.wardleyPlace(m[2], m[3])
 			if err != nil {
 				return nil, false, err
@@ -233,7 +233,7 @@ func (c *chart) wardleyStages(w *wardleyMap, s string) error {
 		if n, second, found := strings.Cut(at, "/"); found {
 			at, name = n, strings.TrimSpace(name)+" / "+strings.TrimSpace(second)
 		}
-		name = unquoteName(name)
+		name = c.d.labels().unquoteName(name)
 		if name == "" {
 			return c.errorf("a stage of the evolution with no name")
 		}
@@ -282,7 +282,7 @@ func (c *chart) wardleyThing(w *wardleyMap, anchor bool, s string) error {
 	if err != nil {
 		return err
 	}
-	t := &wardleyThing{name: unquoteName(m[1]), anchor: anchor, vis: vis, evo: evo, line: c.line}
+	t := &wardleyThing{name: c.d.labels().unquoteName(m[1]), anchor: anchor, vis: vis, evo: evo, line: c.line}
 	if err := c.wardleyExtras(t, m[4]); err != nil {
 		return err
 	}
@@ -305,7 +305,7 @@ func (c *chart) wardleyStage(w *wardleyMap, pipeline, s string) error {
 	if err != nil {
 		return c.errorf("the evolution %q is not a number", m[2])
 	}
-	t := &wardleyThing{name: unquoteName(m[1]), vis: parent.vis, evo: evo, line: c.line, child: true}
+	t := &wardleyThing{name: c.d.labels().unquoteName(m[1]), vis: parent.vis, evo: evo, line: c.line, child: true}
 	if err := c.wardleyExtras(t, m[3]); err != nil {
 		return err
 	}
@@ -387,10 +387,10 @@ func (c *chart) wardleyAdd(w *wardleyMap, t *wardleyThing, id string) error {
 // dashed.
 func (c *chart) wardleyLink(w *wardleyMap, s string) error {
 	m := wardleyLink.FindStringSubmatch(s)
-	from, to := w.byName[unquoteName(m[1])], w.byName[unquoteName(m[3])]
+	from, to := w.byName[c.d.labels().unquoteName(m[1])], w.byName[c.d.labels().unquoteName(m[3])]
 	for i, t := range []*wardleyThing{from, to} {
 		if t == nil {
-			return c.errorf("the link names %s, which no component defines", unquoteName(m[1+2*i]))
+			return c.errorf("the link names %s, which no component defines", c.d.labels().unquoteName(m[1+2*i]))
 		}
 	}
 	link := &wardleyLine{
@@ -406,7 +406,7 @@ func (c *chart) wardleyLink(w *wardleyMap, s string) error {
 			link.label = text
 		}
 	}
-	link.label = styledLine(link.label)
+	link.label = c.d.labels().styledLine(link.label)
 	w.links = append(w.links, link)
 	return nil
 }
@@ -417,9 +417,9 @@ func (c *chart) wardleyEvolve(w *wardleyMap, s string) error {
 	if !ok {
 		return c.errorf("an evolve is evolve Name evolution")
 	}
-	t := w.byName[unquoteName(name)]
+	t := w.byName[c.d.labels().unquoteName(name)]
 	if t == nil {
-		return c.errorf("the evolve names %s, which no component defines", unquoteName(name))
+		return c.errorf("the evolve names %s, which no component defines", c.d.labels().unquoteName(name))
 	}
 	evo, err := strconv.ParseFloat(to, 64)
 	if err != nil {
@@ -439,7 +439,7 @@ func (c *chart) wardleyNote(w *wardleyMap, s string) error {
 	if err != nil {
 		return err
 	}
-	w.notes = append(w.notes, map[string]any{"kind": "note", "text": styledLine(m[1]), "x": evo, "y": vis})
+	w.notes = append(w.notes, map[string]any{"kind": "note", "text": c.d.labels().styledLine(m[1]), "x": evo, "y": vis})
 	return nil
 }
 
@@ -453,7 +453,7 @@ func (c *chart) wardleyAnnotation(w *wardleyMap, s string) error {
 	if err != nil {
 		return err
 	}
-	w.annotations = append(w.annotations, map[string]any{"kind": "annotation", "number": m[1], "text": styledLine(m[4]), "x": evo, "y": vis})
+	w.annotations = append(w.annotations, map[string]any{"kind": "annotation", "number": m[1], "text": c.d.labels().styledLine(m[4]), "x": evo, "y": vis})
 	return nil
 }
 
@@ -488,12 +488,12 @@ func (c *chart) wardleyNumbers(s string, n int) ([]float64, error) {
 
 // unquoteName removes the quotes around a name, double or single, and
 // reads its entities.
-func unquoteName(s string) string {
+func (m labelMode) unquoteName(s string) string {
 	s = strings.TrimSpace(s)
 	if len(s) >= 2 && (s[0] == '"' || s[0] == '\'') && s[len(s)-1] == s[0] {
 		s = s[1 : len(s)-1]
 	}
-	return styledLine(s)
+	return m.styledLine(s)
 }
 
 // layers returns the size, the encoding and the layers of the spec of a

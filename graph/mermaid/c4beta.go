@@ -568,10 +568,10 @@ func (r *c4bReader) styleOf(kind string, tags []string) (map[string]string, stri
 }
 
 // withStyle returns a label that markup reads, with a style over all of it.
-func withStyle(src string, st runStyle) string {
+func (m labelMode) withStyle(src string, st runStyle) string {
 	var b strings.Builder
 	b.WriteRune(markBase + rune(st))
-	for _, c := range markup(src, false) {
+	for _, c := range m.markup(src, false) {
 		if isMark(c) {
 			c |= rune(st)
 		}
@@ -589,7 +589,7 @@ func (r *c4bReader) typeLine(e *c4bElement) string {
 	if !r.types || slices.Contains(r.hidden, e.kind) || e.boundary() {
 		name = ""
 	}
-	tech := withStyle(e.tech, 0)
+	tech := r.d.labels().withStyle(e.tech, 0)
 	var s string
 	switch {
 	case name != "" && e.tech != "":
@@ -600,7 +600,7 @@ func (r *c4bReader) typeLine(e *c4bElement) string {
 		s = "[" + tech + "]"
 	}
 	if e.instances != "" {
-		s = strings.TrimSpace(s + " x" + withStyle(e.instances, 0))
+		s = strings.TrimSpace(s + " x" + r.d.labels().withStyle(e.instances, 0))
 	}
 	return s
 }
@@ -608,12 +608,12 @@ func (r *c4bReader) typeLine(e *c4bElement) string {
 // label returns the label of an element: its name in bold, its type and its
 // description.
 func (r *c4bReader) label(e *c4bElement) string {
-	parts := []string{withStyle(e.name, styleBold)}
+	parts := []string{r.d.labels().withStyle(e.name, styleBold)}
 	if t := r.typeLine(e); t != "" {
 		parts = append(parts, t)
 	}
 	if e.descr != "" {
-		parts = append(parts, withStyle(e.descr, 0))
+		parts = append(parts, r.d.labels().withStyle(e.descr, 0))
 	}
 	return strings.Join(parts, "\n")
 }
@@ -704,13 +704,13 @@ func (r *c4bReader) build(g *graph.Graph) error {
 		}
 		var parts []string
 		if l.descr != "" {
-			parts = append(parts, withStyle(l.descr, 0))
+			parts = append(parts, r.d.labels().withStyle(l.descr, 0))
 		}
 		if l.step != "" {
 			parts = []string{strings.TrimSpace(l.step + ". " + strings.Join(parts, ""))}
 		}
 		if l.tech != "" {
-			parts = append(parts, string(markBase+rune(styleItalic))+"["+withStyle(l.tech, styleItalic)+string(markBase+rune(styleItalic))+"]"+string(markBase))
+			parts = append(parts, string(markBase+rune(styleItalic))+"["+r.d.labels().withStyle(l.tech, styleItalic)+string(markBase+rune(styleItalic))+"]"+string(markBase))
 		}
 		e.Label = strings.Join(parts, "\n")
 		g.Edges = append(g.Edges, e)

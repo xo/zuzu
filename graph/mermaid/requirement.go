@@ -504,7 +504,7 @@ func (r *requirementDiagram) finish() error {
 // its type in guillemets over its name in bold, then the lines of its
 // body from the left, when it has any.
 func (r *requirementDiagram) node(b *reqBox) *graph.Node {
-	name, font := uniform(markdownLabel(b.name))
+	name, font := uniform(r.d.labels().markdownLabel(b.name))
 	font.Bold = true
 	head, fonts := []string{"«" + b.typ + "»"}, []graph.Font{{}}
 	for l := range strings.SplitSeq(name, "\n") {
@@ -515,7 +515,7 @@ func (r *requirementDiagram) node(b *reqBox) *graph.Node {
 	var lines []string
 	add := func(key, v string) {
 		if v != "" {
-			lines = append(lines, key+": "+markdownLabel(v))
+			lines = append(lines, key+": "+r.d.labels().markdownLabel(v))
 		}
 	}
 	if b.element {

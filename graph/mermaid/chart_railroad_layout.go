@@ -74,12 +74,12 @@ func newRailroadLayout(r *railroad) *rrLayout {
 // rrText returns the text that a box draws: its text with each run of
 // spaces as one space, as SVG draws it, and a special between question
 // marks, as Mermaid draws it.
-func rrText(n *rrNode) string {
+func (m labelMode) rrText(n *rrNode) string {
 	s := n.text
 	if n.kind == rrSpecial {
 		// The other boxes hold the characters of a grammar, which draw as
 		// they are written.
-		s = "? " + styledLine(s) + " ?"
+		s = "? " + m.styledLine(s) + " ?"
 		return strings.Join(strings.Fields(s), " ")
 	}
 	return strings.Join(strings.Fields(decodeEntities(s)), " ")
@@ -95,7 +95,7 @@ func (l *rrLayout) measure(n *rrNode) {
 	r2, r4 := 2*l.arc, 4*l.arc
 	switch n.kind {
 	case rrTerminal, rrNonterminal, rrSpecial:
-		s := rrText(n)
+		s := l.r.c.d.labels().rrText(n)
 		w, h := 0.0, 0.0
 		if s != "" {
 			w, h = l.m.Width(rrFont, s), lh(rrFont)
@@ -234,7 +234,7 @@ func (l *rrLayout) box(rule int, n *rrNode, x, y float64) {
 	id := "r" + strconv.Itoa(rule) + "b" + strconv.Itoa(l.n)
 	l.add(kind+"s", map[string]any{"id": id, "key": kind, "n": l.n, "x": x, "y": y, "x2": x + n.w, "y2": y + n.h}, x, y, x+n.w, y+n.h)
 	l.rows["labels"] = append(l.rows["labels"], map[string]any{
-		"id": id, "key": kind, "n": l.n, "x": x + n.w/2, "y": y + n.h/2, "text": rrText(n),
+		"id": id, "key": kind, "n": l.n, "x": x + n.w/2, "y": y + n.h/2, "text": l.r.c.d.labels().rrText(n),
 	})
 	l.n++
 }

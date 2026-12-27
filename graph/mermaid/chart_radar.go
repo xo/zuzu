@@ -57,7 +57,7 @@ func radarLines(lines []Line) []Line {
 
 // radarLabel reads a label in quotes: its escapes, such as \n for a new
 // line, its entities, and the marks of a string of markdown.
-func radarLabel(s string) string {
+func (m labelMode) radarLabel(s string) string {
 	if s == "" {
 		return ""
 	}
@@ -77,7 +77,7 @@ func radarLabel(s string) string {
 			b.WriteByte(s[i])
 		}
 	}
-	return styledLabel(b.String())
+	return m.styledLabel(b.String())
 }
 
 // radarEntry is an axis or a curve of a radar.
@@ -124,14 +124,14 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 		rest = strings.TrimSpace(rest)
 		switch word {
 		case "title":
-			spec["title"] = map[string]any{"text": titleText(rest), "anchor": "start"}
+			spec["title"] = map[string]any{"text": c.d.labels().titleText(rest), "anchor": "start"}
 		case "axis":
 			for _, part := range splitTop(rest) {
 				m := radarAxis.FindStringSubmatch(part)
 				if m == nil {
 					return nil, false, c.errorf("the axis %q", part)
 				}
-				axes = append(axes, radarEntry{id: m[1], label: radarLabel(m[2])})
+				axes = append(axes, radarEntry{id: m[1], label: c.d.labels().radarLabel(m[2])})
 			}
 		case "curve":
 			// The curves read after the axes, since a curve can name them.
@@ -191,7 +191,7 @@ func radarChart(c *chart) (map[string]any, bool, error) {
 			if m == nil {
 				return nil, false, c.errorf("the curve %q", part)
 			}
-			e := radarEntry{id: m[1], label: radarLabel(m[2]), values: make([]float64, len(axes))}
+			e := radarEntry{id: m[1], label: c.d.labels().radarLabel(m[2]), values: make([]float64, len(axes))}
 			vals := splitTop(m[3])
 			if len(vals) != len(axes) {
 				return nil, false, c.errorf("the curve %s has %d values for %d axes", e.id, len(vals), len(axes))

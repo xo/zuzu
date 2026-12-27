@@ -232,7 +232,7 @@ func c4Chart(c *chart) (map[string]any, bool, error) {
 	spec := p.spec()
 	if p.titled {
 		if t := strings.TrimSpace(p.title); t != "" {
-			spec["title"] = map[string]any{"text": titleText(t), "anchor": "start"}
+			spec["title"] = map[string]any{"text": c.d.labels().titleText(t), "anchor": "start"}
 		}
 	}
 	return spec, false, nil
@@ -1097,12 +1097,12 @@ func c4Shape(e *c4Elem) string {
 
 // c4Stereotype returns the text in brackets under the name of an element,
 // such as [Container: Java].
-func c4Stereotype(e *c4Elem) string {
+func (m labelMode) c4Stereotype(e *c4Elem) string {
 	base := strings.TrimPrefix(e.kind, "external_")
 	base = strings.TrimSuffix(strings.TrimSuffix(base, "_db"), "_queue")
 	name := map[string]string{"person": "Person", "system": "Software System", "container": "Container", "component": "Component"}[base]
 	if t := e.fields["techn"]; t != "" {
-		return "[" + name + ": " + styledLabel(t) + "]"
+		return "[" + name + ": " + m.styledLabel(t) + "]"
 	}
 	return "[" + name + "]"
 }

@@ -73,11 +73,11 @@ func (p *c4Diagram) measure(e *c4Elem) {
 	}
 	e.texts = nil
 	if e.label != "" {
-		e.texts = append(e.texts, p.text(styledLabel(e.label), c4NameSize, boldWeight, limit))
+		e.texts = append(e.texts, p.text(p.c.d.labels().styledLabel(e.label), c4NameSize, boldWeight, limit))
 	}
-	e.texts = append(e.texts, p.text(c4Stereotype(e), c4TypeSize, 400, limit))
+	e.texts = append(e.texts, p.text(p.c.d.labels().c4Stereotype(e), c4TypeSize, 400, limit))
 	if d := e.fields["descr"]; d != "" {
-		e.texts = append(e.texts, p.text(styledLabel(d), c4DescrSize, 400, limit))
+		e.texts = append(e.texts, p.text(p.c.d.labels().styledLabel(d), c4DescrSize, 400, limit))
 	}
 	e.tw, e.th = 0, 0
 	for i, t := range e.texts {
@@ -198,12 +198,12 @@ func (p *c4Diagram) inside(parent *c4Bounds, list []*c4Boundary) {
 			y = t.y + t.h
 			bd.texts = append(bd.texts, t)
 		}
-		add(styledLabel(bd.label), c4BoundSize, boldWeight, 8)
+		add(p.c.d.labels().styledLabel(bd.label), c4BoundSize, boldWeight, 8)
 		if t := bd.fields["type"]; t != "" {
-			add("["+styledLabel(t)+"]", c4BTypeSize, 400, 5)
+			add("["+p.c.d.labels().styledLabel(t)+"]", c4BTypeSize, 400, 5)
 		}
 		if d := bd.fields["descr"]; d != "" {
-			add(styledLabel(d), c4BDescrSize, 400, 20)
+			add(p.c.d.labels().styledLabel(d), c4BDescrSize, 400, 20)
 		}
 		if i%p.boundaryInRow == 0 {
 			cur.set(parent.startx+p.marginX, parent.stopy+p.marginY+y)
@@ -465,13 +465,13 @@ func (p *c4Diagram) spec() map[string]any {
 		if i > 0 {
 			l.cx, l.cy = x0+(x1-x0)/4, y0+(y1-y0)/2
 		}
-		text := styledLabel(r.label)
+		text := p.c.d.labels().styledLabel(r.label)
 		if p.c.d.Kind == c4Dynamic {
 			text = itoa(i+1) + ": " + text
 		}
 		l.label = p.text(text, c4RelSize, 400, 0)
 		if t := r.fields["techn"]; t != "" {
-			l.techn = p.text("["+styledLabel(t)+"]", c4RelSize, 400, 0)
+			l.techn = p.text("["+p.c.d.labels().styledLabel(t)+"]", c4RelSize, 400, 0)
 			l.techn.italic = true
 		}
 		offX, _ := jsParseInt(r.fields["offsetX"])
@@ -503,7 +503,7 @@ func (p *c4Diagram) spec() map[string]any {
 	var bounds, bTexts, elems, externals, eTexts, rels, arrows, boxes, rTexts []any
 	for _, b := range p.bounds[1:] {
 		x, y := b.x-minX, b.y-minY
-		r := map[string]any{"id": b.alias, "label": styledLabel(b.label), "parent": c4Parent(b.parent), "x": x, "y": y, "width": b.w, "height": b.h}
+		r := map[string]any{"id": b.alias, "label": p.c.d.labels().styledLabel(b.label), "parent": c4Parent(b.parent), "x": x, "y": y, "width": b.w, "height": b.h}
 		maps.Copy(r, paint(b.fields))
 		if !b.node {
 			r["strokeDash"] = []any{5.0, 4.0}
@@ -527,7 +527,7 @@ func (p *c4Diagram) spec() map[string]any {
 	for _, e := range p.elems {
 		x, y := e.x-minX, e.y-minY
 		cx, cy := x+e.w/2, y+e.h/2
-		r := map[string]any{"id": e.alias, "kind": e.kind, "color": c4Color(e.kind), "shape": e.shape, "label": styledLabel(e.label),
+		r := map[string]any{"id": e.alias, "kind": e.kind, "color": c4Color(e.kind), "shape": e.shape, "label": p.c.d.labels().styledLabel(e.label),
 			"parent": c4Parent(e.parent), "x": cx, "y": cy, "width": e.w, "height": e.h}
 		maps.Copy(r, paint(e.fields))
 		link(r, e.fields)
@@ -569,7 +569,7 @@ func (p *c4Diagram) spec() map[string]any {
 		if i > 0 {
 			path = "M" + num(x0) + "," + num(y0) + "Q" + num(cx) + "," + num(cy) + " " + num(x1) + "," + num(y1)
 		}
-		row := map[string]any{"key": i, "id": r.from + "-" + r.to, "source": r.from, "target": r.to, "label": styledLabel(r.label), "path": path}
+		row := map[string]any{"key": i, "id": r.from + "-" + r.to, "source": r.from, "target": r.to, "label": p.c.d.labels().styledLabel(r.label), "path": path}
 		color := r.fields["lineColor"]
 		if color != "" {
 			row["stroke"] = color

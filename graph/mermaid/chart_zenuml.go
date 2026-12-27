@@ -85,7 +85,7 @@ func zenumlChart(c *chart) (map[string]any, bool, error) {
 	cfg.mirror = false
 	spec := newSeqLayout(z.s, cfg).spec()
 	if prog.hasTitle && prog.title != "" {
-		spec["title"] = map[string]any{"text": titleText(prog.title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": c.d.labels().titleText(prog.title), "anchor": "start"}
 	}
 	if desc := describe(c.d); desc != "" {
 		spec["description"] = desc
@@ -141,7 +141,7 @@ func (z *zenuml) style(p *seqParticipant, d *zPart) error {
 	if label == "" {
 		label = p.id
 	}
-	p.label = seqText{lines: zLines(label)}
+	p.label = seqText{lines: z.c.d.labels().zLines(label)}
 	if d.stereotype != "" {
 		p.label.lines = []string{"«" + d.stereotype + "»", label}
 	}
@@ -182,7 +182,7 @@ func (z *zenuml) add(name string) *seqParticipant {
 		return p
 	}
 	p := &seqParticipant{id: name, kind: "participant", box: -1, created: -1, destroyed: -1, destroyAt: -1}
-	p.label = seqText{lines: zLines(name)}
+	p.label = seqText{lines: z.c.d.labels().zLines(name)}
 	z.s.byID[name] = p
 	z.s.participants = append(z.s.participants, p)
 	return p
@@ -263,7 +263,7 @@ func (z *zenuml) stat(st *zStat, origin, caller string, known bool, number strin
 		// activates the new participant below its head.
 		n := z.event(seqEvent{
 			kind: "message", line: st.line, from: from, to: to, arrow: arrow, activate: st.kind == "sync",
-			text: seqText{lines: zLines(st.label)}, number: number, comment: comment.lines, commentRuns: comment.runs,
+			text: seqText{lines: z.c.d.labels().zLines(st.label)}, number: number, comment: comment.lines, commentRuns: comment.runs,
 		})
 		if st.kind == "creation" {
 			if p := z.s.byID[to]; p.created < 0 && !p.used {
@@ -302,11 +302,11 @@ func (z *zenuml) stat(st *zStat, origin, caller string, known bool, number strin
 		}
 		z.event(seqEvent{
 			kind: "message", line: st.line, from: from, to: to, arrow: arrow,
-			text: seqText{lines: zLines(st.label)}, number: number, comment: comment.lines, commentRuns: comment.runs,
+			text: seqText{lines: z.c.d.labels().zLines(st.label)}, number: number, comment: comment.lines, commentRuns: comment.runs,
 		})
 		z.use(from, to)
 	case "divider":
-		z.event(seqEvent{kind: "divider", line: st.line, text: seqText{lines: zLines(st.label)}})
+		z.event(seqEvent{kind: "divider", line: st.line, text: seqText{lines: z.c.d.labels().zLines(st.label)}})
 	case "fragment":
 		return z.fragment(st, origin, caller, known, number, comment)
 	}
@@ -333,7 +333,7 @@ var zBlocks = map[string]string{
 func (z *zenuml) fragment(st *zStat, origin, caller string, known bool, number string, comment zComment) error {
 	e := seqEvent{kind: "start", line: st.line, block: zBlocks[st.frag], number: number, comment: comment.lines, commentRuns: comment.runs, from: origin}
 	if len(st.sections) > 0 {
-		e.text = seqText{lines: zLines(st.sections[0].label)}
+		e.text = seqText{lines: z.c.d.labels().zLines(st.sections[0].label)}
 	}
 	if st.frag == "tcf" {
 		e.text = seqText{}
@@ -348,7 +348,7 @@ func (z *zenuml) fragment(st *zStat, origin, caller string, known bool, number s
 	offset := 0
 	for k, sec := range st.sections {
 		if k > 0 {
-			z.event(seqEvent{kind: "section", line: st.line, text: seqText{lines: zLines(sec.label)}})
+			z.event(seqEvent{kind: "section", line: st.line, text: seqText{lines: z.c.d.labels().zLines(sec.label)}})
 		}
 		if err := z.walkFrom(sec.stats, origin, caller, known, number, offset); err != nil {
 			return err
@@ -360,11 +360,11 @@ func (z *zenuml) fragment(st *zStat, origin, caller string, known bool, number s
 }
 
 // zLines returns a label as the lines of a text, none for an empty label.
-func zLines(s string) []string {
+func (m labelMode) zLines(s string) []string {
 	if s = strings.TrimSpace(s); s == "" {
 		return nil
 	}
-	return splitMarked(styledLabel(s))
+	return splitMarked(m.styledLabel(s))
 }
 
 var (

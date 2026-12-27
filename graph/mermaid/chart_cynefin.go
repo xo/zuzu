@@ -245,7 +245,7 @@ func (y *cynefin) tokens(l Line) ([]cyToken, error) {
 			out = append(out, cyToken{kind: cyColon, line: l.N})
 			s = s[1:]
 		case s[0] == '"' || s[0] == '\'':
-			text, n, ok := cyQuoted(s)
+			text, n, ok := y.c.d.labels().cyQuoted(s)
 			if !ok {
 				return nil, c.errorf("a string with no end quote in %q", l.Text)
 			}
@@ -274,13 +274,13 @@ func (y *cynefin) tokens(l Line) ([]cyToken, error) {
 // s. A new line, a tab or another space that an escape gives draws as a
 // space, as in the SVG of Mermaid, and an entity, such as `#quot;`, draws as
 // its character.
-func cyQuoted(s string) (string, int, bool) {
+func (m labelMode) cyQuoted(s string) (string, int, bool) {
 	q := s[0]
 	var b strings.Builder
 	for i := 1; i < len(s); i++ {
 		switch ch := s[i]; {
 		case ch == q:
-			return styledLine(b.String()), i + 1, true
+			return m.styledLine(b.String()), i + 1, true
 		case ch == '\\' && i+1 < len(s):
 			i++
 			switch s[i] {

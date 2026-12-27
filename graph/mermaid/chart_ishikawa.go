@@ -43,7 +43,7 @@ func ishikawaChart(c *chart) (map[string]any, bool, error) {
 	}
 	if k.root == nil {
 		// Mermaid draws nothing for a diagram with no statement.
-		return emptyChart("", ""), false, nil
+		return c.d.labels().emptyChart("", ""), false, nil
 	}
 	return newIshLayout(k).spec(), false, nil
 }
@@ -93,7 +93,7 @@ func (k *ishikawa) parse() error {
 		if ishKeywordRE.MatchString(s) {
 			return c.errorf("the keyword ishikawa after the first line")
 		}
-		n := &ishNode{text: styledLabel(s)}
+		n := &ishNode{text: k.c.d.labels().styledLabel(s)}
 		if k.root == nil {
 			k.root = n
 			stack = []entry{{0, n}}

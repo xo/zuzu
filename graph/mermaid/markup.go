@@ -280,17 +280,61 @@ func plain(s string) string {
 	}, s)
 }
 
+// labelMode says which labels of a diagram read the marks of markdown, as
+// the setting markdownAlwaysOn of Mermaid 13 says.
+type labelMode int8
+
+// The modes of a label. modeKind takes the default of the kind.
+const (
+	modeKind labelMode = iota
+	modeAll
+	modeStrings
+)
+
+// markdownKey is the setting that reads the marks of markdown in every
+// label, or only in the strings of markdown.
+const markdownKey = "markdownAlwaysOn"
+
+// labels returns the mode of the labels of a diagram. The setting in the
+// section of the kind wins over the one at the top of the config.
+func (d *Diagram) labels() labelMode {
+	secs := []string{themeSection(d.Kind), configSection(d.Kind), ""}
+	if d.Kind == c4bKind {
+		// A c4-beta diagram reads the section c4 after its own.
+		secs[1] = "c4"
+	}
+	for _, sec := range secs {
+		m := d.Config
+		if sec != "" {
+			m, _ = d.Config[sec].(map[string]any)
+		}
+		if on, ok := m[markdownKey].(bool); ok {
+			if on {
+				return modeAll
+			}
+			return modeStrings
+		}
+	}
+	return modeKind
+}
+
+// markup reads the source of a label as the function markup does. always is
+// the default of the kind.
+func (m labelMode) markup(src string, always bool) string {
+	return markup(src, m == modeAll || always && m == modeKind)
+}
+
 // styledLabel reads the source of a label of a chart. The label keeps the
 // marks of its styles, which styleSpec writes as the markup of the spec. A
 // label with math has none, because the math lays it out.
-func styledLabel(src string) string {
-	return mathless(trimMarked(markup(src, false)))
+func (m labelMode) styledLabel(src string) string {
+	return mathless(trimMarked(m.markup(src, false)))
 }
 
 // styledLine reads the source of a label of one line, as styledLabel does. A
 // new line in it is a space.
-func styledLine(src string) string {
-	return oneLine(styledLabel(src))
+func (m labelMode) styledLine(src string) string {
+	return oneLine(m.styledLabel(src))
 }
 
 // mathless takes the marks out of a label with math.
@@ -422,8 +466,8 @@ func oneLine(s string) string {
 
 // titleText reads the source of the title of a chart: a string, or a list
 // of its lines when it has more than one.
-func titleText(src string) any {
-	return linesOf(styledLabel(src))
+func (m labelMode) titleText(src string) any {
+	return linesOf(m.styledLabel(src))
 }
 
 // linesOf returns a text as a string, or as a list of its lines when it
@@ -525,8 +569,8 @@ func styleFont(st map[string]string) graph.Font {
 
 // styleLabels turns the marks of each label of a graph into its runs. Every
 // graph passes through it last, so no label keeps a mark.
-func styleLabels(g *graph.Graph) {
-	g.Title = styledLabel(g.Title)
+func (m labelMode) styleLabels(g *graph.Graph) {
+	g.Title = m.styledLabel(g.Title)
 	g.TitleRuns = graphRuns(g.Title)
 	g.Title = plain(g.Title)
 	for _, n := range g.Nodes {

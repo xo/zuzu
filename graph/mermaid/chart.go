@@ -122,7 +122,7 @@ func Chart(d *Diagram, strict bool) ([]byte, bool, vega.Report, error) {
 		}
 	}
 	if _, ok := spec["title"]; !ok && d.Title != "" && !untitled(d.Kind) {
-		spec["title"] = map[string]any{"text": titleText(d.Title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": d.labels().titleText(d.Title), "anchor": "start"}
 	}
 	b, err := json.Marshal(spec, json.Deterministic(true))
 	if err != nil {
@@ -154,10 +154,10 @@ func untitled(kind string) bool {
 // emptyChart returns the spec of Vega of a chart with nothing in it but its
 // title and its description, as Mermaid draws a gantt or a user journey
 // with no task.
-func emptyChart(title, desc string) map[string]any {
+func (m labelMode) emptyChart(title, desc string) map[string]any {
 	spec := map[string]any{"width": 0, "height": 0}
 	if title != "" {
-		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": m.titleText(title), "anchor": "start"}
 	}
 	if desc != "" {
 		spec["description"] = desc

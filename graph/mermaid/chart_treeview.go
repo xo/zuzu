@@ -121,7 +121,7 @@ func treeViewChart(c *chart) (map[string]any, bool, error) {
 	}
 	spec := newTreeViewLayout(t).spec()
 	if t.hasTitle && t.title != "" {
-		spec["title"] = map[string]any{"text": titleText(t.title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": c.d.labels().titleText(t.title), "anchor": "start"}
 	}
 	return spec, false, nil
 }
@@ -713,7 +713,7 @@ func (t *treeView) parse(toks []tvTok) error {
 		}
 		n := &tvNode{name: name, level: level}
 		n.name, n.dir = strings.CutSuffix(name, "/")
-		n.name = styledLine(n.name)
+		n.name = t.c.d.labels().styledLine(n.name)
 		for i++; i < len(toks); i++ {
 			text := strings.TrimSpace(toks[i].text)
 			switch toks[i].kind {
@@ -727,7 +727,7 @@ func (t *treeView) parse(toks []tvTok) error {
 				}
 				continue
 			case tvDesc:
-				n.desc = styledLine(text[2:])
+				n.desc = t.c.d.labels().styledLine(text[2:])
 				continue
 			}
 			break

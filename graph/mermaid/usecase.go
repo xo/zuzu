@@ -680,11 +680,11 @@ func (m *ucModel) styled(t ucTarget) (*ucEdge, error) {
 // ucText returns the text of a label and the font that all of it shares:
 // a string of markdown without its marks, or a text as it is written. The
 // entities, such as `#quot;`, read as their characters.
-func ucText(l ucLabel) (string, graph.Font) {
+func (m labelMode) ucText(l ucLabel) (string, graph.Font) {
 	if l.markdown {
-		return uniform(markup("`"+l.text+"`", true))
+		return uniform(m.markup("`"+l.text+"`", true))
 	}
-	return uniform(markup(l.text, false))
+	return uniform(m.markup(l.text, false))
 }
 
 // The size of the box of the figure of an actor, and the scale of the
@@ -778,7 +778,7 @@ func (m *ucModel) build(d *Diagram, g *graph.Graph, cfg ucConfig, is *graph.Issu
 	// that take a color, in that order.
 	var colored []*graph.Node
 	labelOf := func(s *ucState) (string, graph.Font) {
-		t, font := ucText(s.label)
+		t, font := d.labels().ucText(s.label)
 		if s.stereotype != "" {
 			t = "«" + decodeEntities(s.stereotype) + "»\n" + t
 		}
@@ -830,7 +830,7 @@ func (m *ucModel) build(d *Diagram, g *graph.Graph, cfg ucConfig, is *graph.Issu
 		g.Nodes = append(g.Nodes, n)
 	}
 	for i, n := range m.notes {
-		t, font := ucText(n.label)
+		t, font := d.labels().ucText(n.label)
 		g.Nodes = append(g.Nodes, &graph.Node{ID: "note-" + strconv.Itoa(i), Label: t, Shape: "note", Note: true, Style: fontStyle(font),
 			Wrap: w.width(wrap, n.label.markdown), MinWidth: scaleWrap(d.Kind, "", cfg.minWidth+20)})
 	}
@@ -848,7 +848,7 @@ func (m *ucModel) build(d *Diagram, g *graph.Graph, cfg ucConfig, is *graph.Issu
 	}
 	for _, id := range m.byFirst(slices.Collect(maps.Keys(m.boundaries))) {
 		b := m.boundaries[id]
-		t, font := ucText(ucLabel{text: b.label, markdown: b.markdown})
+		t, font := d.labels().ucText(ucLabel{text: b.label, markdown: b.markdown})
 		st, err := style(m.elemClasses[id], m.elemStyles[id])
 		if err != nil {
 			return err
@@ -869,7 +869,7 @@ func (m *ucModel) build(d *Diagram, g *graph.Graph, cfg ucConfig, is *graph.Issu
 		nodeColors(colored, g.Clusters)
 	}
 	for _, e := range m.edges {
-		ge, err := m.edge(e, classes, addf)
+		ge, err := m.edge(d.labels(), e, classes, addf)
 		if err != nil {
 			return err
 		}
@@ -884,7 +884,7 @@ func (m *ucModel) build(d *Diagram, g *graph.Graph, cfg ucConfig, is *graph.Issu
 }
 
 // edge returns the edge of a relation.
-func (m *ucModel) edge(e *ucEdge, classes map[string]map[string]string, addf func(string, ...any) error) (*graph.Edge, error) {
+func (m *ucModel) edge(labels labelMode, e *ucEdge, classes map[string]map[string]string, addf func(string, ...any) error) (*graph.Edge, error) {
 	own, err := ucCSS(e.styles, addf)
 	if err != nil {
 		return nil, err
@@ -918,7 +918,7 @@ func (m *ucModel) edge(e *ucEdge, classes map[string]map[string]string, addf fun
 			ge.Tail = "cross"
 		}
 		if e.label != nil {
-			t, font := ucText(*e.label)
+			t, font := labels.ucText(*e.label)
 			ge.Label = t
 			for k, v := range fontStyle(font) {
 				if _, ok := st[k]; !ok {

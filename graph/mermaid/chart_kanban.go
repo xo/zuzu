@@ -85,7 +85,7 @@ func kanbanChart(c *chart) (map[string]any, bool, error) {
 	}
 	if len(k.columns) == 0 {
 		// Mermaid draws nothing for a kanban with no node.
-		return emptyChart("", ""), false, nil
+		return c.d.labels().emptyChart("", ""), false, nil
 	}
 	l := newKanbanLayout(k)
 	if l.err != nil {
@@ -233,7 +233,7 @@ func (k *kanban) statement(s string, l Line) (bool, error) {
 	if strings.TrimSpace(rest) != "" {
 		return true, c.errorf("the text %q after a node", strings.TrimSpace(rest))
 	}
-	n.label = kbLabel(n.label)
+	n.label = k.c.d.labels().kbLabel(n.label)
 	return true, k.add(n)
 }
 
@@ -297,10 +297,10 @@ func (k *kanban) data(n *kbNode, body string) error {
 		n.label = v
 	}
 	if v := m["assigned"]; v != "" {
-		n.assigned = styledLine(v)
+		n.assigned = k.c.d.labels().styledLine(v)
 	}
 	if v := m["ticket"]; v != "" {
-		n.ticket = styledLine(v)
+		n.ticket = k.c.d.labels().styledLine(v)
 	}
 	n.priority = m["priority"]
 	return nil
@@ -375,8 +375,8 @@ func kbDataEnd(s string) int {
 // kbLabel returns the text of a label of a kanban: br as a new line, the
 // entities read, and each line of a text over more lines trimmed, as in
 // Mermaid.
-func kbLabel(s string) string {
-	parts := splitMarked(markup(s, true))
+func (m labelMode) kbLabel(s string) string {
+	parts := splitMarked(m.markup(s, true))
 	for i, p := range parts {
 		parts[i] = trimMarked(p)
 	}

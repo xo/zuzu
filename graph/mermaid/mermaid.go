@@ -917,7 +917,7 @@ func Graph(d *Diagram, strict bool) (*graph.Graph, vega.Report, error) {
 		return g, report, err
 	}
 	familyStyle(g, d.face())
-	styleLabels(g)
+	d.labels().styleLabels(g)
 	sp := &graph.Issues{Strict: strict}
 	err = graphSpacing(d, g, sp)
 	if err == nil {

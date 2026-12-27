@@ -159,7 +159,7 @@ func newJSLayout(j *jsDiagram) *jsLayout {
 		down:  j.direction == "TB" || j.direction == "BT",
 		flip:  j.direction == "BT" || j.direction == "RL",
 	}
-	root := l.box(j.root, "$", styledLine(j.c.d.Title), 0, false)
+	root := l.box(j.root, "$", j.c.d.labels().styledLine(j.c.d.Title), 0, false)
 	l.measure()
 	l.place(root)
 	l.settle(root, 0)

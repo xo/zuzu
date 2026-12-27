@@ -115,11 +115,11 @@ func railroadChart(c *chart) (map[string]any, bool, error) {
 	}
 	if len(r.rules) == 0 {
 		// Mermaid draws an empty image for a grammar with no rule.
-		return emptyChart(title, ""), false, nil
+		return c.d.labels().emptyChart(title, ""), false, nil
 	}
 	spec := newRailroadLayout(r).spec()
 	if title != "" {
-		spec["title"] = map[string]any{"text": titleText(title), "anchor": "start"}
+		spec["title"] = map[string]any{"text": c.d.labels().titleText(title), "anchor": "start"}
 	}
 	return spec, false, nil
 }

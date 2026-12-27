@@ -271,6 +271,10 @@ func hint(k string, v any) bool {
 		return s == "dagre" || slices.Contains(elkLayouts, s)
 	case "elk":
 		return true
+	case markdownKey:
+		// Diagram.labels reads it.
+		_, ok := v.(bool)
+		return ok
 	}
 	return false
 }
@@ -330,6 +334,11 @@ func isGraph(kind string) bool {
 func accepted(kind, path string, v any) bool {
 	if inert(kind, path) || !strings.Contains(path, ".") && hint(path, v) {
 		return true
+	}
+	if path == themeSection(kind)+"."+markdownKey || path == configSection(kind)+"."+markdownKey {
+		// Diagram.labels reads it.
+		_, ok := v.(bool)
+		return ok
 	}
 	if path == configSection(kind)+".layout" {
 		// Mermaid 12.3 reads the layout of the section of the kind before
