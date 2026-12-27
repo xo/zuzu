@@ -45,7 +45,7 @@ const ArrowSymbolSize = theme.ArrowLength * theme.ArrowLength
 // paintKeys are the keys of a style of a node, an edge or a cluster that
 // a mark encodes, by the name of their field. category comes first, so
 // that a fill or a stroke wins over the color of the category.
-var paintKeys = []string{"category", "fill", "fillOpacity", "stroke", "strokeWidth", "strokeDash", "note", "solid"}
+var paintKeys = []string{"category", "fill", "fillOpacity", "stroke", "strokeWidth", "strokeDash", "note", "solid", "muted"}
 
 // textKeys are the keys of a style of a label.
 var textKeys = []string{"textColor", "fontSize", "fontWeight", "fontStyle"}
@@ -310,6 +310,9 @@ func Compile(g *Graph) (*vega.Spec, error) {
 		if n.Solid {
 			r["solid"] = true
 		}
+		if n.Muted {
+			r["muted"] = true
+		}
 		if n.Boxed {
 			r["boxed"] = true
 		}
@@ -563,6 +566,21 @@ func Compile(g *Graph) (*vega.Spec, error) {
 		layout["titleHTML"], layout["titleFontSize"] = g.TitleHTML, zlayout.TitleSize
 		html = true
 	}
+	if len(g.Legend) > 0 {
+		rows := make([]any, len(g.Legend))
+		for i, l := range g.Legend {
+			r := map[string]any{"label": l.Label}
+			style(r, l.Style)
+			delete(r, "strokeDash")
+			categories = categoryRow(r, l.Category, categories, false)
+			if l.Muted {
+				r["muted"] = true
+			}
+			add("legend", signature(r, paintKeys, "_paint"))
+			rows[i] = r
+		}
+		layout["legend"] = rows
+	}
 	transforms := []any{layout}
 	if media {
 		transforms = []any{map[string]any{"type": "zuzu.icon"}, layout}
@@ -594,8 +612,8 @@ func Compile(g *Graph) (*vega.Spec, error) {
 				categoryEncode(enc)
 				continue
 			}
-			if k == "note" || k == "solid" {
-				// A note and a solid node take a style, not a field.
+			if k == "note" || k == "solid" || k == "muted" {
+				// A note, a solid node and a muted node take a style, not a field.
 				continue
 			}
 			name := k
@@ -726,6 +744,9 @@ func Compile(g *Graph) (*vega.Spec, error) {
 		if slices.Contains(strings.Split(sig, ","), "note") {
 			styles = append(styles, theme.StyleNote)
 		}
+		if slices.Contains(strings.Split(sig, ","), "muted") {
+			styles = append(styles, theme.StyleNodeMuted)
+		}
 		m := mark("path", "layoutNodes", "_paint", sig, styles, map[string]any{
 			"x": field("x"), "y": field("y"), "path": field("path"),
 		}, nil)
@@ -837,6 +858,24 @@ func Compile(g *Graph) (*vega.Spec, error) {
 		marks = append(marks, mark("rect", "layoutFieldDecos", "_deco", sig, []string{StyleNodeLabel}, map[string]any{
 			"x": field("x"), "y": field("y"), "width": field("width"), "height": field("height"),
 		}, map[string]string{"textColor": "fill"}))
+	}
+	if len(g.Legend) > 0 {
+		data = append(data, filter("layoutLegend", "layout", "datum.kind === 'legend'"), filter("layoutLegendTitle", "layout", "datum.kind === 'legendTitle'"))
+		for _, sig := range paints["legend"] {
+			styles := []string{StyleNode}
+			if slices.Contains(strings.Split(sig, ","), "muted") {
+				styles = append(styles, theme.StyleNodeMuted)
+			}
+			marks = append(marks, mark("rect", "layoutLegend", "_paint", sig, styles, map[string]any{
+				"x": field("x"), "y": field("y"), "width": field("width"), "height": field("height"), "cornerRadius": map[string]any{"value": 2},
+			}, nil))
+		}
+		for _, l := range []struct{ from, style string }{{"layoutLegend", StyleEdgeLabel}, {"layoutLegendTitle", StyleClusterTitle}} {
+			marks = append(marks, map[string]any{"type": "text", "from": map[string]any{"data": l.from}, "style": []string{l.style}, "encode": map[string]any{"update": map[string]any{
+				"x": field("textX"), "y": field("textY"), "text": field("label"),
+				"align": map[string]any{"value": "left"}, "baseline": map[string]any{"value": "middle"},
+			}}})
+		}
 	}
 	marks = append(marks, mathMarks(&data, mathParts(g), g.Lanes && g.Direction == LR)...)
 	if !links {

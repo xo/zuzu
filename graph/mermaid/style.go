@@ -312,7 +312,7 @@ func graphSection(is *graph.Issues, kind, section string, v any, read ...string)
 func isGraph(kind string) bool {
 	switch kind {
 	case "flowchart", "graph", "flowchart-elk", "stateDiagram", "stateDiagram-v2",
-		"classDiagram", "classDiagram-v2", "erDiagram", "requirementDiagram", "agentflow-beta", "usecase-beta", "swimlane-beta":
+		"classDiagram", "classDiagram-v2", "erDiagram", "requirementDiagram", "agentflow-beta", "usecase-beta", "swimlane-beta", c4bKind:
 		return true
 	}
 	return false
@@ -379,7 +379,7 @@ func inert(kind, path string) bool {
 	case is("wrap"):
 		// Of the kinds that zuzu draws, only the sequence diagram and the
 		// C4 diagrams read wrap at the top level, which %%{wrap}%% sets.
-		return kind != "sequenceDiagram" && !strings.HasPrefix(kind, "C4")
+		return kind != "sequenceDiagram" && kind != c4bKind && !strings.HasPrefix(kind, "C4")
 	case is("flowchart.nodeSpacing", "flowchart.rankSpacing", "class.nodeSpacing", "class.rankSpacing"):
 		// Mermaid 12.3 lays out a state diagram and a class diagram with
 		// the spaces of the section state, as stateSpacing says, and not

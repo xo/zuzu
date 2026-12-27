@@ -63,6 +63,9 @@ type Graph struct {
 	// LaneEdges makes an edge between two lanes move its target to the next
 	// rank, as LayoutInput.LaneEdges says.
 	Lanes, LaneEdges bool
+	// Legend holds the rows of a legend under the diagram, at its left, or
+	// nil for none.
+	Legend []LegendRow
 	// LaneOrder orders the lanes, and LaneHops draws the hops of the
 	// routes of a layout in lanes, as the fields of LayoutInput of the same
 	// names say.
@@ -164,6 +167,9 @@ type Node struct {
 	// with its tint, such as the start of a state diagram, a fork bar or a
 	// junction point of a flowchart (D55).
 	Solid bool
+	// Muted says that the node draws in the neutral color of the theme,
+	// such as an external element of a C4 diagram.
+	Muted bool
 	// Runs are the parts of the label of a node in one font each, bold,
 	// italic or plain, such as the runs of a string of markdown of
 	// Mermaid, or nil for a label in one font. A run with the text "\n"
@@ -208,6 +214,15 @@ type Node struct {
 	// wins over it. After the last color of the scheme, the colors start
 	// again (D37).
 	Category int
+}
+
+// LegendRow is a row of the legend of a graph: a swatch and what it means.
+type LegendRow struct {
+	Label string
+	// Style, Category and Muted paint the swatch as those of a node do.
+	Style    map[string]string
+	Category int
+	Muted    bool
 }
 
 // Media is the icon or the image of a node (D31).

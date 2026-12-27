@@ -473,8 +473,7 @@ error with its line and column.
 zuzu reads Mermaid 12.3.0. The test fixtures compare zuzu with `mmdc` of
 mermaid-cli 12.2.0, which bundles Mermaid 12.3.0. zuzu also reads the
 syntax that Mermaid 13.0.0 adds to these kinds, as each section says.
-zuzu draws the kinds `json` and `yaml` of Mermaid 13. It does not read the
-kind `c4-beta` of Mermaid 13.
+zuzu draws the kinds `json`, `yaml` and `c4-beta` of Mermaid 13.
 
 Mermaid 13 draws many mistakes with a warning, such as a link to a name
 that nothing defines. zuzu keeps such a mistake as an error or an issue.
@@ -543,7 +542,8 @@ Mermaid 13. A second `---` right after the first one is the mark of a
 document of YAML when a third `---` ends the front matter.
 
 The front matter is YAML. zuzu reads maps by their indent, a map in
-braces, as `{curve: linear}`, and a value in quotes or plain. A value can
+braces, as `{curve: linear}`, and a value in quotes or plain. It reads a
+list only for the setting `c4beta.hideStereotypes`. A value can
 run over more lines, indented under its key, and a value in quotes runs to
 its closing quote. A block after `|` keeps its new lines, and a block
 after `>` joins its lines with spaces. A `-` or a `+` after either sets
@@ -587,6 +587,7 @@ takes the name that Mermaid gives to the kind:
 | `requirementDiagram` | `requirement` |
 | `stateDiagram`, `stateDiagram-v2` | `stateDiagram` |
 | `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment` | `c4` |
+| `c4-beta` | `c4beta` |
 | a keyword that ends in `-beta`, such as `xychart-beta` | the keyword without `-beta`, such as `xychart` |
 | `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` | `railroadEbnf`, `railroadAbnf`, `railroadPeg` |
 | any other keyword, such as `gantt` | the keyword |
@@ -1786,6 +1787,64 @@ Mermaid 12.3.0 draws no title of the front matter in a use case diagram,
 and zuzu draws it. zuzu reads `%%` after a statement as a comment, and
 Mermaid reads it as an error.
 `accTitle` and `accDescr` join into the description of the Vega spec.
+
+### C4 diagram of Mermaid 13
+
+The keyword is `c4-beta`, and the kind of the diagram can follow it:
+`context`, `container`, `component`, `dynamic` or `deployment`. The
+default is `context`. This syntax is new in Mermaid 13. The older keywords,
+such as `C4Context`, have [a section of their own](#c4). zuzu reads
+`c4-beta` into a graph, and lays it out with the layouts of a flowchart.
+
+| Part | Example |
+| --- | --- |
+| an element | `container api "API" "Serves orders" "Go"`, with an id, a name, a description and a technology |
+| an element that holds others | `softwareSystem shop "Shop" {`, then its elements, then `}` on a line of its own |
+| the instances of a deployment node | `deploymentNode web "Web" "" "Linux" instances "3"` |
+| a relation | `user --> api : "Places orders" "HTTPS"`, with a description and a technology |
+| a step of a `dynamic` diagram | `1: user --> api : "Signs in"` |
+| a tag of an element or of a relation | `person user "User" :::external` |
+| a style of a tag or of a kind | `style external fill:#eee, stroke:#999, line:dashed` |
+| the direction | `direction LR`, or `TB`, `BT` or `RL`. The default is `TB` |
+| the legend | `legend off`. The default is `on` |
+| the title | `title Orders` |
+| the description | `accTitle:`, `accDescr:` and `accDescr { }` |
+
+The kinds of elements are `person`, `softwareSystem`, `container`,
+`component`, `group`, `deploymentNode` and `infrastructureNode`. Each
+statement stands on one line. A text is in double or single quotes, a
+backslash keeps the character after it, and `\n` starts a new line. The
+arrows are `-->`, `<--`, `<-->` and `---`. A relation can come before its
+elements, and it can end at an element that holds others.
+
+A style takes the keys `fill`, `stroke` and `color` with a color, `line`
+with `solid`, `dashed` or `dotted`, and `shape` with `cylinder`. The style
+of a tag wins over the style of a kind.
+
+These are issues, and Mermaid 13 draws a warning for each: another key or
+value of a style, a technology of a person or of a software system, the
+instances of an element that is not a deployment node, and a step in a
+diagram that is not `dynamic`. A relation to an id that no element has, an
+id that two elements have, and an id that is a keyword of a statement, such
+as `title` or `style`, are errors, as in Mermaid.
+
+zuzu reads these settings: `diagramPadding`, `showStereotypes`,
+`hideStereotypes` and `personWrappingWidth` of the section `c4beta`, and
+`width`, `c4ShapePadding` and `wrap` of the section `c4`, which set the
+width at which a label wraps. Each other setting of the section `c4` is
+for the older keywords and changes nothing, with no issue.
+
+The look is the look of zuzu. An element shows its name in bold, its type
+with its technology, and its description. A person draws as a figure, and
+every other element as a box with round corners. A person, a software
+system, a container, a component and an infrastructure node take the first
+five colors of the category scheme. An element with the tag `external`
+takes the neutral color, as in the older C4 diagrams. An element that holds
+others draws as a panel with a dashed outline, and a deployment node as a
+panel with a solid one. The legend is under the diagram, at its left. It
+shows each kind of element that the diagram has, and each tag whose style
+sets a fill or a stroke. The rows of a legend are in the field `Legend` of
+`graph.Graph`.
 
 ### Swimlane diagram
 
@@ -4237,7 +4296,7 @@ children stand in the order that keeps the lines apart.
 
 zuzu draws the flowchart, the swimlane diagram, the state diagram, the class diagram, the entity
 relationship diagram, the requirement diagram, the agentflow diagram, the use case
-diagram, and
+diagram, the C4 diagram of the kind `c4-beta`, and
 the charts above, which hold the sequence diagram, the mindmap, the
 architecture diagram, the git graph, the block diagram, the timeline,
 the five kinds of C4 diagram, the ishikawa diagram, the Cynefin diagram,

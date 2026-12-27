@@ -400,6 +400,8 @@ func configSection(kind string) string {
 		return "railroadAbnf"
 	case rrPEG:
 		return "railroadPeg"
+	case c4bKind:
+		return "c4beta"
 	case "yaml", "yaml-beta":
 		// A YAML diagram is a JSON diagram in another syntax.
 		return "json"
@@ -443,7 +445,7 @@ func commentAt(kind, t string) int {
 		return -1
 	}
 	switch kind {
-	case "sequenceDiagram", "gantt", "journey", "mindmap":
+	case "sequenceDiagram", "gantt", "journey", "mindmap", c4bKind:
 		return -1
 	case "stateDiagram", "stateDiagram-v2", "classDiagram", "classDiagram-v2", "zenuml":
 		if strings.Contains(t[:c], ":") {
@@ -582,6 +584,9 @@ func yamlMap(lines []string, first int) (map[string]any, map[string]int, []unrea
 		case yamlBlockHeader(v):
 			cur[k] = yamlBlock(v, indent, under)
 			i = end - 1
+		case path == yamlListKey && (strings.HasPrefix(v, "[") || v == "" && yamlList(under)):
+			cur[k] = yamlStrings(v, under)
+			i = end - 1
 		case v == "" && yamlList(under):
 			skipped = append(skipped, unread{at, "the list of YAML under " + path})
 			i = end - 1
@@ -654,6 +659,28 @@ func yamlOpenQuote(v string) bool {
 // alone, or a hyphen and a space.
 func yamlItem(t string) bool {
 	return t == "-" || strings.HasPrefix(t, "- ")
+}
+
+// yamlListKey is the one setting that zuzu reads as a list of words.
+const yamlListKey = "config.c4beta.hideStereotypes"
+
+// yamlStrings returns the words of a list of YAML: the list in brackets
+// that starts with v and goes on in under, or an item on each line of
+// under.
+func yamlStrings(v string, under []string) []any {
+	parts := under
+	if v != "" {
+		s := yamlComment(v + " " + yamlPlain(under))
+		parts = strings.Split(strings.Trim(strings.TrimSpace(s), "[]"), ",")
+	}
+	out := []any{}
+	for _, p := range parts {
+		p = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(yamlComment(p)), "- "))
+		if p = strings.Trim(p, `"'`); p != "" && p[0] != '#' {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // yamlList reports whether the first line under a key with no value is an
@@ -980,6 +1007,8 @@ func readGraph(d *Diagram, strict bool) (*graph.Graph, vega.Report, error) {
 		return agentflowGraph(d, strict)
 	case "usecase-beta":
 		return usecaseGraph(d, strict)
+	case c4bKind:
+		return c4betaGraph(d, strict)
 	default:
 		return nil, nil, fmt.Errorf("%s: %w", d.Kind, ErrKind)
 	}

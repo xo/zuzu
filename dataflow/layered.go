@@ -677,7 +677,12 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 		}
 		if runs, ok := r["runs"].([]any); ok && len(runs) > 0 && r["html"] == nil {
 			// A title in more than one style draws as a label of HTML.
-			r["html"] = runsHTML(runs, 0, func(string, string) float64 { return 0 })
+			// Its lines start at the left, as those of a plain title do.
+			src := runsHTML(runs, 0, func(string, string) float64 { return 0 })
+			if strings.Contains(src, runsBreak) {
+				src = strings.ReplaceAll(src, runsBreak, runsBreakLeft) + runsBreakLeft
+			}
+			r["html"] = src
 		}
 		if src, ok := r["html"].(string); ok && src != "" {
 			h, err := layHTML(src, sizeAt, sizeOf(r, "fontSize"))
@@ -736,8 +741,9 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 		out = append(out, o)
 		if h, ok := htmls[i]; ok {
 			x, y := np.X, np.Y
-			if medias[i] != nil && r["runs"] != nil {
-				// The label sits beside its icon or under its figure.
+			if r["runs"] != nil {
+				// The label sits where a label in one style does: in the
+				// body of its shape, beside its icon or under its figure.
 				x, y = expr.Number(o["textX"]), expr.Number(o["textY"])
 			}
 			out = append(out, h.rows(r, x, y, in.Nodes[i].Shape)...)
@@ -877,7 +883,40 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 		}
 		out = append(out, h.rows(Row{"key": "title"}, h.lay.Width/2, -h.lay.Height/2-8, "")...)
 	}
-	return out, nil
+	return append(out, legendRows(p, l.Height)...), nil
+}
+
+// The legend of a graph: the space over it, the height of a row, the size
+// of a swatch, and the space between a swatch and its text.
+const (
+	legendTop, legendRow     = 20.0, 17.0
+	legendSwatch, legendText = 10.0, 6.0
+)
+
+// legendRows returns the rows of the legend of the parameter legend, under
+// a layout of a height, at its left: a row of the kind legendTitle, and a
+// row of the kind legend for each entry, with the box of its swatch and
+// the place of its text.
+func legendRows(p *params, height float64) []Row {
+	v, _, err := p.raw("legend")
+	list, _ := v.([]any)
+	if err != nil || len(list) == 0 {
+		return nil
+	}
+	y := height + legendTop
+	out := []Row{{"kind": "legendTitle", "label": "Legend", "textX": 0.0, "textY": y}}
+	for _, e := range list {
+		m, ok := e.(map[string]any)
+		if !ok {
+			continue
+		}
+		y += legendRow
+		o := clone(m)
+		o["kind"], o["x"], o["y"], o["width"], o["height"] = "legend", 0.0, y-legendSwatch/2, legendSwatch, legendSwatch
+		o["textX"], o["textY"] = legendSwatch+legendText, y
+		out = append(out, o)
+	}
+	return out
 }
 
 // colorLines draws an edge of more than one color, whose row lists its

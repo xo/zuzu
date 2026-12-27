@@ -494,6 +494,13 @@ var runTags = []struct{ key, tag string }{
 	{"bold", "B"}, {"italic", "I"}, {"underline", "U"}, {"strike", "S"}, {"sub", "SUB"}, {"sup", "SUP"},
 }
 
+// runsBreak ends a line of the runs of a label, which centers, and
+// runsBreakLeft a line that starts at the left.
+const (
+	runsBreak     = "<BR/>"
+	runsBreakLeft = `<BR ALIGN="LEFT"/>`
+)
+
 // runsHTML returns the source of a label of HTML that draws the runs of a
 // label in their styles, such as a string of markdown of Mermaid, with a
 // line break where the words pass the width limit, or where a run "\n"
@@ -552,7 +559,7 @@ func runsHTML(runs []any, limit float64, width func(text, weight string) float64
 	for i, line := range lines {
 		if i > 0 {
 			end()
-			b.WriteString("<BR/>")
+			b.WriteString(runsBreak)
 		}
 		used := 0.0
 		for j, word := range line {
@@ -569,7 +576,7 @@ func runsHTML(runs []any, limit float64, width func(text, weight string) float64
 				used = w
 			case limit > 0 && used+space+w > limit:
 				end()
-				b.WriteString("<BR/>")
+				b.WriteString(runsBreak)
 				used = w
 			default:
 				if !lined || !slices.Equal(open, word[0].tags) {
