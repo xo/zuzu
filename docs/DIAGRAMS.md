@@ -474,7 +474,7 @@ zuzu reads Mermaid 12.3.0. The test fixtures compare zuzu with `mmdc` of
 mermaid-cli 12.2.0, which bundles Mermaid 12.3.0. zuzu also reads the
 syntax that Mermaid 13.0.0 adds to these kinds, as each section says.
 zuzu draws the kinds `json` and `yaml` of Mermaid 13. It does not read the
-kind `c4-beta` of Mermaid 13, or a diagram inside a diagram.
+kind `c4-beta` of Mermaid 13.
 
 Mermaid 13 draws many mistakes with a warning, such as a link to a name
 that nothing defines. zuzu keeps such a mistake as an error or an issue.
@@ -1112,6 +1112,51 @@ writes a URL from outside into its SVG. `w` and `h` give the size, the size
 of the image by default, and `constraint: on` keeps its aspect.
 
 The packs and the icon loader are in `docs/API.md`, under "Icons".
+
+### A diagram inside a node
+
+In Mermaid 13, a node of a flowchart or a state of a state diagram can hold
+a whole diagram of any kind that zuzu draws (D68):
+
+```
+flowchart LR
+  Start --> login
+  mermaid login["Login flow"] {
+    sequenceDiagram
+      User->>Server: credentials
+  }
+  login --> Dashboard
+```
+
+| Part | What it does |
+| --- | --- |
+| `mermaid login["Login flow"] {` at the start of a line, with nothing after the brace | opens the diagram of the node `login`. The title in quotes is optional |
+| a line that starts with `}` | closes it. As in Mermaid, a line that ends with `{` opens a level and a line that starts with `}` closes one. A brace in quotes or in a comment does not count |
+| `login@{ view: collapsed }` before it or after it | folds the diagram: the node draws small, with its title and the first word of the diagram. zuzu does not read a folded diagram, so its kind can be unknown |
+| `class`, `classDef` and `style` | paint the frame. The panel inside the frame keeps the color of the background |
+
+The node is a frame with a band for the title, and a panel in the color of
+the background, on which the inner diagram draws at its natural size. An
+edge ends at the frame. An inner flowchart or state diagram can hold
+diagrams of its own, up to 4 levels deep. A flowchart inside a subgraph and
+a state inside a composite state can hold one too.
+
+The indent that all the lines of an inner diagram share does not count. An
+error or an issue in it gives its line in the whole source. An id of a
+diagram that another diagram, node, subgraph or state of the same source
+also defines is an error. A state diagram reads `@{ }` only on the id of a
+diagram, and only with `view`.
+
+An inner diagram takes the config of the outer one: its theme, its look, its
+layout and the sections of the kinds. Its own front matter and directives
+can change the sections of the kinds, such as `sequence`. Any other key
+there is an issue, and so are `theme`, `look` and `layout` in a section. The
+fonts, the mode, the scheme, the icons and the time of a render reach each
+diagram.
+
+A swimlane diagram, an agentflow diagram and the other kinds do not hold a
+diagram, as in Mermaid. "Diagrams inside a node" in [`API.md`](API.md) says
+how the spec holds each one.
 
 ### State diagram
 
@@ -4349,4 +4394,4 @@ size of its title, `titleWidth` and `titleHeight`, for the tab. A color
 that the source gives replaces the color of the theme. A node with an
 opaque fill from the source and no color of text takes the text color of
 the light theme or of the dark theme, whichever reads on the fill. The styles are in
-`theme/config.go`, from `zuzu.node` to `zuzu.band`.
+`theme/config.go`, from `zuzu.node` to `zuzu.diagram`.

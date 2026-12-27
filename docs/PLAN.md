@@ -1019,6 +1019,10 @@ icon or an image as a URL of data, which the SVG writer writes once in its
 definitions. The direct renderer draws a PNG, a JPEG and an SVG. Four packs
 are bundled under `icons/`.
 
+A node of a flowchart or of a state diagram can hold a whole diagram (D68).
+The spec keeps the inner spec in `zuzu.diagrams`, and a render draws it
+first and joins its scene to the outer scene.
+
 The test module checks fixtures of DOT and of Mermaid against `dot -Tjson0`
 and `mmdc`, and every bundled icon against `@iconify/utils`. On 2026-11-12
 it holds 53 fixtures of DOT and 85 of Mermaid: flowcharts, and state, class,

@@ -114,6 +114,8 @@ type SharedOption interface {
 
 // options are the settings of Parse.
 type options struct {
+	// depth is the depth of a diagram inside a node (D68).
+	depth   int
 	dialect Dialect
 	strict  bool
 	funcs   map[string]expr.Func
@@ -225,6 +227,9 @@ type Chart struct {
 	// laid holds what a kind of Mermaid that lays out when it parses
 	// measured its labels with, or nil for another chart (D62).
 	laid *laidOut
+	// diagrams holds the whole diagrams inside the nodes of a diagram, by
+	// their keys in zuzu.diagrams of the config of the spec (D68).
+	diagrams map[string]*Chart
 }
 
 // Parse reads a Vega or a Vega-Lite spec, or a diagram of DOT or Mermaid
@@ -291,7 +296,11 @@ func FromVega(spec *vega.Spec, opts ...Option) (*Chart, Report, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return &Chart{spec: cp, opts: o}, nil, nil
+	c := &Chart{spec: cp, opts: o}
+	if err := c.readDiagrams(); err != nil {
+		return nil, nil, err
+	}
+	return c, nil, nil
 }
 
 // FromVegaLite takes a Vega-Lite spec that a program built as Go values,
@@ -397,6 +406,9 @@ type renderOptions struct {
 	// zeroLabel is the setting of WithZeroLabel, or nil when no option set
 	// it (D66).
 	zeroLabel *bool
+	// inner says that the render draws a diagram inside a node of another
+	// (D68).
+	inner bool
 }
 
 // WithScale draws the image of Image at a scale, as a ratio of device
@@ -519,67 +531,9 @@ type View struct {
 
 // NewView runs the spec and keeps its state.
 func (c *Chart) NewView(ctx context.Context, opts ...RenderOption) (*View, Report, error) {
-	rt, err := newRuntime(ctx, c, opts)
+	rt, s, report, err := c.run(ctx, opts)
 	if err != nil {
-		return nil, nil, err
-	}
-	s, err := rt.render()
-	if err != nil {
-		return nil, rt.report, err
-	}
-	if rt.fitW > 0 || rt.fitH > 0 {
-		// The autosize fit renders again with the plot area that leaves
-		// room for the guides inside the size of the spec, as Vega does.
-		w, err := rt.root.signal("width")
-		if err != nil {
-			return nil, rt.report, err
-		}
-		h, err := rt.root.signal("height")
-		if err != nil {
-			return nil, rt.report, err
-		}
-		fw, fh := number(w, 0), number(h, 0)
-		if rt.fitW > 0 {
-			fw = rt.fitW
-		}
-		if rt.fitH > 0 {
-			fh = rt.fitH
-		}
-		wantW, wantH := rt.wantW, rt.wantH
-		// The guides of a smaller plot can take another size, so a render
-		// that misses the size corrects the plot again, twice at most. A
-		// correction that does not bring the canvas nearer to the size
-		// stops, and the render that came nearest stays.
-		var best *runtime
-		var bestScene *scene.Scene
-		bestMiss := math.Inf(1)
-		for range 3 {
-			again, err := newRuntime(ctx, c, append(slices.Clone(opts), WithSize(fw, fh)))
-			if err != nil {
-				return nil, nil, err
-			}
-			got, err := again.render()
-			if err != nil {
-				return nil, again.report, err
-			}
-			dw, dh := 0.0, 0.0
-			if wantW > 0 {
-				dw = wantW - again.fitCanvasW
-			}
-			if wantH > 0 {
-				dh = wantH - again.fitCanvasH
-			}
-			miss := math.Abs(dw) + math.Abs(dh)
-			if miss >= bestMiss {
-				break
-			}
-			best, bestScene, bestMiss = again, got, miss
-			if (math.Abs(dw) < 1 && math.Abs(dh) < 1) || (wantW > 0 && fw+dw <= 0) || (wantH > 0 && fh+dh <= 0) {
-				break
-			}
-			fw, fh = fw+dw, fh+dh
-		}
-		rt, s = best, bestScene
+		return nil, report, err
 	}
 	rt.sketch(s)
 	fit(s, rt.sizeW, rt.sizeH)
@@ -702,6 +656,74 @@ func (c *Chart) Image(ctx context.Context, opts ...RenderOption) (*image.RGBA, R
 		return nil, report, fmt.Errorf("drawing the image: %w", err)
 	}
 	return img, report, nil
+}
+
+// run runs the spec and builds its scene, before the look drawn by hand
+// and the fit to a size.
+func (c *Chart) run(ctx context.Context, opts []RenderOption) (*runtime, *scene.Scene, Report, error) {
+	rt, err := newRuntime(ctx, c, opts)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	s, err := rt.render()
+	if err != nil {
+		return nil, nil, rt.report, err
+	}
+	if rt.fitW > 0 || rt.fitH > 0 {
+		// The autosize fit renders again with the plot area that leaves
+		// room for the guides inside the size of the spec, as Vega does.
+		w, err := rt.root.signal("width")
+		if err != nil {
+			return nil, nil, rt.report, err
+		}
+		h, err := rt.root.signal("height")
+		if err != nil {
+			return nil, nil, rt.report, err
+		}
+		fw, fh := number(w, 0), number(h, 0)
+		if rt.fitW > 0 {
+			fw = rt.fitW
+		}
+		if rt.fitH > 0 {
+			fh = rt.fitH
+		}
+		wantW, wantH := rt.wantW, rt.wantH
+		// The guides of a smaller plot can take another size, so a render
+		// that misses the size corrects the plot again, twice at most. A
+		// correction that does not bring the canvas nearer to the size
+		// stops, and the render that came nearest stays.
+		var best *runtime
+		var bestScene *scene.Scene
+		bestMiss := math.Inf(1)
+		for range 3 {
+			again, err := newRuntime(ctx, c, append(slices.Clone(opts), WithSize(fw, fh)))
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			got, err := again.render()
+			if err != nil {
+				return nil, nil, again.report, err
+			}
+			dw, dh := 0.0, 0.0
+			if wantW > 0 {
+				dw = wantW - again.fitCanvasW
+			}
+			if wantH > 0 {
+				dh = wantH - again.fitCanvasH
+			}
+			miss := math.Abs(dw) + math.Abs(dh)
+			if miss >= bestMiss {
+				break
+			}
+			best, bestScene, bestMiss = again, got, miss
+			if (math.Abs(dw) < 1 && math.Abs(dh) < 1) || (wantW > 0 && fw+dw <= 0) || (wantH > 0 && fh+dh <= 0) {
+				break
+			}
+			fw, fh = fw+dw, fh+dh
+		}
+		rt, s = best, bestScene
+	}
+	return rt, s, rt.report, nil
 }
 
 // okageFonts returns the options that give okage the fonts of a render, and

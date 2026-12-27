@@ -214,6 +214,10 @@ type Node struct {
 type Media struct {
 	// Icon names an icon, as pack:name, and Image the URL of an image.
 	Icon, Image string
+	// Diagram is the key of a whole diagram in the map zuzu.diagrams of the
+	// config of the spec, which draws in a panel under the label, inside
+	// the shape of the node (D68).
+	Diagram string
 	// Path is a figure that zuzu draws in the place of an icon, such as
 	// an actor of a use case diagram: the path data of SVG around 0, 0,
 	// inside Width and Height. It takes the paint of its node.

@@ -217,6 +217,7 @@ func (s *scope) buildMark(m *vega.Mark, path string) (*scene.Mark, error) {
 			if err != nil {
 				return nil, err
 			}
+			marks = append(marks, s.rt.innerDiagram(states[i])...)
 			it.Items = marks
 		}
 	}

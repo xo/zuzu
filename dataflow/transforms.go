@@ -34,6 +34,7 @@ var transforms = map[string]transformFunc{
 	"zuzu.layered":      layoutWith(graph.Layered()),
 	"zuzu.dagre":        layoutWith(graph.Dagre()),
 	"zuzu.icon":         iconOf,
+	"zuzu.diagram":      diagramOf,
 	"label":             label,
 	"geojson":           geojson,
 	"geopath":           geopath,

@@ -122,6 +122,14 @@ const (
 	StyleIconStroke   = "zuzu.icon.stroke"
 	StyleGuide        = "zuzu.guide"
 	StyleBand         = "zuzu.band"
+	// StyleDiagram is the style of the panel under a whole diagram that a
+	// node holds, in the color of the background (D68).
+	StyleDiagram = "zuzu.diagram"
+	// Diagram is the property of a group that draws a whole diagram inside
+	// it, by its key in the map ConfigDiagrams of the config, which holds
+	// the spec of each (D68).
+	Diagram        = "zuzu.diagram"
+	ConfigDiagrams = "zuzu.diagrams"
 	// StyleTextOnColor is the style of a text that sits on a colored fill,
 	// such as the name of a leaf of a treemap. Its property TextOnColor
 	// gives it the text of the light mode or the text of the dark mode,
@@ -224,6 +232,7 @@ func (t Theme) Config() map[string]any {
 			StyleIcon:         map[string]any{"fill": c},
 			StyleIconStroke:   map[string]any{"stroke": c, "strokeCap": "round", "strokeJoin": "round"},
 			StyleGuide:        map[string]any{"stroke": t.Axis, "strokeWidth": 1.25, "strokeCap": "round", "strokeJoin": "round"},
+			StyleDiagram:      map[string]any{"fill": t.Background, "cornerRadius": 4.0},
 			StyleBand:         map[string]any{"fill": t.Text, "fillOpacity": BandOpacity},
 			StyleHalo:         map[string]any{"stroke": t.Background, "strokeWidth": 3.0, "strokeJoin": "round"},
 			// A text on a colored fill takes the text of the light or

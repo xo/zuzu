@@ -281,6 +281,24 @@ is an issue. `theme.Markup` names the key.
 {"config": {"zuzu.markup": true}, "title": {"text": "H<sub>2</sub>O"}}
 ```
 
+### Diagrams inside a node
+
+The key `zuzu.diagrams` of the config of a spec is a map from a key to a
+whole spec of Vega (D68). `Parse` fills it from a diagram of Mermaid that
+holds a diagram inside a node, with the id of the node as the key, so the
+spec of a chart holds all that the chart draws. Each spec can hold specs of
+its own, up to 4 levels deep. `theme.ConfigDiagrams` names the key.
+
+A render draws each of them first, in the order of the keys, with the
+options of the render. `WithValues`, `WithResultSet` and `WithSize` reach
+only the outer spec. An inner spec draws with no background and no padding.
+Two parts of a spec read the map:
+
+| Part | What it does |
+| --- | --- |
+| the transform `zuzu.diagram` | reads the key in the field `diagram` of each row, and writes the size of the drawing in `mediaWidth` and `mediaHeight`. A key that the map does not hold is an error |
+| the property `zuzu.diagram` of a mark of the type `group` | draws the diagram of a key inside the group, with its top left corner at the place of the group |
+
 ### Looks
 
 A look changes the shapes and the font of a chart, and keeps the colors

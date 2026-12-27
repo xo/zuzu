@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/xo/zuzu/graph/mermaid"
 	"github.com/xo/zuzu/internal/shape"
 	"github.com/xo/zuzu/scene"
 	"github.com/xo/zuzu/text"
@@ -303,10 +304,10 @@ func withFamilies(list string, names []string) string {
 }
 
 // laidOut is what a kind of Mermaid that lays out when it parses, such as
-// a sequence or a pie, measured its labels with: its source, the font that
+// a sequence or a pie, measured its labels with: the reader of its source, the font that
 // measured them, and the set of WithFonts (D62).
 type laidOut struct {
-	src   []byte
+	read  func() (*mermaid.Diagram, error)
 	font  *text.Fallback
 	fonts *text.Set
 }
@@ -333,7 +334,7 @@ func (rt *runtime) relayout() error {
 	}
 	o := rt.chart.opts
 	o.font, o.lookFonts, o.fonts = font, nil, rt.fonts
-	c, _, err := parseDiagram(laid.src, Mermaid, o)
+	c, _, err := readMermaid(laid.read, o)
 	if err != nil {
 		return err
 	}

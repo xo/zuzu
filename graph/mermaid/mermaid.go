@@ -77,6 +77,14 @@ type Diagram struct {
 	// of a date that its format does not give from it (D38).
 	Now time.Time
 
+	// Blocks are the diagrams inside the nodes of a flowchart or of a
+	// state diagram, in the order of the source (D68).
+	Blocks []*Block
+
+	// depth is the depth of a diagram inside a node, or 0. inherit is the
+	// config that the blocks of a host take, with every section.
+	depth   int
+	inherit map[string]any
 	// unread holds the parts of the front matter that zuzu does not read,
 	// which Graph and Chart report.
 	unread []unread
@@ -100,6 +108,9 @@ type Line struct {
 	Text   string
 	N      int
 	Indent int
+
+	// block is the block that the line opens, or nil.
+	block *Block
 }
 
 // directive matches a directive, %%{init: {...}}%%, and wrapDirective the
@@ -111,9 +122,19 @@ var (
 
 // Read reads a source up to its kind.
 func Read(src string) (*Diagram, error) {
-	d := &Diagram{Config: map[string]any{}}
-	src = strings.ReplaceAll(src, "\r\n", "\n")
-	lines := strings.Split(src, "\n")
+	d, err := read(strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n"), 0, 0)
+	if err != nil {
+		return nil, err
+	}
+	d.share()
+	return d, nil
+}
+
+// read reads the lines of a source up to its kind, and changes them. base
+// is the number of lines of the whole source before the first, and depth
+// the depth of a diagram inside a node.
+func read(lines []string, base, depth int) (*Diagram, error) {
+	d := &Diagram{Config: map[string]any{}, depth: depth}
 	i := frontMatter(lines)
 	if i < len(lines) && strings.TrimSpace(lines[i]) == "---" {
 		// The line after the first --- can be the mark --- of a document
@@ -131,7 +152,7 @@ func Read(src string) (*Diagram, error) {
 		if j >= len(lines) {
 			return nil, fmt.Errorf("front matter with no end: %w", ErrSyntax)
 		}
-		fm, lineOf, skipped := yamlMap(lines[i+1:j], i+2)
+		fm, lineOf, skipped := yamlMap(lines[i+1:j], base+i+2)
 		d.unread = skipped
 		// Mermaid reads title, displayMode and config, and ignores every
 		// other key of the front matter. zuzu reads description too (D32).
@@ -172,6 +193,9 @@ func Read(src string) (*Diagram, error) {
 		for k := i; k <= j; k++ {
 			lines[k] = ""
 		}
+	}
+	if err := d.takeBlocks(lines, base); err != nil {
+		return nil, err
 	}
 	body := strings.Join(lines, "\n")
 	inits := map[string]any{}
@@ -220,7 +244,7 @@ func Read(src string) (*Diagram, error) {
 			if k := strings.ToLower(d.Kind); k == "ishikawa" || k == "ishikawa-beta" {
 				d.Kind = k
 			}
-			d.N = k + 1
+			d.N = base + k + 1
 			d.body = split[k:]
 			continue
 		}
@@ -238,7 +262,11 @@ func Read(src string) (*Diagram, error) {
 				indent += 3
 			}
 		}
-		d.Lines = append(d.Lines, Line{Text: t, N: k + 1, Indent: indent})
+		line := Line{Text: t, N: base + k + 1, Indent: indent}
+		if at := slices.IndexFunc(d.Blocks, func(b *Block) bool { return b.N == line.N }); at >= 0 {
+			line.block = d.Blocks[at]
+		}
+		d.Lines = append(d.Lines, line)
 	}
 	if d.Kind == "" {
 		return nil, fmt.Errorf("no kind of diagram: %w", ErrSyntax)

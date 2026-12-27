@@ -143,37 +143,55 @@ var mermaidKinds = map[string]bool{
 // parseDiagram reads a source of DOT or Mermaid and compiles it into a
 // chart.
 func parseDiagram(src []byte, d Dialect, o options) (*Chart, Report, error) {
-	var g *graph.Graph
-	var md *mermaid.Diagram
-	var report Report
-	var err error
-	switch d {
-	case DOT:
-		g, report, err = dot.Parse(string(src), o.strict)
-	default:
-		if md, err = mermaid.Read(string(src)); err != nil {
-			return nil, nil, err
-		}
-		md.Math, md.Emoji, md.Fonts, md.Now = o.math, o.emoji, o.fonts, o.now
-		md.Font = parseFont(md, o)
-		if mermaid.IsChart(md.Kind) {
-			c, report, err := mermaidChart(md, o)
-			if c != nil {
-				c.laid = &laidOut{src: src, font: md.Font, fonts: o.fonts}
-			}
-			return c, report, err
-		}
-		g, report, err = mermaid.Graph(md, o.strict)
+	if d != DOT {
+		return readMermaid(func() (*mermaid.Diagram, error) { return mermaid.Read(string(src)) }, o)
 	}
+	g, report, err := dot.Parse(string(src), o.strict)
 	if err != nil {
 		return nil, report, err
 	}
+	return graphChart(g, nil, report, o)
+}
+
+// readMermaid compiles a diagram of Mermaid into a chart. read reads its
+// source up to its kind: a whole source, or a diagram inside a node (D68).
+func readMermaid(read func() (*mermaid.Diagram, error), o options) (*Chart, Report, error) {
+	md, err := read()
+	if err != nil {
+		return nil, nil, err
+	}
+	md.Math, md.Emoji, md.Fonts, md.Now = o.math, o.emoji, o.fonts, o.now
+	md.Font = parseFont(md, o)
+	if mermaid.IsChart(md.Kind) {
+		c, report, err := mermaidChart(md, o)
+		if c != nil {
+			c.laid = &laidOut{read: read, font: md.Font, fonts: o.fonts}
+		}
+		return c, report, err
+	}
+	g, report, err := mermaid.Graph(md, o.strict)
+	if err != nil {
+		return nil, report, err
+	}
+	return graphChart(g, md, report, o)
+}
+
+// graphChart compiles a graph into a chart. md is its source of Mermaid,
+// or nil for a graph of DOT, and report the report of its reader.
+func graphChart(g *graph.Graph, md *mermaid.Diagram, report Report, o options) (*Chart, Report, error) {
 	spec, err := graph.Compile(g)
 	if err != nil {
 		return nil, report, err
 	}
+	var inner map[string]*Chart
 	if md != nil {
 		addLook(spec, md)
+		var more Report
+		inner, more, err = compileBlocks(spec, md, o)
+		report = addIssues(report, more)
+		if err != nil {
+			return nil, report, err
+		}
 	}
 	c, _, err := FromVega(spec)
 	if err != nil {
@@ -182,6 +200,8 @@ func parseDiagram(src []byte, d Dialect, o options) (*Chart, Report, error) {
 	c.opts = o
 	c.report = report
 	c.diagram = true
+	// The diagrams inside the nodes keep how they laid out their labels.
+	c.diagrams = inner
 	return c, report, nil
 }
 

@@ -413,7 +413,13 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 				// A label wraps beside an icon in the line, so the icon
 				// takes a part of the width.
 				limit := expr.Number(r["wrap"])
-				if m, ok := mediaOf(r, padding); ok && m.inline {
+				m, ok := mediaOf(r, padding)
+				if ok && m.diagram {
+					// The title of a diagram wraps at the width of the
+					// drawing, when that is wider.
+					limit = math.Max(limit, m.w)
+				}
+				if ok && m.inline {
 					limit = math.Max(limit-m.w-4, 1)
 				}
 				var ls []any
@@ -440,10 +446,16 @@ func layered(p *params, rows []Row, engine graph.Engine) ([]Row, error) {
 		if m, ok := mediaOf(r, padding); ok {
 			medias[i] = m
 			m.tw, m.th = measureLabel()
-			if m.inline {
+			switch {
+			case m.diagram:
+				n.Width, n.Height = math.Max(m.fw, m.tw+2*padding), m.fh
+				if m.tw > 0 {
+					n.Height += m.th + 2*diagramTitle - diagramFrame
+				}
+			case m.inline:
 				// The icon in the line is a part of the label.
 				n.Width, n.Height = graph.NodeSize(kind, math.Max(m.tw+m.w+4, minLabel), math.Max(m.th, m.h), padding)
-			} else {
+			default:
 				n.Shape = "rect"
 				n.Width, n.Height = math.Max(m.fw, m.tw), m.fh
 				if m.tw > 0 {
@@ -925,13 +937,27 @@ type media struct {
 	w, h, fw, fh, tw, th float64
 	form, pos            string
 	inline               bool
+	// diagram says that the media is a whole diagram.
+	diagram bool
 }
+
+// A whole diagram in a node draws on a panel that is diagramInset wider
+// than the drawing on each side, and the shape of the node is a frame of
+// diagramFrame around the panel. A label draws over the panel, with
+// diagramTitle above it and below it (D68).
+const (
+	diagramFrame, diagramInset = 6.0, 10.0
+	diagramTitle               = 6.0
+)
 
 // mediaOf returns the media of a row of a node, or false for none.
 func mediaOf(r Row, padding float64) (*media, bool) {
 	w, h := expr.Number(r["mediaWidth"]), expr.Number(r["mediaHeight"])
 	if !(w > 0) || !(h > 0) {
 		return nil, false
+	}
+	if strOf(r["diagram"]) != "" {
+		return &media{w: w, h: h, fw: w + 2*(diagramFrame+diagramInset), fh: h + 2*(diagramFrame+diagramInset), diagram: true}, true
 	}
 	m := &media{w: w, h: h, fw: w, fh: h, form: strOf(r["iconForm"]), pos: strOf(r["iconPos"])}
 	m.inline, _ = r["iconInline"].(bool)
@@ -953,6 +979,20 @@ func mediaOf(r Row, padding float64) (*media, bool) {
 // the form around the icon.
 func (m *media) place(o Row, np graph.NodePlace) {
 	x, y := np.X, np.Y
+	if m.diagram {
+		// The panel fills the node under the label, and the drawing sits in
+		// the middle of the panel.
+		top := y - np.Height/2 + diagramFrame
+		if m.tw > 0 {
+			o["textY"] = y - np.Height/2 + diagramTitle + m.th/2
+			top = y - np.Height/2 + 2*diagramTitle + m.th
+		}
+		o["panelLeft"], o["panelTop"] = x-np.Width/2+diagramFrame, top
+		w, h := np.Width-2*diagramFrame, y+np.Height/2-diagramFrame-top
+		o["panelWidth"], o["panelHeight"] = w, h
+		o["mediaLeft"], o["mediaTop"] = x-m.w/2, top+(h-m.h)/2
+		return
+	}
 	if m.inline {
 		left := x - (m.w+4+m.tw)/2
 		o["mediaX"], o["mediaY"] = left+m.w/2, y

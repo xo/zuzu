@@ -233,6 +233,18 @@ func (s *stateDiagram) parse() error {
 	for i := 0; i < len(lines); i++ {
 		s.line = lines[i].N
 		t := lines[i].Text
+		if b := lines[i].block; b != nil {
+			if s.ref(b.ID) == nil {
+				return s.errorf("the diagram %s and a composite state with the same id", b.ID)
+			}
+			continue
+		}
+		if m := stateViewRE.FindStringSubmatch(t); m != nil {
+			if err := s.view(m[1], m[2]); err != nil {
+				return err
+			}
+			continue
+		}
 		switch {
 		case accRE.MatchString(t):
 			text, n, ok := ganttAccText(lines, i)
@@ -258,6 +270,23 @@ func (s *stateDiagram) parse() error {
 		return fmt.Errorf("the composite state %s has no end brace: %w", s.top().name, ErrSyntax)
 	}
 	return s.finish()
+}
+
+// stateViewRE matches id@{ ... }, which folds a diagram in a state.
+var stateViewRE = regexp.MustCompile(`^([^\s"@]+)@\{(.*)\}$`)
+
+// view reads id@{ view: collapsed }, which folds the diagram in a state
+// (D68). As in Mermaid 13, a state diagram reads no other property and no
+// other id.
+func (s *stateDiagram) view(id, body string) error {
+	i := slices.IndexFunc(s.d.Blocks, func(b *Block) bool { return b.ID == id })
+	m := inlineMap(body)
+	v, ok := m["view"]
+	if i < 0 || !ok || len(m) != 1 {
+		return s.errorf("the properties of %s, which can only fold a diagram in a state", id)
+	}
+	s.d.Blocks[i].Folded = v == "collapsed"
+	return nil
 }
 
 // braces joins a line that starts with state to a brace at the start of
@@ -681,6 +710,15 @@ func (s *stateDiagram) finish() error {
 			n.Stack = true
 		}
 	}
+	for _, b := range s.d.Blocks {
+		st := s.states[b.ID]
+		if st == nil || st.kind != "" {
+			return fmt.Errorf("line %d: the diagram %s and another state with the same id: %w", b.N, b.ID, ErrSyntax)
+		}
+		if err := b.draw(st.node, "rounded"); err != nil {
+			return err
+		}
+	}
 	for _, c := range s.g.Clusters {
 		if d := s.descs[c.ID]; len(d) > 0 {
 			c.Label = strings.Join(d, "\n")
@@ -695,7 +733,7 @@ func (s *stateDiagram) finish() error {
 		// wide, as in Mermaid 12.3. A start, an end, a choice, a fork and
 		// a join have a size of their own, and a state with more
 		// descriptions keeps the width of its fields.
-		if !(n.Width > 0) && len(n.Fields) == 0 {
+		if !(n.Width > 0) && len(n.Fields) == 0 && n.Media == nil {
 			n.MinLabelWidth = s.minLabel
 		}
 	}

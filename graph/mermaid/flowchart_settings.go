@@ -43,7 +43,7 @@ func (f *flowchart) minNodeWidth() (float64, error) {
 // small circle, and a node with an icon or an image outside the line of
 // its label.
 func minLabelOf(n *graph.Node) bool {
-	if n.Width > 0 && n.Height > 0 || n.Media != nil && !n.Media.Inline {
+	if n.Width > 0 && n.Height > 0 || len(n.Fields) > 0 || n.Media != nil && !n.Media.Inline {
 		return false
 	}
 	switch kind, _ := graph.ShapeOf(n.Shape); kind {

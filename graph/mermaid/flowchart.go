@@ -232,6 +232,15 @@ func (f *flowchart) parse() error {
 	lines = joinProps(lines)
 	for _, l := range joinPipes(joinOpen(tagQuotesIn(lines), `"`)) {
 		f.line = l.N
+		if l.block != nil {
+			// A block makes the node of its id.
+			if f.pending != nil {
+				return fmt.Errorf("line %d: a link with no node after it: %w", f.line, ErrSyntax)
+			}
+			f.cont = nil
+			f.node(l.block.ID)
+			continue
+		}
 		var sts []string
 		for _, st := range statements(l.Text) {
 			if st = strings.TrimSpace(st); st != "" {
@@ -1302,6 +1311,9 @@ func (f *flowchart) finish() error {
 	for _, c := range f.g.Clusters {
 		c.Algorithm = f.algorithms[c.ID]
 	}
+	if err := f.drawBlocks(); err != nil {
+		return err
+	}
 	if err := f.collapse(); err != nil {
 		return err
 	}
@@ -1359,6 +1371,22 @@ func (f *flowchart) nodeAnimation() error {
 			}
 		}
 		delete(f.classes[c], "animation")
+	}
+	return nil
+}
+
+// drawBlocks draws the node of each diagram inside the flowchart, open or
+// folded with @{ view: collapsed } (D68).
+func (f *flowchart) drawBlocks() error {
+	for _, b := range f.d.Blocks {
+		if f.isCluster(b.ID) {
+			return fmt.Errorf("line %d: the diagram %s and a subgraph with the same id: %w", b.N, b.ID, ErrSyntax)
+		}
+		_, b.Folded = f.collapsed[b.ID]
+		delete(f.collapsed, b.ID)
+		if err := b.draw(f.nodes[b.ID], "rect"); err != nil {
+			return err
+		}
 	}
 	return nil
 }

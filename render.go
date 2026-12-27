@@ -70,6 +70,13 @@ func (rt *runtime) render() (*scene.Scene, error) {
 		return nil, err
 	}
 	w, h, pad := number(wv, 0), number(hv, 0), readPadding(pv)
+	if rt.opts.inner {
+		// The node around a diagram gives it its space.
+		pad = padding{}
+	}
+	if err := rt.drawDiagrams(); err != nil {
+		return nil, err
+	}
 	item := &scene.Item{Width: w, Height: h}
 	s.item = item
 	// dx and dy are the x and the y that the encode of the spec gives the
@@ -205,6 +212,11 @@ func (rt *runtime) render() (*scene.Scene, error) {
 		// The licenses of the icons that the scene draws ask for these
 		// credits (D31).
 		Credits: rt.credits,
+	}
+	if rt.opts.inner {
+		// The diagram around this one checks the glyphs and draws the
+		// background.
+		return sc, nil
 	}
 	if err := rt.missingGlyphs(&sc.Root, map[rune]bool{}); err != nil {
 		return nil, err

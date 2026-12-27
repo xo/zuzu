@@ -34,7 +34,7 @@ chart as SVG or draws it as an image.
 The spec follows [Vega][vega] and [Vega-Lite][vega-lite]. A spec written for
 the Vega tools works with zuzu, as far as zuzu supports it. zuzu also reads
 the DOT language of Graphviz, every kind of diagram of Mermaid 12.3, and
-the kinds `json` and `yaml` of Mermaid 13.
+the kinds `json` and `yaml` of Mermaid 13, and a diagram inside a node.
 [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md) lists what it reads.
 
 zuzu draws its own look, with a light and a dark mode and color schemes that

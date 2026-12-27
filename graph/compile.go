@@ -217,6 +217,8 @@ func Compile(g *Graph) (*vega.Spec, error) {
 	// media says whether a node has an icon, an image or a figure, and
 	// figures whether a node has a figure.
 	media, figures, html := false, false, false
+	// inner says whether a node holds a whole diagram.
+	inner := false
 	// links says whether a node, an edge or a cluster has a link or a
 	// tooltip, so that each mark encodes them (D32).
 	links := false
@@ -286,7 +288,8 @@ func Compile(g *Graph) (*vega.Spec, error) {
 			r["wrap"] = n.Wrap
 		}
 		if m := n.Media; m != nil {
-			media = true
+			media = media || m.Diagram == ""
+			inner = inner || m.Diagram != ""
 			figures = figures || m.Path != ""
 			media2row(r, m)
 		}
@@ -564,6 +567,9 @@ func Compile(g *Graph) (*vega.Spec, error) {
 	if media {
 		transforms = []any{map[string]any{"type": "zuzu.icon"}, layout}
 	}
+	if inner {
+		transforms = append([]any{map[string]any{"type": "zuzu.diagram"}}, transforms...)
+	}
 	filter := func(name, source, test string) map[string]any {
 		return map[string]any{"name": name, "source": source, "transform": []any{map[string]any{"type": "filter", "expr": test}}}
 	}
@@ -760,6 +766,20 @@ func Compile(g *Graph) (*vega.Spec, error) {
 			map[string]any{"type": "image", "from": map[string]any{"data": "iconImage"}, "encode": map[string]any{"update": map[string]any{
 				"x": field("mediaLeft"), "y": field("mediaTop"), "width": field("mediaWidth"), "height": field("mediaHeight"),
 				"url": field("iconURL"), "aspect": field("mediaAspect"),
+			}}},
+		)
+	}
+	if inner {
+		// A whole diagram draws in a panel in the color of the background,
+		// inside the shape of its node (D68).
+		data = append(data, filter("layoutDiagrams", "layoutNodes", "datum.iconKind === 'diagram'"))
+		marks = append(marks,
+			map[string]any{"type": "rect", "from": map[string]any{"data": "layoutDiagrams"}, "style": []string{theme.StyleDiagram}, "encode": map[string]any{"update": map[string]any{
+				"x": field("panelLeft"), "y": field("panelTop"), "width": field("panelWidth"), "height": field("panelHeight"),
+			}}},
+			map[string]any{"type": "group", "from": map[string]any{"data": "layoutDiagrams"}, "encode": map[string]any{"update": map[string]any{
+				"x": field("mediaLeft"), "y": field("mediaTop"), "width": field("mediaWidth"), "height": field("mediaHeight"),
+				theme.Diagram: field("diagram"),
 			}}},
 		)
 	}
@@ -1179,6 +1199,9 @@ func labelRow(r map[string]any, name, text, src string) bool {
 // row, for the transform zuzu.icon and the layout.
 func media2row(r map[string]any, m *Media) {
 	switch {
+	case m.Diagram != "":
+		// The transform zuzu.diagram gives the size of the drawing.
+		r["iconKind"], r["diagram"] = "diagram", m.Diagram
 	case m.Path != "":
 		// The transform zuzu.icon leaves a figure as it is.
 		r["iconKind"], r["iconPath"], r["mediaWidth"], r["mediaHeight"] = "figure", m.Path, m.Width, m.Height

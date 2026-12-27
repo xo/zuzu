@@ -99,6 +99,7 @@ type runtime struct {
 	// each of these fonts that draws the weight and the style of a text,
 	// each once (D62).
 	schemeFont  theme.Font
+	scheme      theme.Scheme
 	fonts       *text.Set
 	familyFonts []*text.Fallback
 	coverFonts  []*text.Fallback
@@ -111,6 +112,9 @@ type runtime struct {
 	engine      graph.Engine
 	algorithm   string
 	layoutIssue *vega.Issue
+	// diagrams holds the scenes of the whole diagrams inside the nodes of
+	// the diagram, by their keys (D68).
+	diagrams map[string]*scene.Scene
 	// err is the first error of a signal that an expression read, which
 	// the interface of expr.Signals cannot return.
 	err error
@@ -173,7 +177,7 @@ func newRuntime(ctx context.Context, c *Chart, opts []RenderOption) (*runtime, e
 	rt.flipGrays = rt.flipsGrays()
 	for k, raw := range rt.chart.spec.Config {
 		switch k {
-		case theme.ConfigMode, theme.ConfigScheme, theme.ConfigBackground, theme.ConfigLook, theme.ConfigLookSeed, theme.ZeroLabel, theme.Markup, graph.ConfigLayout:
+		case theme.ConfigMode, theme.ConfigScheme, theme.ConfigBackground, theme.ConfigLook, theme.ConfigLookSeed, theme.ZeroLabel, theme.Markup, graph.ConfigLayout, theme.ConfigDiagrams:
 			continue
 		}
 		var v any
@@ -255,7 +259,7 @@ func (rt *runtime) look() error {
 		}
 	}
 	rt.theme = theme.New(mode, scheme)
-	rt.schemeFont = scheme.Font()
+	rt.scheme, rt.schemeFont = scheme, scheme.Font()
 	return nil
 }
 
